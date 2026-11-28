@@ -1,0 +1,7 @@
+# gitleaks yapılandırması (CI → secrets işi). Varsayılan kurallar geçerli.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Demo site: Launch Check örnek raporu için kasıtlı olarak konmuş SAHTE anahtarlar"
+paths = ['''^deploy/demo-site/''']

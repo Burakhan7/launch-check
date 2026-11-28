@@ -129,8 +129,12 @@ services:
     ports: ["80:80", "443:443"]
     environment:
       DOMAIN: ${DOMAIN:-localhost}
+      # Örnek rapor için kasıtlı hatalı demo site (deploy/demo-site). DNS kaydı yoksa sadece bu
+      # adresin sertifikası alınamaz; ana site etkilenmez.
+      DEMO_DOMAIN: ${DEMO_DOMAIN:-demo.localhost}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/demo-site:/srv/demo:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on: [web, api]

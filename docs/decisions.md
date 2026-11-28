@@ -558,3 +558,36 @@ AGENTS.md'nin açık bıraktığı noktalarda verilen kararlar. En basit güvenl
     - rakip girişi
     - Faz 1'den sonra eklenen engel için derin tarama başlatma
   - Testler: eşleşme kuralları, env ayrıştırma, DNS'e gitmeme, API, yönlendirme, proxy, rakip ve derin tarama.
+
+## 2026-11-28 — PRE_PHASE3 / A: kendi sitemiz
+
+- **A1, iki aşamalı tarama:** Ana sayfada hızlı ve derin tarama yan yana iki kart, altında Faz 3 için tek cümle. Bekleme listesi ve e-posta toplama yok. Eski "Neleri kontrol ediyoruz?" listesi hızlı tarama kartının içine girdi.
+  - Süre: spec "~5-15 dk" diyordu; ölçüme göre "~3-10 dk" yazıldı. P11'de p50 2,4 dk ve p90 7,3 dk ölçüldü; CX23'te daha yavaş, büyük sitelerde 10 dakikaya yaklaşabiliyor.
+- **A2, örnek rapor:**
+  - Sayfa `/tr/ornek-rapor` ve `/en/sample-report`. İki dilde de iki adres çalışıyor; canonical her zaman dilin kendi adresini gösteriyor.
+  - Rapor bileşenleri "örnek kip"te çalışıyor (`lib/reportMode.tsx`): paylaş, yeniden tara ve derin tarama başlat düğmeleri ile silinme tarihi gizli. Ekran görüntüleri API yerine `public/sample-report/` altından geliyor.
+  - Veri `content/sample-report/data.json` dosyasından statik import ile okunuyor; standalone derlemeye giriyor ve 7 günlük silmeye tabi değil. Veri yoksa sayfa 404 veriyor ve ana sayfadaki "Örnek raporu gör" linki görünmüyor.
+  - Demo site: `deploy/demo-site`, "Pusula Notlar (demo)". Caddy `DEMO_DOMAIN` adresinden sunuyor; güvenlik header'ı bilerek yok. Kasıtlı hatalar ve sahte anahtarlar README'de listeli.
+  - Sahte anahtarlar, GitHub push korumasının yüksek güvenle tanıdığı biçimlerden (AWS, Stripe live, Google, Groq…) bilerek kaçınıyor: OpenAI benzeri `sk-proj-` (işaretçisiz) ve Supabase JWT. Kendi kurallarımızın bunları critical yakaladığı doğrulandı.
+  - `.gitleaks.toml` yalnızca `deploy/demo-site/` yolunu istisna tutuyor; CI'daki git kipinde denendi. Demo `.env`'si `.gitignore`'da açık istisna olarak izleniyor.
+  - Veri `scripts/export_sample_report.py` ile canlı taramadan üretiliyor. Kıyastaki gerçek örnek ve rakip sitelerin ekran görüntüleri alınmıyor: örnek rapor kalıcı ve herkese açık bir sayfa, normal raporlar ise 7 günde siliniyor.
+- **A3, paylaşım ve meta:**
+  - `lib/seo.ts` her sayfaya canonical, hreflang (tr, en, x-default=tr), Open Graph ve `twitter:card=summary_large_image` veriyor. Mutlak adresler için layout'ta `metadataBase` = `NEXT_PUBLIC_SITE_URL`; compose bunu `LC_PUBLIC_BASE_URL`'den derleme argümanı olarak geçiriyor.
+  - Paylaşım görselleri 1200×630 PNG, TR ve EN ayrı (`public/og/`). `apps/web/scripts/og/generate.py` mesajlardaki başlıklardan Chromium ile üretiyor.
+  - "Nasıl çalışır" adımlarında numara CSS `::before` ile çiziliyor, yani DOM metninde yok. Ekran okuyucu "Adım 2: 1-2 dakika" duyuyor; dış araçlar artık "21-2 dakika" okumuyor.
+  - `apps/web/scripts/seo/check.py` derlenmiş siteye karşı her sayfa ve dil için şunları doğruluyor: `<html lang>`, tekrarsız başlık/açıklama, canonical, hreflang, og/twitter etiketleri, görselin 200 dönüp 1200×630 olması, adım metni. Yerel prod derlemesinde 0 hata.
+  - Boş `<meta name="next-size-adjust" content="">` Next.js'in kendi `next/font` çıktısı; dokunulmadı.
+- **A4, yasal sayfalar:**
+  - Tek kaynak `apps/web/content/legal.json`. Veri sorumlusu (şahıs) Burakhan Gültoplar, Yunusemre/Manisa. Sunucu Hetzner Online GmbH, Almanya. Güncelleme tarihi ve aktarım dayanağı da bu dosyada. YAML yerine JSON seçildi: yeni bağımlılık gerekmiyor.
+  - Aktarım dayanağı kullanıcı kararıyla "KVKK m.9 standart sözleşme". Sözleşmenin imzalanıp Kurul'a bildirilmesi Burakhan'da; yapılmadan bu ifade doğru değil.
+  - Kişisel e-posta sitede ve repoda yer almıyor. KVKK başvuruları da tek iletişim adresine yönlendiriliyor.
+  - `scripts/check-legal.mjs` prebuild'de çalışıyor. Boş alan, köşeli parantezli yer tutucu, TODO/XXX/lorem ve `.example` adresleri derlemeyi durduruyor. Prod derlemesinde (`NEXT_PUBLIC_SITE_URL` https ile başlıyorsa) iletişim e-postası da zorunlu. Yerel ve dev derlemeler e-postasız da geçiyor (`docker compose up` bozulmasın diye).
+  - Gizlilik sayfasına eklenenler: veri sorumlusu, KVKK m.11 hakları ve başvuru yolu (30 gün, ücretsiz), sunucu konumu ve aktarım, CrUX'a yalnızca adres gönderildiği.
+  - Yeni `/terms` sayfası: kapsam, sadece sahip olunan/izinli siteler, kötüye kullanım, raporların tavsiye niteliği, sorumluluk sınırı, değişiklikler, uygulanacak hukuk.
+  - Footer: Gizlilik, Kullanım şartları, Bot, İletişim.
+  - Metinler taslak: hukukçu kontrolünden geçmeden Faz 3'te ödeme açılmayacak (`legal.json` → `_note`).
+- **A5, iletişim e-postası:**
+  - Tek değer `NEXT_PUBLIC_CONTACT_EMAIL`; eski `NEXT_PUBLIC_CONTACT_URL` kaldırıldı, `check-env.sh` eskisini görürse uyarıyor.
+  - Kullanıcı alan adı e-postası yerine `launchcheckdestek@gmail.com` adresini seçti. Spec'in DMARC/SPF maddesi bu yüzden açık kalıyor; alan adı e-postasına geçmek tek satırlık bir değişiklik.
+  - Test: web kaynağında `.example` dışında sabit e-posta adresi yok.
+- **A6, kendi sitemizi tarama:** `scripts/self_scan.py` yalnızca standart kütüphane kullanıyor, sunucuda da çalışıyor. API üzerinden hızlı ve derin taramayı başlatıyor; rapor linkini ve önem bazında sayıları yazıyor, yanlış alarmları saymıyor. Critical/high bulgu varsa çıkış kodu 1. Canlı tarama ve sonuçlar dağıtımdan sonra `docs/self-scan.md`'de olacak.

@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+# Demo site: kasıtlı olarak açık bırakılmış SAHTE .env (deploy/demo-site/README.md)
+!deploy/demo-site/.env
 
 # Python
 __pycache__/

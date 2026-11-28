@@ -83,10 +83,17 @@ def main() -> int:
                 canonical = attr(tree, 'link[rel="canonical"]', "href")
                 if canonical != SITE + path:
                     fail(label, f"canonical {canonical!r}, beklenen {SITE + path!r}")
-                for hl, expected in (("tr", paths["tr"]), ("en", paths["en"]), ("x-default", paths["tr"])):
+                for hl, expected in (
+                    ("tr", paths["tr"]),
+                    ("en", paths["en"]),
+                    ("x-default", paths["tr"]),
+                ):
                     href = attr(tree, f'link[rel="alternate"][hreflang="{hl}"]', "href")
                     if href != SITE + expected:
-                        fail(label, f"hreflang {hl} {href!r}, beklenen {SITE + expected!r}")
+                        fail(
+                            label,
+                            f"hreflang {hl} {href!r}, beklenen {SITE + expected!r}",
+                        )
 
                 for prop in ("og:title", "og:description", "og:url", "og:image"):
                     if not attr(tree, f'meta[property="{prop}"]'):
@@ -97,15 +104,24 @@ def main() -> int:
                 if attr(tree, 'meta[name="twitter:image"]') != image:
                     fail(label, "twitter:image og:image ile aynı değil")
                 if not image.startswith(SITE + "/og/"):
-                    fail(label, f"og:image mutlak değil veya beklenen yerde değil: {image!r}")
+                    fail(
+                        label,
+                        f"og:image mutlak değil veya beklenen yerde değil: {image!r}",
+                    )
                 else:
                     img = client.get(BASE + urlsplit(image).path)
                     size = png_size(img.content) if img.status_code == 200 else None
                     if size != (1200, 630):
-                        fail(label, f"og:image {img.status_code} {size}, beklenen 200 1200×630 PNG")
+                        fail(
+                            label,
+                            f"og:image {img.status_code} {size}, beklenen 200 1200×630 PNG",
+                        )
 
                 if page == "home":
-                    steps = [" ".join(li.text(separator=" ").split()) for li in tree.css("ol li")]
+                    steps = [
+                        " ".join(li.text(separator=" ").split())
+                        for li in tree.css("ol li")
+                    ]
                     if not any(STEP_TEXT[lang] in s for s in steps):
                         fail(label, f"adım metni {STEP_TEXT[lang]!r} yok: {steps}")
                     if any(s[:1].isdigit() for s in steps):

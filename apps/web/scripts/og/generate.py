@@ -66,7 +66,9 @@ async def main() -> None:
         browser = await p.chromium.launch(args=["--no-sandbox"])
         page = await browser.new_page(viewport={"width": 1200, "height": 630})
         for lang in ("tr", "en"):
-            messages = json.loads((WEB / "messages" / f"{lang}.json").read_text(encoding="utf-8"))
+            messages = json.loads(
+                (WEB / "messages" / f"{lang}.json").read_text(encoding="utf-8")
+            )
             for name, (title_key, sub_key) in PAGES.items():
                 title = lookup(messages, title_key)
                 doc = TEMPLATE.format(

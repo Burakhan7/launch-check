@@ -31,3 +31,20 @@
 		}
 	}
 }
+
+# Demo site (PRE_PHASE3 A2): Launch Check'in örnek raporu için KASITLI hatalarla hazırlanmış statik
+# site. Bilerek güvenlik header'ı yok, .env ve source map açık (içindeki anahtarlar sahte).
+# Ayrıntı: deploy/demo-site/README.md
+{$DEMO_DOMAIN:demo.localhost} {
+	root * /srv/demo
+	# /api/notes → /api/notes.json (sayfanın kendi çağırdığı "API")
+	try_files {path} {path}.json
+	file_server
+	log {
+		format filter {
+			request>remote_ip delete
+			request>client_ip delete
+			request>headers>X-Forwarded-For delete
+		}
+	}
+}
