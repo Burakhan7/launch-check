@@ -65,7 +65,7 @@ async def create_web_scan(
         # Erken geri bildirim için DNS + IP kontrolü. Worker bağlantı anında tekrar doğrular.
         await guard.resolve_public(target.host, target.port)
     except TargetValidationError as exc:
-        raise ApiError(exc.code, 400) from exc
+        raise ApiError(exc.code, 403 if exc.code == "origin_blocked" else 400) from exc
 
     scan = Scan(target_type=TargetType.WEB, target_label=target.origin, status=ScanStatus.QUEUED)
     session.add(scan)

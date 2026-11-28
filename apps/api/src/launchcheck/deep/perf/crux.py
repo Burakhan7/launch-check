@@ -24,6 +24,16 @@ METRICS = (
 )
 
 
+# Açılış sağlık kontrolü sonucu (/api/health → "crux"). Anahtar değeri hiçbir yerde yer almaz.
+PROBE_OK = "ok"
+PROBE_UNAUTHORIZED = "unauthorized"  # geçersiz anahtar (400) veya kısıta takıldı (403: IP/API)
+PROBE_QUOTA = "quota"
+PROBE_ERROR = "error"
+PROBE_DISABLED = "disabled"  # anahtar tanımlı değil
+# Herkese açık, CrUX'ta her zaman verisi olan bir origin; sadece anahtarın çalıştığını görmek için
+PROBE_ORIGIN = "https://www.google.com"
+
+
 class CruxError(Exception):
     def __init__(self, status: str) -> None:
         super().__init__(status)
@@ -95,6 +105,31 @@ class CruxClient:
         except ValueError as exc:
             raise CruxError(FieldStatus.ERROR) from exc
         return payload if isinstance(payload, dict) else None
+
+    async def probe(self) -> str:
+        """Anahtar çalışıyor mu? Tek istek; sonuç sadece durum kodundan türetilir."""
+        if not self._key:
+            return PROBE_DISABLED
+        client = self._client or httpx.AsyncClient(timeout=self._timeout)
+        try:
+            res = await client.post(
+                self._endpoint,
+                json={"origin": PROBE_ORIGIN, "formFactor": "PHONE", "metrics": list(METRICS)},
+                headers={API_KEY_HEADER: self._key},
+                timeout=self._timeout,
+            )
+        except httpx.HTTPError:
+            return PROBE_ERROR
+        finally:
+            if self._client is None:
+                await client.aclose()
+        if res.status_code in (200, 404):  # 404: anahtar geçerli, sadece veri yok
+            return PROBE_OK
+        if res.status_code in (400, 401, 403):
+            return PROBE_UNAUTHORIZED
+        if res.status_code == 429:
+            return PROBE_QUOTA
+        return PROBE_ERROR
 
     async def field_data(self, page_url: str, origin: str) -> tuple[str, FieldData | None]:
         """Önce sayfa (telefon), sonra origin (telefon), sonra origin (tüm cihazlar)."""

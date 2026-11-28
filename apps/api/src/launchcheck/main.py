@@ -1,5 +1,6 @@
 """FastAPI uygulama girişi."""
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -11,9 +12,24 @@ from launchcheck.api.errors import install_error_handlers
 from launchcheck.api.queue import build_queue
 from launchcheck.api.routes import benchmark, deep, health, scans
 from launchcheck.checks.registry import load_builtin_checks
-from launchcheck.config import get_settings
+from launchcheck.config import Settings, get_settings
+from launchcheck.deep.perf.crux import PROBE_DISABLED, CruxClient
 from launchcheck.security.ratelimit import RateLimiter
 from launchcheck.security.ssrf import UrlGuard
+
+logger = logging.getLogger(__name__)
+
+
+async def probe_crux(app: FastAPI, settings: Settings) -> None:
+    """Açılışta bir kez: Google API anahtarı CrUX'ta çalışıyor mu (PRE_PHASE3 R1).
+    Sonuç /api/health'te görünür; anahtarın kendisi asla loglanmaz veya döndürülmez."""
+    client = CruxClient(
+        settings.google_api_key, settings.deep_crux_endpoint, settings.deep_crux_timeout_s
+    )
+    status = await client.probe()
+    app.state.crux_status = status
+    if status != PROBE_DISABLED:
+        logger.info("CrUX anahtar kontrolü: %s", status)
 
 
 @asynccontextmanager
@@ -24,9 +40,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.queue = build_queue()
     app.state.rate_limiter = RateLimiter(redis, settings.rate_limit_ip_salt)
     app.state.url_guard = UrlGuard(timeout_s=settings.dns_timeout_s)
+    # Açılışı bekletmez: sonuç gelene kadar health "pending" der
+    probe = asyncio.create_task(probe_crux(app, settings))
     try:
         yield
     finally:
+        probe.cancel()
         await app.state.queue.close()
         await redis.aclose()
 

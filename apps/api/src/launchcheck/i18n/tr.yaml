@@ -16,6 +16,7 @@ errors:
   scan_timeout: "Tarama çok uzun sürdü ve durduruldu. Site yavaş veya erişilemez olabilir."
   scan_stale: "Tarama yarıda kaldı. Lütfen tekrar tara."
   url_not_public: "Bu adres herkese açık bir siteye ait değil (yerel ağ veya özel IP). Sadece internetten erişilebilen siteleri tarayabiliyoruz."
+  origin_blocked: "Bu sitenin sahibi, sitesinin Launch Check ile taranmamasını istedi. Bu yüzden bu siteyi tarayamıyoruz."
   url_unresolvable: "Bu alan adı bulunamadı. Adresi doğru yazdığından emin ol."
   site_unreachable: "Siteye ulaşamadık. Sitenin açık olduğundan ve internetten erişilebildiğinden emin ol."
   too_many_redirects: "Site çok fazla yönlendirme yapıyor, taramayı durdurduk."

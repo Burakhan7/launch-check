@@ -1,9 +1,10 @@
 """Uygulama konfigürasyonu. Tüm ayarlar ortam değişkenlerinden okunur (LC_ öneki)."""
 
 from functools import lru_cache
+from typing import Annotated, Any
 
-from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -17,6 +18,17 @@ class Settings(BaseSettings):
     # Altyapı
     database_url: str = "postgresql+asyncpg://launchcheck:launchcheck@localhost:5432/launchcheck"
     redis_url: str = "redis://localhost:6379/0"
+
+    # Taranmak istemeyen siteler (bot sayfası → iletişim). Virgülle ayrılmış alan adları; alt alan
+    # adları da engellenir. Her bağlantıda uygulanır (security/blocklist.py).
+    blocked_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
+
+    @field_validator("blocked_origins", mode="before")
+    @classmethod
+    def _split_blocked_origins(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            return [part.strip() for part in value.split(",") if part.strip()]
+        return value
 
     # Saklama
     report_retention_days: int = 7

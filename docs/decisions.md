@@ -529,3 +529,32 @@ AGENTS.md'nin açık bıraktığı noktalarda verilen kararlar. En basit güvenl
 
     Yer tutucu kalmışsa dağıtımı durdurur. Yerel `docker compose up` varsayılanlarla çalışmaya devam eder (AGENTS.md §16 M0).
 - **Ölçüm aracı:** container'ın swap tepe değerini de (`memory.swap.current`) raporluyor.
+
+## 2026-11-28 — PRE_PHASE3 / R: güvenlik
+
+- **R1, Google API anahtarı:**
+  - Kodda yalnızca CrUX kullanılıyor.
+  - API açılışında anahtar varsa CrUX'a tek bir deneme isteği atılıyor. Sonuç `/api/health` → `crux` alanında görünüyor: `ok | unauthorized | quota | error | disabled | pending`.
+  - Açılışı bekletmiyor (arka plan görevi).
+  - Anahtar sadece `X-Goog-Api-Key` başlığında gidiyor. Ne URL'de ne logda ne yanıtta yer alıyor; bunu test doğruluyor.
+  - Google geçersiz anahtara 400, kısıta takılan anahtara 403 döndürüyor. İkisi de `unauthorized` sayılıyor, çünkü yapılacak iş aynı: anahtarı ya da kısıtını düzeltmek.
+  - Deneme isteği CrUX'ta her zaman verisi olan `https://www.google.com` origin'i için atılıyor. Kullanıcıya ait hiçbir adres gönderilmiyor.
+  - Panel adımları (eski anahtarı silme, API + IP kısıtı, bütçe uyarısı): `docs/ops.md`. Bu kısım Burakhan'da.
+- **R2, sızıntı taraması:**
+  - gitleaks v8.30.1 ile tüm git geçmişi tarandı (34 commit, ~3,6 MB): **hiç bulgu yok**.
+  - `.env` hiçbir commit'te yok.
+  - Açıkta görülen Google anahtarı repoya değil, bir komut çıktısına (bu çalışma oturumunun kaydına) düşmüştü. Geçmiş yeniden yazımı gerekmiyor; anahtarın iptali R1'de.
+  - CI'a `secrets` işi eklendi: her push'ta yalnızca yeni commit'ler (`before..after`), PR'larda PR aralığı taranıyor. Yeni dalda yalnızca son commit taranıyor. Sürüm sabit, değerler maskeli (`--redact`).
+  - İş yerelde sahte bir AWS anahtarıyla denendi: yeni commit'i yakaladı (çıkış 1), temiz aralıkta geçti.
+  - `scripts/scan_logs_for_secrets.sh` sunucuda bir kez çalıştırılacak. Docker loglarında (döndürülmüş ve sıkıştırılmış eski dosyalar dahil) ve `/var/log` altında iki şey arıyor: `.env`'deki gizli değerlerin kendisi ve bilinen secret biçimleri. Değeri asla yazdırmıyor. Temiz ve kirli örnek loglarla denendi.
+- **R3, bot sayfası ve engelleme listesi:**
+  - Bot sayfasındaki "site sahibinin başlattığı tarama" ifadesi "bir kullanıcının doğrudan o site için başlattığı tarama" oldu, çünkü Faz 1/2'de sahiplik doğrulaması yok.
+  - Aynı sayfada robots.txt'e neden bakılmadığı (yalnızca herkese açık sayfalar, sınırlı istek, yazma yok) ve engelleme talebinin nasıl yapılacağı yazıldı.
+  - `LC_BLOCKED_ORIGINS`: virgülle ayrılmış alan adları, alt alan adları dahil. Etiket sınırına dikkat ediliyor: `notexample.org` engellenmez.
+  - Kontrol `UrlGuard.resolve` içinde, yani DNS'ten önce her bağlantıda uygulanıyor:
+    - API ön kontrolü: 403 `origin_blocked`
+    - hızlı taramadaki yönlendirmeler
+    - derin taramadaki tarayıcı proxy'si (`Reason.ORIGIN_BLOCKED`)
+    - rakip girişi
+    - Faz 1'den sonra eklenen engel için derin tarama başlatma
+  - Testler: eşleşme kuralları, env ayrıştırma, DNS'e gitmeme, API, yönlendirme, proxy, rakip ve derin tarama.

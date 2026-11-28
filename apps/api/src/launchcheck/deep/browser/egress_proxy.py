@@ -46,6 +46,7 @@ class Reason:
     BUDGET = "budget_exceeded"
     BAD_REQUEST = "bad_request"
     CONNECT_FAILED = "connect_failed"
+    ORIGIN_BLOCKED = "origin_blocked"  # site sahibi taranmamayı istedi (LC_BLOCKED_ORIGINS)
 
 
 @dataclass(frozen=True)
@@ -244,7 +245,8 @@ class EgressProxy:
         try:
             ips = await self._guard.resolve(host, port)
         except TargetValidationError as exc:
-            raise _Rejected(403, Reason.UNRESOLVABLE, host, port) from exc
+            reason = Reason.ORIGIN_BLOCKED if exc.code == "origin_blocked" else Reason.UNRESOLVABLE
+            raise _Rejected(403, reason, host, port) from exc
         allowed = [(str(ip), port) in self._allow for ip in ips]
         if all(allowed):  # sadece testler: yerel test sunucusu
             return ips[0]

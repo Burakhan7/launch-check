@@ -75,6 +75,8 @@ async def _competitors(urls: list[str], parent: Scan, guard: UrlGuard) -> list[s
             target = normalize_target_url(raw)
             await guard.resolve_public(target.host, target.port)
         except TargetValidationError as exc:
+            if exc.code == "origin_blocked":
+                raise ApiError("origin_blocked", 403) from exc
             raise ApiError("invalid_competitor_url", 400) from exc
         if registered_domain(target.host) == own:
             raise ApiError("competitor_same_origin", 400)
@@ -110,6 +112,9 @@ async def create_deep_scan(
 ) -> DeepScanCreated:
     settings = get_settings()
     parent = await _parent(session, scan_id)
+    # Faz 1 taramasından sonra engelleme listesine eklenmiş olabilir
+    if guard.is_blocked(normalize_target_url(parent.target_label).host):
+        raise ApiError("origin_blocked", 403)
     competitors = await _competitors(body.competitors, parent, guard)
     if body.category is not None and body.category not in category_keys():
         raise ApiError("invalid_category", 400)

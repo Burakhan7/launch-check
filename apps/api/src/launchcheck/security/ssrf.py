@@ -20,6 +20,8 @@ from urllib.parse import urldefrag
 import httpcore
 import httpx
 
+from launchcheck.config import get_settings
+from launchcheck.security.blocklist import blocked_hosts, is_blocked
 from launchcheck.security.url import ALLOWED_PORTS, TargetValidationError, normalize_target_url
 
 IPAddress = ipaddress.IPv4Address | ipaddress.IPv6Address
@@ -60,6 +62,13 @@ NAT64_PREFIX = ipaddress.ip_network("64:ff9b::/96")
 class BlockedAddressError(TargetValidationError):
     def __init__(self) -> None:
         super().__init__("url_not_public")
+
+
+class BlockedOriginError(TargetValidationError):
+    """Site sahibi taranmamayı istedi (LC_BLOCKED_ORIGINS)."""
+
+    def __init__(self) -> None:
+        super().__init__("origin_blocked")
 
 
 class UnresolvableHostError(TargetValidationError):
@@ -130,13 +139,27 @@ async def system_resolver(host: str, port: int) -> list[str]:
 
 
 class UrlGuard:
-    def __init__(self, resolver: Resolver = system_resolver, timeout_s: float = 5.0) -> None:
+    def __init__(
+        self,
+        resolver: Resolver = system_resolver,
+        timeout_s: float = 5.0,
+        blocked: Iterable[str] | None = None,
+    ) -> None:
         self._resolver = resolver
         self._timeout_s = timeout_s
+        self._blocked = blocked_hosts(
+            get_settings().blocked_origins if blocked is None else blocked
+        )
+
+    def is_blocked(self, host: str) -> bool:
+        return is_blocked(host, self._blocked)
 
     async def resolve(self, host: str, port: int) -> list[IPAddress]:
         """Host'u IP'lere çözer (literal ve eski IPv4 yazımları dahil). IP kontrolü YAPMAZ;
-        çağıran `is_public_ip` ile tüm IP'leri kontrol etmelidir."""
+        çağıran `is_public_ip` ile tüm IP'leri kontrol etmelidir. Engelleme listesindeki host'lar
+        DNS'e bile gitmeden reddedilir."""
+        if self.is_blocked(host):
+            raise BlockedOriginError()
         literal = parse_ip(host.strip("[]"))
         if literal is not None:
             return [literal]

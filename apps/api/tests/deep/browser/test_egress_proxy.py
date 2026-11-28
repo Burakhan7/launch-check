@@ -92,6 +92,18 @@ async def test_blocked_targets(resolver: FakeResolver, request_line: str, reason
     assert proxy.stats.allowed == 0
 
 
+async def test_blocked_origin_is_rejected_in_browser(resolver: FakeResolver) -> None:
+    """Derin taramada tarayıcı da engelli siteye (ve alt alan adlarına) bağlanamaz (R3)."""
+    guard = UrlGuard(resolver=resolver, blocked=["example.org"])
+    async with EgressProxy(guard, MB) as proxy:
+        for line in ("CONNECT www.example.org:443", "GET http://example.org/"):
+            response = await send(proxy.port, f"{line} HTTP/1.1\r\nHost: x\r\n\r\n".encode())
+            assert status(response) == 403
+    assert [b.reason for b in proxy.stats.blocked] == [Reason.ORIGIN_BLOCKED] * 2
+    assert proxy.stats.allowed == 0
+    assert resolver.calls == []
+
+
 async def test_loopback_not_in_allowlist_is_blocked(resolver: FakeResolver) -> None:
     """Allowlist (IP, port) çiftidir: aynı IP'nin başka portu (ör. yerel Redis) engellenir."""
     async with Canary() as canary, LocalHttpServer() as server:

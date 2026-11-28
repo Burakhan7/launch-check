@@ -648,7 +648,7 @@
     "does": {
       "pages": "Opens public pages, images and scripts like a normal visitor.",
       "banner": "Only clicks \"Reject / Necessary only\" in cookie banners.",
-      "files": "When the site owner starts the scan, checks commonly forgotten public files (e.g. /.env, /.git/config)."
+      "files": "When a user starts a scan directly for that site, checks commonly forgotten public files (e.g. /.env, /.git/config)."
     },
     "doesNotTitle": "What doesn't it do?",
     "doesNot": {
@@ -659,7 +659,7 @@
     },
     "blockTitle": "How can I block it?",
     "block": "Add these lines to your robots.txt and we won't visit your site in competitor and example site scans:",
-    "blockNote": "When site owners scan their own site, robots.txt isn't consulted; that scan is the owner's request.",
+    "blockNote": "When a user starts a scan directly for your site, robots.txt isn't consulted. That scan only reads public pages and files with a limited number of requests; it never writes anything or tries to log in. If you want to stop these scans too, write to us at the contact address below; we'll add your domain to our block list and no requests will be sent to your site (including subdomains).",
     "contactTitle": "Something wrong?",
     "contact": "Write to us about a problem with our bot or a removal request."
   },

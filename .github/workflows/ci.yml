@@ -6,6 +6,29 @@ on:
   pull_request:
 
 jobs:
+  secrets:
+    # Sadece bu push'un / PR'ın yeni commit'leri taranır (tüm geçmiş: docs/decisions.md, PRE_PHASE3 R2).
+    # Bulunan değer loga maskeli (--redact) yazılır.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: gitleaks (yeni commit'ler)
+        env:
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          AFTER: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          # Yeni dal (before = 000..0) veya bilinmeyen başlangıç: sadece son commit
+          if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            RANGE="-1 $AFTER"
+          else
+            RANGE="$BEFORE..$AFTER"
+          fi
+          echo "taranan aralık: $RANGE"
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 \
+            git /repo --redact --no-banner --exit-code 1 --log-opts="$RANGE"
+
   api:
     runs-on: ubuntu-latest
     defaults:

@@ -648,7 +648,7 @@
     "does": {
       "pages": "Herkese açık sayfaları, görselleri ve script'leri normal bir ziyaretçi gibi açar.",
       "banner": "Çerez banner'ında sadece \"Reddet / Sadece gerekli\" düğmesine tıklar.",
-      "files": "Sitenin sahibi taramayı başlattıysa, sık unutulan herkese açık dosyalara (ör. /.env, /.git/config) bakar."
+      "files": "Bir kullanıcı doğrudan o site için tarama başlattıysa, sık unutulan herkese açık dosyalara (ör. /.env, /.git/config) bakar."
     },
     "doesNotTitle": "Ne yapmaz?",
     "doesNot": {
@@ -659,7 +659,7 @@
     },
     "blockTitle": "Nasıl engellenir?",
     "block": "robots.txt dosyana aşağıdaki satırları eklersen rakip ve örnek site taramalarında siteni ziyaret etmeyiz:",
-    "blockNote": "Sitenin sahibi kendi sitesini taramayı başlattığında robots.txt'e bakılmaz; bu tarama sahibin isteğidir.",
+    "blockNote": "Bir kullanıcının doğrudan senin siten için başlattığı taramada robots.txt'e bakılmaz. Bu tarama sadece herkese açık sayfaları ve dosyaları, sınırlı sayıda istekle okur; hiçbir şeye yazmaz, giriş denemez. Bu taramaları da durdurmak istersen aşağıdaki iletişim adresinden bize yaz; alan adını engelleme listemize ekleriz ve sitene (alt alan adları dahil) hiç istek gönderilmez.",
     "contactTitle": "Bir sorun mu var?",
     "contact": "Botumuzla ilgili bir sorun veya kaldırma talebin için bize yazabilirsin."
   },
