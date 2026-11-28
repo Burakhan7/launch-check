@@ -708,15 +708,15 @@ Bu dosyadaki veya gelecekteki prompt'lardaki "Gerçek örnek" kısımları sadec
 
 ## 16. Faz 2 için "bitti" tanımı
 
-- [ ] Bir Faz 1 raporundan "Derin taramayı başlat" ile Faz 2 başlıyor, canlı ilerleme ve erken bulgular görünüyor, rapor TR ve EN tamamlanıyor
+- [x] Bir Faz 1 raporundan "Derin taramayı başlat" ile Faz 2 başlıyor, canlı ilerleme ve erken bulgular görünüyor, rapor TR ve EN tamamlanıyor — P10 görsel kontrolleri, canlıda çalışıyor
 - [ ] Bölüm 6 ve 7'deki tüm check'ler testleriyle mevcut; Faz 1 doğrulama etiketleri çalışıyor
-- [ ] Bölüm 12.1'deki tarayıcı SSRF testlerinin hepsi geçiyor
+- [x] Bölüm 12.1'deki tarayıcı SSRF testlerinin hepsi geçiyor — `pytest -m browser` (egress proxy, sandbox)
 - [x] p90 süre ≤ 15 dk (P11 ölçümü, 8 farklı site); hiçbir tarama 20 dk'yı aşmıyor — yerel ölçüm 2026-11-26: p90 7,3 dk (decisions P11); prod sunucusunda aynı araçla tekrarlanacak
-- [ ] Rakip/örnek sitelerde hiçbir güvenlik check'i çalışmıyor ve `robots.txt`'e uyuluyor (test)
-- [ ] Ekran görüntüleri ve tüm Faz 2 verisi 7 gün sonra diskten ve DB'den siliniyor
+- [x] Rakip/örnek sitelerde hiçbir güvenlik check'i çalışmıyor ve `robots.txt`'e uyuluyor (test) — PRE_PHASE3 C1 testleri
+- [x] Ekran görüntüleri ve tüm Faz 2 verisi 7 gün sonra diskten ve DB'den siliniyor — test_assets_cron
 - [ ] LLM çıktıları düz metin render ediliyor; injection test fixture'ları (gizli talimat içeren sayfalar) skoru veya deterministik bulguları değiştiremiyor
-- [ ] Hiçbir ücretli servis kullanılmıyor; `GOOGLE_API_KEY` boşken de tarama tamamlanıyor
-- [ ] Gizlilik ve `/bot` sayfaları güncel
+- [x] Hiçbir ücretli servis kullanılmıyor; `GOOGLE_API_KEY` boşken de tarama tamamlanıyor — test_crux_without_key_sends_nothing
+- [x] Gizlilik ve `/bot` sayfaları güncel — PRE_PHASE3 R3 ve A4 (2026-11-28)
 
 ---
 

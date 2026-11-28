@@ -52,39 +52,39 @@ Başkalarına bu eksikleri söyleyen bir aracın kendi sitesi temiz olmalı. Bu 
 ### A1. Ana sayfada Faz 2'yi görünür yap
 **Neden:** Ana sayfa sadece Faz 1'i anlatıyor. Faz 2 (ücretsiz derin tarama) ürünün vitrini ama ziyaretçi onu ancak Faz 1 raporunda öğreniyor.
 **Kim:** Codex
-- [ ] Ana sayfaya "İki aşamalı tarama" bölümü ekle: Hızlı tarama (~1 dk) ve Derin tarama (~5-15 dk, ücretsiz). Her biri için neyi kontrol ettiğini 4-5 madde ile anlat (Derin tarama: gerçek tarayıcıda telefon/masaüstü görünümü, hız ölçümü, unutulmuş alt alan adları, çerez/KVKK takipçileri, kayıt yolu, rakip/örnek site kıyası).
-- [ ] "Faz 3 yakında" için tek cümle: "Sahipliğini doğruladığın siteleri içeriden test eden ücretli aşama yakında." Bekleme listesi veya e-posta toplama yok.
-- [ ] Metinler TR ve EN.
+- [x] Ana sayfaya "İki aşamalı tarama" bölümü ekle: Hızlı tarama (~1 dk) ve Derin tarama (~5-15 dk, ücretsiz). Her biri için neyi kontrol ettiğini 4-5 madde ile anlat (Derin tarama: gerçek tarayıcıda telefon/masaüstü görünümü, hız ölçümü, unutulmuş alt alan adları, çerez/KVKK takipçileri, kayıt yolu, rakip/örnek site kıyası). — süre ölçüme göre ~3-10 dk (decisions)
+- [x] "Faz 3 yakında" için tek cümle: "Sahipliğini doğruladığın siteleri içeriden test eden ücretli aşama yakında." Bekleme listesi veya e-posta toplama yok.
+- [x] Metinler TR ve EN.
 **Kabul:** Ana sayfadan ziyaretçi iki aşamayı ve aralarındaki farkı anlıyor.
 
 ### A2. Örnek rapor
 **Neden:** Ana sayfa "puanlı rapor" vaat ediyor ama örnek göstermiyor; ziyaretçi ne alacağını görmeden URL girmiyor.
 **Kim:** Codex
 - [ ] Sahibi olduğumuz veya bu amaç için kurulmuş bir demo sitenin (kasıtlı hatalar içeren, `demo.sonoyun.space` gibi) Faz 1 + Faz 2 raporunu statik bir "örnek rapor" sayfası olarak yayınla: `/[locale]/ornek-rapor` (`/en/sample-report`). Gerçek kişi/şirket sitesi kullanma.
-- [ ] Örnek rapor 7 günlük silmeye tabi olmamalı (statik veri olarak frontend'de veya ayrı bir sabit fixture olarak). Sayfa `noindex` olmasın; SEO'ya açık olsun.
-- [ ] Ana sayfada CTA'nın yanına "Örnek raporu gör" linki.
+- [x] Örnek rapor 7 günlük silmeye tabi olmamalı (statik veri olarak frontend'de veya ayrı bir sabit fixture olarak). Sayfa `noindex` olmasın; SEO'ya açık olsun. — statik JSON + public/sample-report
+- [x] Ana sayfada CTA'nın yanına "Örnek raporu gör" linki. — veri yayınlanınca görünür
 **Kabul:** Örnek rapor sayfası Faz 2'nin tüm bölümlerini (fark paneli, gördüğün vs gördükleri, etki kartları, kıyas, öncelik planı, test edilmemiş kapılar) gösteriyor.
 
 ### A3. Paylaşım görseli ve meta düzeltmeleri
 **Kim:** Codex
-- [ ] Ana sayfa, gizlilik, bot ve örnek rapor sayfaları için 1200×630 `og:image` (TR ve EN ayrı görsel, statik dosya) ve `twitter:card=summary_large_image` + `twitter:image`.
-- [ ] Her sayfaya kendi URL'sini gösteren `canonical` ve TR/EN `hreflang` alternatifleri.
-- [ ] `<html lang>` değerinin locale'e göre doğru olduğunu doğrula (test).
-- [ ] Ana sayfadaki "Nasıl çalışır" adımlarında adım numarasının metne yapıştığı görülüyor (dış araçlarda "21-2 dakika" gibi okunuyor). Numara ve metni ayrı öğelerde tut ve aralarına görünmez bir ayraç koy ya da numarayı `aria-hidden` yap; erişilebilir metin "Adım 2: 1-2 dakika" gibi okunsun.
-- [ ] Boş `next-size-adjust` meta etiketi Next.js'in kendi çıktısıysa dokunma, `docs/decisions.md`'ye not düş.
+- [x] Ana sayfa, gizlilik, bot ve örnek rapor sayfaları için 1200×630 `og:image` (TR ve EN ayrı görsel, statik dosya) ve `twitter:card=summary_large_image` + `twitter:image`. — ayrıca kullanım şartları
+- [x] Her sayfaya kendi URL'sini gösteren `canonical` ve TR/EN `hreflang` alternatifleri.
+- [x] `<html lang>` değerinin locale'e göre doğru olduğunu doğrula (test). — apps/web/scripts/seo/check.py (derlenmiş site)
+- [x] Ana sayfadaki "Nasıl çalışır" adımlarında adım numarasının metne yapıştığı görülüyor (dış araçlarda "21-2 dakika" gibi okunuyor). Numara ve metni ayrı öğelerde tut ve aralarına görünmez bir ayraç koy ya da numarayı `aria-hidden` yap; erişilebilir metin "Adım 2: 1-2 dakika" gibi okunsun.
+- [x] Boş `next-size-adjust` meta etiketi Next.js'in kendi çıktısıysa dokunma, `docs/decisions.md`'ye not düş.
 **Kabul:** sonoyun.space'i kendi aracımızla taradığımızda `web.meta.og_missing`, `web.meta.og_image_unreachable` ve `web.seo.duplicate_title_description` bulgusu çıkmıyor.
 
 ### A4. Gizlilik metni, KVKK ve kullanım şartları
 **Neden:** Kendi check'lerimiz (`web.legal.terms_missing`, `web.privacy.kvkk_transfer_basis`, `web.content.template_placeholders`) bizi işaretler. Faz 3'te ödeme alınacağı için bu sayfalar zorunlu hâle geliyor.
 **Kim:** Codex (metin taslağı + altyapı), Burakhan (bilgileri doldurma + hukukçu kontrolü)
-- [ ] Yasal bilgiler tek bir config/YAML kaynağından gelsin (`apps/web/content/legal.{tr,en}.yaml` veya backend config): veri sorumlusu adı/ünvanı, adres, iletişim e-postası, sunucu sağlayıcısı ve ülkesi, güncelleme tarihi.
-- [ ] **Build kontrolü:** Bu alanlardan biri boşsa veya köşeli parantezli yer tutucu içeriyorsa prod build hata versin (kendi `template_placeholders` kuralımızla aynı mantık). Yer tutucu metin asla canlıya çıkmasın.
-- [ ] Gizlilik sayfasına ekle: veri sorumlusu bölümü, KVKK md. 11 hakları ve başvuru yolu, sunucu konumu ve yurt dışı aktarım bölümü (hukuki sebep alanı config'ten), CrUX için Google'a sadece URL gönderildiği.
-- [ ] Kullanım şartları sayfası (`/[locale]/terms`): hizmetin kapsamı, kullanıcının sadece tarama başlatma hakkı olan siteleri taraması gerektiği, kötüye kullanım yasağı (başkasının sitesine saldırı amacıyla kullanma), sorumluluk sınırı, raporların tavsiye niteliğinde olduğu, değişiklikler.
-- [ ] Footer'a: Gizlilik, Kullanım şartları, Bot, İletişim.
-- [ ] Taslak metinlerin başına (sadece repoda, sitede değil) "Hukukçu kontrolünden geçmeden Faz 3'te ödeme açılmayacak" notu.
+- [x] Yasal bilgiler tek bir config/YAML kaynağından gelsin (`apps/web/content/legal.{tr,en}.yaml` veya backend config): veri sorumlusu adı/ünvanı, adres, iletişim e-postası, sunucu sağlayıcısı ve ülkesi, güncelleme tarihi. — content/legal.json (iletişim adresi NEXT_PUBLIC_CONTACT_EMAIL)
+- [x] **Build kontrolü:** Bu alanlardan biri boşsa veya köşeli parantezli yer tutucu içeriyorsa prod build hata versin (kendi `template_placeholders` kuralımızla aynı mantık). Yer tutucu metin asla canlıya çıkmasın. — scripts/check-legal.mjs (prebuild) + testler
+- [x] Gizlilik sayfasına ekle: veri sorumlusu bölümü, KVKK md. 11 hakları ve başvuru yolu, sunucu konumu ve yurt dışı aktarım bölümü (hukuki sebep alanı config'ten), CrUX için Google'a sadece URL gönderildiği.
+- [x] Kullanım şartları sayfası (`/[locale]/terms`): hizmetin kapsamı, kullanıcının sadece tarama başlatma hakkı olan siteleri taraması gerektiği, kötüye kullanım yasağı (başkasının sitesine saldırı amacıyla kullanma), sorumluluk sınırı, raporların tavsiye niteliğinde olduğu, değişiklikler.
+- [x] Footer'a: Gizlilik, Kullanım şartları, Bot, İletişim.
+- [x] Taslak metinlerin başına (sadece repoda, sitede değil) "Hukukçu kontrolünden geçmeden Faz 3'te ödeme açılmayacak" notu. — legal.json `_note`
 **Burakhan:**
-- [ ] Veri sorumlusu bilgilerini doldur (şahıs mı, şirket mi kararı).
+- [x] Veri sorumlusu bilgilerini doldur (şahıs mı, şirket mi kararı). — şahıs: Burakhan Gültoplar, Yunusemre/Manisa
 - [ ] Metinleri Faz 3'ten önce bir hukukçuya kontrol ettir.
 **Kabul:** Build kontrolü testli; sayfalar yayında; kendi aracımızla taradığımızda `web.legal.*` ve `web.content.template_placeholders` bulgusu çıkmıyor.
 
@@ -92,12 +92,12 @@ Başkalarına bu eksikleri söyleyen bir aracın kendi sitesi temiz olmalı. Bu 
 **Neden:** İletişim şu an kişisel bir Gmail adresi; güven düşürüyor ve Faz 3'te ödeme/fatura e-postaları için kurumsal adres gerekecek.
 **Kim:** Burakhan (DNS + e-posta servisi), Codex (sitedeki adresleri tek yerden yönetmek)
 - [ ] Burakhan: `destek@sonoyun.space` (veya benzeri) adresini kur. Ücretsiz seçenek: gelen postayı mevcut adrese yönlendiren bir e-posta yönlendirme servisi. Gönderim için de SPF/DKIM/DMARC kayıtlarını ekle (kendi `web.external.email_spoofing` check'imiz).
-- [ ] Codex: Sitedeki tüm e-posta adreslerini tek config değerinden (`LC_CONTACT_EMAIL` / frontend env) okuyacak şekilde düzenle; sabit yazılmış adres kalmasın (test: kaynakta `@gmail.com` geçmiyor).
+- [x] Codex: Sitedeki tüm e-posta adreslerini tek config değerinden (`LC_CONTACT_EMAIL` / frontend env) okuyacak şekilde düzenle; sabit yazılmış adres kalmasın (test: kaynakta `@gmail.com` geçmiyor). — NEXT_PUBLIC_CONTACT_EMAIL; test: kaynakta .example dışında adres yok
 **Kabul:** Sitede sadece alan adına bağlı adres görünüyor; DMARC kaydı var.
 
 ### A6. Kendi sitemizi kendi aracımızla tara
 **Kim:** Codex (betik), Burakhan (canlıda çalıştırma)
-- [ ] `scripts/self_scan.sh`: sonoyun.space için Faz 1 + Faz 2 taramasını API üzerinden başlatan, bitince rapor linkini ve önem bazında bulgu sayılarını yazdıran betik.
+- [x] `scripts/self_scan.sh`: sonoyun.space için Faz 1 + Faz 2 taramasını API üzerinden başlatan, bitince rapor linkini ve önem bazında bulgu sayılarını yazdıran betik. — scripts/self_scan.py (standart kütüphane)
 - [ ] Çıkan critical/high bulguları kapat; medium ve altı için ya kapat ya da `docs/decisions.md`'ye "neden bilinçli olarak kaldı" yaz.
 - [ ] Sonucu `docs/self-scan.md`'ye yaz (tarih, skorlar, kapatılan bulgular). Bu ileride pazarlamada "kendi sitemizi böyle tarıyoruz" içeriği olarak kullanılacak.
 **Kabul:** Son self-scan'de critical/high bulgu yok.
@@ -109,27 +109,27 @@ Başkalarına bu eksikleri söyleyen bir aracın kendi sitesi temiz olmalı. Bu 
 ### B1. İzleme ve uyarı
 **Neden:** Sunucuda bir sorun çıkınca otomatik haber gelmiyor. Ücretli hizmette kabul edilemez.
 **Kim:** Codex (yapılandırma + betikler), Burakhan (hesaplar)
-- [ ] **Dışarıdan erişilebilirlik:** Sunucunun kendisi çökerse kendini izleyemez; bu yüzden ücretsiz bir harici uptime izleme servisi ile `/api/health` ve ana sayfa için 5 dakikalık kontrol. Hangi servisin seçildiği `docs/ops.md`'ye.
-- [ ] **İç durum:** `/api/health` yanıtına veritabanı, Redis, Faz 1 kuyruğu ve deep kuyruğu durumu, kuyruktaki iş sayısı, son başarılı tarama zamanı (kişisel veri yok).
-- [ ] **Kaynaklar:** Disk > %80, bellek baskısı/OOM olayı, container yeniden başlama sayısı için cron ile çalışan basit bir betik (`scripts/healthwatch.sh`); eşik aşılınca e-posta veya Telegram bot ile uyarı (yapılandırılabilir, varsayılan kapalı).
-- [ ] **Heartbeat:** Cron job'ları (7 günlük silme, referans kütüphanesi, yedekleme) bitince harici bir heartbeat adresine ping atsın; ping gelmezse uyarı gelsin.
+- [x] **Dışarıdan erişilebilirlik:** Sunucunun kendisi çökerse kendini izleyemez; bu yüzden ücretsiz bir harici uptime izleme servisi ile `/api/health` ve ana sayfa için 5 dakikalık kontrol. Hangi servisin seçildiği `docs/ops.md`'ye. — seçim ve adımlar docs/ops.md (UptimeRobot); hesap kurulumu Burakhan
+- [x] **İç durum:** `/api/health` yanıtına veritabanı, Redis, Faz 1 kuyruğu ve deep kuyruğu durumu, kuyruktaki iş sayısı, son başarılı tarama zamanı (kişisel veri yok).
+- [x] **Kaynaklar:** Disk > %80, bellek baskısı/OOM olayı, container yeniden başlama sayısı için cron ile çalışan basit bir betik (`scripts/healthwatch.sh`); eşik aşılınca e-posta veya Telegram bot ile uyarı (yapılandırılabilir, varsayılan kapalı). — Telegram
+- [x] **Heartbeat:** Cron job'ları (7 günlük silme, referans kütüphanesi, yedekleme) bitince harici bir heartbeat adresine ping atsın; ping gelmezse uyarı gelsin. — Healthchecks.io; adres .env'de
 **Kabul:** Sunucuyu kapatınca 10 dakika içinde uyarı geliyor; silme cron'u çalışmayınca uyarı geliyor.
 
 ### B2. Veritabanı yedeği
 **Kim:** Codex (betik), Burakhan (depolama hesabı)
-- [ ] `scripts/backup.sh`: günlük `pg_dump`, şifrelenmiş (ör. `age`), sunucu dışına yükleme (ücretsiz kotalı bir S3 uyumlu depolama; seçim `docs/ops.md`'ye).
-- [ ] **Saklama süresi 7 günü geçmemeli.** Raporlar 7 günde siliniyor; yedekler daha uzun tutulursa gizlilik sayfasındaki vaat çiğnenmiş olur. En fazla 7 günlük yedek tut, eskiyi sil. Faz 3'te kalıcı tutulması gereken veriler (ödeme kayıtları, sahiplik doğrulamaları) ayrı tablolara gelecek; o zaman saklama politikası tablo bazında yeniden yazılacak (`docs/decisions.md`'ye not düş).
-- [ ] Ekran görüntüleri (asset'ler) yedeğe dahil edilmez.
-- [ ] `scripts/restore.sh` ve `docs/ops.md`'de geri yükleme adımları. Geri yükleme en az bir kez boş bir ortamda denenmeli; sonucu yaz.
+- [x] `scripts/backup.sh`: günlük `pg_dump`, şifrelenmiş (ör. `age`), sunucu dışına yükleme (ücretsiz kotalı bir S3 uyumlu depolama; seçim `docs/ops.md`'ye). — age + Cloudflare R2 (rclone imajı)
+- [x] **Saklama süresi 7 günü geçmemeli.** Raporlar 7 günde siliniyor; yedekler daha uzun tutulursa gizlilik sayfasındaki vaat çiğnenmiş olur. En fazla 7 günlük yedek tut, eskiyi sil. Faz 3'te kalıcı tutulması gereken veriler (ödeme kayıtları, sahiplik doğrulamaları) ayrı tablolara gelecek; o zaman saklama politikası tablo bazında yeniden yazılacak (`docs/decisions.md`'ye not düş).
+- [x] Ekran görüntüleri (asset'ler) yedeğe dahil edilmez.
+- [x] `scripts/restore.sh` ve `docs/ops.md`'de geri yükleme adımları. Geri yükleme en az bir kez boş bir ortamda denenmeli; sonucu yaz. — yerelde boş Postgres'e denendi
 **Kabul:** Günlük yedek oluşuyor, 7 günden eskiler siliniyor, geri yükleme denenmiş.
 
 ### B3. CX23'te bellek ve kapasite kontrolü
 **Neden:** P11 ölçümü yerel makinede yapıldı. Canlı sunucu küçük; Chromium + Lighthouse aynı anda bellek sınırını aşabilir. Faz 3 ve P8 (yerel LLM) için sunucu kararı bu ölçüme bağlı.
 **Kim:** Codex (betik), Burakhan (canlıda çalıştırma)
-- [ ] `scripts/capacity_probe.sh`: Bir derin tarama başlatıp bitene kadar her 5 sn'de `docker stats` (CPU, bellek), swap kullanımı ve OOM olaylarını CSV'ye yazan, sonunda özet (tepe bellek, toplam süre, OOM var mı) basan betik.
+- [x] `scripts/capacity_probe.sh`: Bir derin tarama başlatıp bitene kadar her 5 sn'de `docker stats` (CPU, bellek), swap kullanımı ve OOM olaylarını CSV'ye yazan, sonunda özet (tepe bellek, toplam süre, OOM var mı) basan betik. — scripts/capacity_probe.py (standart kütüphane)
 - [ ] Aynı betikle 3 farklı yapıda site ölç (Next.js, WordPress, SPA). Sonuçları `docs/decisions.md`'ye tablo olarak yaz.
 - [ ] OOM veya swap'a düşme varsa: önce `LC_DEEP_MAX_PAGES` ve Lighthouse çalıştırma sayısını düşür, `LC_DEEP_MAX_CONCURRENT=1` olduğunu doğrula; yine olmuyorsa Burakhan'a sunucu büyütme önerisini (gereken RAM ile) yaz.
-- [ ] Yerel LLM (P8) için gereken bellek tahminini de aynı tabloya ekle; mevcut sunucuda çalışmayacaksa açıkça yaz.
+- [x] Yerel LLM (P8) için gereken bellek tahminini de aynı tabloya ekle; mevcut sunucuda çalışmayacaksa açıkça yaz. — 7-8B Q4 ~5 GB; CX23 (4 GB) yetmez
 **Kabul:** Canlı sunucuda 3 sitelik ölçüm tablosu var; OOM yok veya çözüm önerisi yazılmış.
 
 ### B4. Canlıda APK taraması
@@ -146,18 +146,22 @@ Başkalarına bu eksikleri söyleyen bir aracın kendi sitesi temiz olmalı. Bu 
 ### C1. Rakip/örnek sitelerde güvenlik check'i çalışmadığını kanıtlayan test
 **Neden:** Bot sayfasında ve PHASE2.md'de söz verildi; kod böyle tasarlandı ama doğrudan bunu kanıtlayan test yok.
 **Kim:** Codex
-- [ ] Test: Rakip ve referans site taramalarında çalışan kod yolunda hiçbir `Category.SECURITY` check'inin çağrılmadığını ve `/.env`, `/.git/config` gibi hassas yollara istek atılmadığını doğrula (sahte bir rakip sunucuya gelen tüm istekleri kaydet ve listele).
-- [ ] Test: Rakip sitenin `robots.txt`'i yasaklıyorsa hiç istek atılmıyor (varsa mevcut testle birleştir).
+- [x] Test: Rakip ve referans site taramalarında çalışan kod yolunda hiçbir `Category.SECURITY` check'inin çağrılmadığını ve `/.env`, `/.git/config` gibi hassas yollara istek atılmadığını doğrula (sahte bir rakip sunucuya gelen tüm istekleri kaydet ve listele).
+- [x] Test: Rakip sitenin `robots.txt`'i yasaklıyorsa hiç istek atılmıyor (varsa mevcut testle birleştir). — mevcut robots testleri
 **Kabul:** Testler CI'da çalışıyor.
 
 ---
 
 ## D — Düşük öncelik (Faz 3 tasarımını beklemez, ama sırası gelince)
 
-- [ ] D1. `faz1-ek-paket-1.md`'yi `docs/` altına commitle (içeriği kodda var; belge olarak bağlam için).
-- [ ] D2. AGENTS.md §18 ve PHASE2.md §16'daki "bitti" listelerini tek tek kontrol et, karşılanan maddeleri işaretle, karşılanmayanları bu dosyaya madde olarak ekle.
-- [ ] D3. P8 (yerel LLM: model bağlantısı, `web.conversion.persona_walkthrough`, metin önerileri, kıyas sentezi, injection testleri, Streaming Response ve HTML kaçış testi): **B3 sonucuna göre** başla. Sunucu yetmiyorsa başlama, `docs/decisions.md`'ye "sunucu büyütülene kadar askıda" yaz.
-- [ ] D4. APK için Faz 2: ayrı task olarak açılacak (PHASE2.md §17). Bu dosyada kod değişikliği yapma.
+- [x] D1. `faz1-ek-paket-1.md`'yi `docs/` altına commitle (içeriği kodda var; belge olarak bağlam için).
+- [x] D2. AGENTS.md §18 ve PHASE2.md §16'daki "bitti" listelerini tek tek kontrol et, karşılanan maddeleri işaretle, karşılanmayanları bu dosyaya madde olarak ekle. — karşılanmayanlar D2 sonucu altında
+  - **D2 sonucu (2026-11-28):** Karşılanmayan maddeler:
+    - AGENTS §18 "web + APK uçtan uca TR/EN": web canlıda çalışıyor; APK canlıda denenmedi → **B4**.
+    - PHASE2 §16 "§6-7'deki tüm check'ler": 52 check'in 51'i var; eksik `web.conversion.persona_walkthrough` LLM'e bağlı → **D3**.
+    - PHASE2 §16 "LLM çıktıları düz metin; injection fixture'ları": LLM yok → **D3**.
+- [x] D3. P8 (yerel LLM: model bağlantısı, `web.conversion.persona_walkthrough`, metin önerileri, kıyas sentezi, injection testleri, Streaming Response ve HTML kaçış testi): **B3 sonucuna göre** başla. Sunucu yetmiyorsa başlama, `docs/decisions.md`'ye "sunucu büyütülene kadar askıda" yaz. — askıda (decisions)
+- [x] D4. APK için Faz 2: ayrı task olarak açılacak (PHASE2.md §17). Bu dosyada kod değişikliği yapma.
 
 ---
 

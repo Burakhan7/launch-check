@@ -118,3 +118,172 @@ lc up -d       # api, worker ve worker-deep yeni listeyle yeniden başlar
 Alt alan adları da engellenir (`ornek.com` → `www.ornek.com`, `app.ornek.com`). Engelli siteye
 tarama isteği "Bu sitenin sahibi... taranmamasını istedi" mesajıyla reddedilir; başka bir siteden
 yönlendirmeyle gelinse veya rakip olarak girilse bile hiç istek gönderilmez.
+
+---
+
+## İzleme ve uyarı
+
+Üç katman var. Hepsinin uyarısı aynı Telegram sohbetine düşer.
+
+| Katman | Ne yakalar | Araç |
+|---|---|---|
+| Dışarıdan erişilebilirlik | Sunucu çöktü, site/API açılmıyor | UptimeRobot (ücretsiz, 5 dk) |
+| Cron heartbeat | 7 günlük silme, referans kütüphanesi, yedek çalışmıyor | Healthchecks.io (ücretsiz) |
+| Sunucu içi | Disk, bellek yetmezliği, container yeniden başlaması, worker çöktü | `scripts/healthwatch.sh` (cron) |
+
+### 1) Telegram botu (2 dakika)
+
+1. Telegram'da **@BotFather** → `/newbot` → bir ad ver. Verdiği **token**'ı kaydet.
+2. Kendi botuna bir mesaj yaz (ör. "merhaba"). Sonra tarayıcıda şu adresi aç:
+   `https://api.telegram.org/bot<TOKEN>/getUpdates`. Yanıttaki `"chat":{"id": ...}` değeri
+   **chat id**'dir.
+3. Sunucuda `.env`'ye ekle:
+   ```
+   LC_ALERT_TELEGRAM_BOT_TOKEN=<token>
+   LC_ALERT_TELEGRAM_CHAT_ID=<chat id>
+   ```
+
+### 2) Dışarıdan erişilebilirlik: UptimeRobot
+
+1. https://uptimerobot.com → ücretsiz hesap. **Integrations → Telegram** ile bota bağla (ya da
+   e-posta uyarısını kullan).
+2. **New monitor → Keyword**:
+   - URL: `https://sonoyun.space/api/health`
+   - Keyword: `"status":"ok"` → **Alert when keyword not exists**
+   - Interval: 5 dakika
+
+   Bu tek monitör üç durumu yakalar: sunucunun çökmesi, veritabanı/Redis hatası (503) ve bir
+   worker'ın durması (`"status":"degraded"`).
+3. İkinci monitör **HTTP(s)**: `https://sonoyun.space/tr` (ana sayfa).
+
+**Kabul testi:** `lc stop web` → en geç 10 dakika içinde uyarı gelmeli. `lc start web` → "up" mesajı.
+
+### 3) Cron heartbeat: Healthchecks.io
+
+1. https://healthchecks.io → ücretsiz hesap → **Integrations → Telegram**.
+2. Üç check oluştur ve her birinin **ping URL**'sini `.env`'ye yaz:
+
+   | Check | Period | Grace | `.env` |
+   |---|---|---|---|
+   | launchcheck-cleanup | 1 saat | 30 dk | `LC_HEARTBEAT_CLEANUP_URL` |
+   | launchcheck-reference | 1 saat | 1 saat | `LC_HEARTBEAT_REFERENCE_URL` |
+   | launchcheck-backup | 1 gün | 2 saat | `LC_HEARTBEAT_BACKUP_URL` |
+
+3. `lc up -d` çalıştır; worker'lar yeni ayarla başlar. Birkaç dakika içinde cleanup check'i "up"
+   olur, çünkü worker bu işi açılışta bir kez çalıştırır.
+
+Ping adresleri sırdır; kod onları loglamaz.
+
+**Kabul testi:** `lc stop worker` → 1,5 saat içinde "launchcheck-cleanup down" uyarısı gelmeli.
+
+### 4) Sunucu içi: healthwatch
+
+```bash
+cd /opt/launch-check
+sh scripts/healthwatch.sh                         # elle bir kez dene: "Tamam: sorun yok."
+echo '*/5 * * * * root cd /opt/launch-check && sh scripts/healthwatch.sh >/dev/null 2>&1' \
+  > /etc/cron.d/launchcheck-healthwatch
+```
+
+Bir sorunu ilk gördüğünde uyarır, sorun sürerse 6 saatte bir hatırlatır, düzelince "düzeldi" der.
+
+---
+
+## Yedek (Cloudflare R2, şifreli, en fazla 7 gün)
+
+- Günlük `pg_dump` yerelde `age` ile şifrelenip R2'ye yüklenir.
+- 7 günden eskiler silinir. Raporlar 7 günde silindiği için yedek daha uzun tutulmaz.
+- Ekran görüntüleri yedeğe girmez.
+- Şifreyi açan **gizli anahtar sunucuda durmaz**; sunucu ele geçirilse bile yedekler okunamaz.
+
+### 1) Şifreleme anahtarı (kendi bilgisayarında)
+
+age'i kur. Windows'ta https://github.com/FiloSottile/age/releases adresinden `age.exe`'yi indir;
+macOS'ta `brew install age`. Sonra:
+
+```bash
+age-keygen -o launchcheck-yedek-anahtari.txt
+```
+
+- Dosyadaki `# public key: age1...` satırındaki değer **genel anahtar**dır; bu sunucuya gider.
+- Dosyanın tamamı **gizli anahtar**dır. Şifre yöneticisinde ve en az bir çevrimdışı yerde sakla;
+  kaybolursa yedekler açılamaz. Sunucuya koyma.
+
+### 2) Cloudflare R2
+
+1. Cloudflare panel → **R2** → **Create bucket**: `launchcheck-yedek` (konum: Avrupa veya otomatik).
+2. Bucket → **Settings → Object lifecycle rules**: "8 gün sonra sil" kuralı ekle. Bu, betiğin
+   sildiklerine ek bir güvencedir.
+3. **R2 → Manage R2 API Tokens → Create API token**: izin **Object Read & Write**, sadece bu bucket.
+   Verdiği **Access Key ID**, **Secret Access Key** ve **endpoint**
+   (`https://<hesap-id>.r2.cloudflarestorage.com`) değerlerini kaydet.
+
+### 3) Sunucu
+
+```bash
+apt-get install -y age
+cd /opt/launch-check && nano .env
+#   LC_BACKUP_AGE_RECIPIENT=age1...                 (1. adımdaki genel anahtar)
+#   LC_BACKUP_S3_ENDPOINT=https://<hesap-id>.r2.cloudflarestorage.com
+#   LC_BACKUP_S3_BUCKET=launchcheck-yedek
+#   LC_BACKUP_S3_ACCESS_KEY_ID=...
+#   LC_BACKUP_S3_SECRET_ACCESS_KEY=...
+#   LC_BACKUP_KEEP_DAYS=7
+sh scripts/backup.sh                              # "Yedek tamam: launchcheck-....dump.age"
+echo '30 3 * * * root cd /opt/launch-check && sh scripts/backup.sh >/dev/null 2>&1' \
+  > /etc/cron.d/launchcheck-backup
+```
+
+### Geri yükleme
+
+Gizli anahtarın olduğu bir makinede çalıştır. Gerekirse geçici olarak sunucuda da olur; iş bitince
+anahtarı sunucudan sil.
+
+```bash
+cd /opt/launch-check
+lc up -d postgres                                  # boş ortamda önce veritabanı
+sh scripts/restore.sh ~/launchcheck-yedek-anahtari.txt               # en yeni yedek
+sh scripts/restore.sh ~/launchcheck-yedek-anahtari.txt launchcheck-20261128T033000Z.dump.age
+lc up -d
+```
+
+Betik önce onay ister (`evet`), sonra mevcut tabloları yedektekiyle değiştirir ve en sonda tarama
+sayısını yazar.
+
+**Deneme sonucu:** 2026-11-28'de yerelde boş bir Postgres'e geri yükleme denendi. Yedek uygulamanın
+gerçek şemasıyla alınmıştı. Tüm kayıtlar ve migration sürümü geldi (docs/decisions.md, B2).
+
+---
+
+## Kapasite ölçümü (canlı sunucuda)
+
+Sunucuda bir derin tarama sırasında CPU, bellek, swap ve bellek yetmezliği (OOM) olaylarını kaydeder.
+Üç farklı yapıda siteyle çalıştır; günde en fazla 3 derin tarama yapılabilir:
+
+```bash
+cd /opt/launch-check
+python3 scripts/capacity_probe.py https://nextjs.org --api https://sonoyun.space
+python3 scripts/capacity_probe.py https://wordpress.org --api https://sonoyun.space
+python3 scripts/capacity_probe.py https://hoppscotch.io --api https://sonoyun.space
+```
+
+Her çalıştırma bir özet basar ve `capacity-<tarih>.csv` dosyasını yazar. Üç özetin çıktısını bana
+gönder; sonuçları decisions.md'ye tablo olarak yazıp gerekirse ayarları kısarım.
+
+---
+
+## Canlıda APK taraması
+
+1. Repodaki örnek APK'yı bilgisayarına al: `apps/api/tests/fixtures/apk/flutter_debug.apk`.
+   Bu bir debug Flutter uygulaması. Beklenen bulgular: debug build, debug sertifikası, Flutter debug.
+2. https://sonoyun.space → **Android uygulaması** → dosyayı sürükle, "sahibiyim" onayını ver → tara.
+3. Varsa kendi release APK'nla da tara.
+4. Her taramadan sonra sunucuda geçici dosya kalmadığını kontrol et:
+   ```bash
+   cd /opt/launch-check
+   lc exec worker sh -c 'find /tmp -name "*.apk" | wc -l'
+   lc exec api sh -c 'ls -A /var/lib/launchcheck/uploads | wc -l'
+   ```
+   İki sayı da **0** olmalı.
+5. Tarama sırasında belleği görmek için `docker stats --no-stream` çalıştır (worker satırına bak).
+   Sonuçları bana gönder.

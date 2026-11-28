@@ -61,12 +61,14 @@ async def test_startup_probe_sets_health_and_never_leaks_key(
     respx.post(ENDPOINT).respond(403, json={"error": {"message": f"key {KEY} blocked"}})
     app = FastAPI()
     app.include_router(health.router, prefix="/api")
+    app.state.sessionmaker = lambda: (_ for _ in ()).throw(ConnectionError("db yok"))
+    app.state.redis = None
     settings = Settings(google_api_key=KEY, deep_crux_endpoint=ENDPOINT)
     with caplog.at_level(logging.DEBUG):
         await probe_crux(app, settings)
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         body = (await c.get("/api/health")).json()
-    assert body == {"status": "ok", "crux": "unauthorized"}
+    assert body["crux"] == "unauthorized"
     assert "CrUX anahtar kontrolü: unauthorized" in caplog.text
     assert KEY not in caplog.text
     assert KEY not in str(body)

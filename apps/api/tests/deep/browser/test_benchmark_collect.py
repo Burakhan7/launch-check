@@ -118,3 +118,57 @@ async def test_robots_disallow_all_sends_no_page_requests() -> None:
     )
     assert not crawl.ok and crawl.reason == "robots_blocked"
     assert requests == []
+
+
+# Faz 1/2 güvenlik check'lerinin yokladığı türden hassas yollar: rakip sitede asla istenmemeli
+SENSITIVE = [
+    "/.env",
+    "/.env.local",
+    "/.env.production",
+    "/.git/config",
+    "/.git/HEAD",
+    "/backup.sql",
+    "/dump.sql",
+    "/backup.zip",
+    "/config.json",
+    "/swagger.json",
+    "/openapi.json",
+    "/admin",
+    "/wp-admin/",
+    "/assets/app.js.map",
+]
+PAGE_PATHS = {"/", "/pricing", "/signup", "/blog", "/customers"}
+ASSET_EXT = (".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico", ".css", ".js", ".woff", ".woff2")
+
+
+async def test_competitor_crawl_sends_only_visitor_requests() -> None:
+    """PRE_PHASE3 C1 (bot sayfasındaki söz): rakip/örnek site taraması sadece bir ziyaretçinin
+    yapacağı istekleri gönderir. Sahte rakip sunucu hassas yolları tuzak olarak sunar ve gelen tüm
+    istekleri kaydeder: her istek GET, her yol ya bir sayfa ya statik dosya, hiçbiri hassas yol."""
+    traps = {path: Route(b"SECRET=trap\n", "text/plain") for path in SENSITIVE}
+    crawl, requests = await run(
+        {
+            "/": html("bench_saas/index.html"),
+            "/pricing": html("bench_saas/pricing.html"),
+            "/signup": html("bench_saas/signup.html"),
+            "/shot.png": png(),
+            **{f"/l{i}.png": png(80, 30) for i in range(1, 6)},
+            **{f"/f{i}.png": png(200, 120) for i in range(1, 4)},
+            **traps,
+        },
+        "peer.test",
+        "",
+    )
+    assert crawl.ok
+    lines = [r.split(b"\r\n", 1)[0].decode() for r in requests]
+    assert lines, "en az bir istek beklenirdi"
+    methods = {line.split(" ", 1)[0] for line in lines}
+    paths = [line.split(" ")[1].split("?", 1)[0] for line in lines]
+    assert methods == {"GET"}, lines
+    assert not set(paths) & set(SENSITIVE), sorted(set(paths) & set(SENSITIVE))
+    unexpected = [
+        p
+        for p in paths
+        if p not in PAGE_PATHS and not p.endswith(ASSET_EXT) and p != "/favicon.ico"
+    ]
+    assert unexpected == [], unexpected

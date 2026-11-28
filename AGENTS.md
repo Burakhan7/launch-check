@@ -474,9 +474,9 @@ Bu dosyadaki veya gelecekteki prompt'lardaki "Gerçek örnek" kısımları sadec
 ## 18. Faz 1 için "bitti" tanımı
 
 - [ ] Bir web URL'si ve bir APK, uçtan uca taranıp rapor sayfasında TR ve EN olarak görüntülenebiliyor
-- [ ] Bölüm 10 ve 11'deki tüm check'ler testleriyle mevcut
-- [ ] SSRF testleri: private IP, redirect ile private IP, IPv6 loopback, metadata IP reddediliyor
-- [ ] APK dosyası ve geçici klasörler tarama sonrası (hata durumunda dahil) diskte yok
-- [ ] Hiçbir yerde (DB, log) tam secret yok
-- [ ] 7 günden eski kayıtlar cron ile siliniyor
-- [ ] `docker compose up` ile tüm sistem tek komutla ayağa kalkıyor
+- [x] Bölüm 10 ve 11'deki tüm check'ler testleriyle mevcut — 2026-11-28 kontrolü: 23 web + 14 APK check kayıtlı (+ ek paket), testleriyle
+- [x] SSRF testleri: private IP, redirect ile private IP, IPv6 loopback, metadata IP reddediliyor — tests/security/test_ssrf.py
+- [x] APK dosyası ve geçici klasörler tarama sonrası (hata durumunda dahil) diskte yok — test_apk_collector (bozuk APK, zaman aşımı); canlı kontrol: PRE_PHASE3 B4
+- [x] Hiçbir yerde (DB, log) tam secret yok — maskeleme testleri; sunucu log taraması: scripts/scan_logs_for_secrets.sh
+- [x] 7 günden eski kayıtlar cron ile siliniyor — test_cron; çalıştığı heartbeat ile izleniyor (B1)
+- [x] `docker compose up` ile tüm sistem tek komutla ayağa kalkıyor

@@ -38,6 +38,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     load_builtin_checks()
     redis = Redis.from_url(settings.redis_url)
     app.state.queue = build_queue()
+    app.state.redis = redis  # /api/health: kuyruk ve worker durumu
     app.state.rate_limiter = RateLimiter(redis, settings.rate_limit_ip_salt)
     app.state.url_guard = UrlGuard(timeout_s=settings.dns_timeout_s)
     # Açılışı bekletmez: sonuç gelene kadar health "pending" der

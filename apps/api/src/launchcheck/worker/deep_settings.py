@@ -91,6 +91,9 @@ async def refresh_reference_library(ctx: dict[str, Any]) -> int:
     except Exception as exc:
         logger.warning("referans yenilemesi başarısız (%s)", type(exc).__name__)
         return 0
+    from launchcheck.worker import heartbeat
+
+    await heartbeat.ping("reference", s.heartbeat_reference_url)
     return len(done)
 
 
@@ -131,4 +134,6 @@ class DeepWorkerSettings:
     redis_settings = RedisSettings.from_dsn(_settings.redis_url)
     max_jobs = _settings.deep_max_concurrent
     job_timeout = int(_settings.deep_scan_timeout_s) + JOB_TIMEOUT_MARGIN_S
+    # /api/health worker'ın ayakta olduğunu bu anahtarın tazeliğinden anlar
+    health_check_interval = _settings.worker_health_check_interval_s
     max_tries = 1

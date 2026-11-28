@@ -30,6 +30,14 @@ class Settings(BaseSettings):
             return [part.strip() for part in value.split(",") if part.strip()]
         return value
 
+    # Cron işleri başarıyla bitince ping atılacak harici heartbeat adresleri (boş: kapalı).
+    # Adresler sırdır; loglanmaz. docs/ops.md → İzleme
+    heartbeat_cleanup_url: str = ""
+    heartbeat_reference_url: str = ""
+
+    # Worker'lar Redis'teki health-check anahtarını bu aralıkla yeniler (/api/health "worker: up")
+    worker_health_check_interval_s: int = 60
+
     # Saklama
     report_retention_days: int = 7
     # Bu süreden uzun queued/running kalan tarama "yarıda kaldı" sayılır (worker çöktüyse)

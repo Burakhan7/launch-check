@@ -591,3 +591,45 @@ AGENTS.md'nin açık bıraktığı noktalarda verilen kararlar. En basit güvenl
   - Kullanıcı alan adı e-postası yerine `launchcheckdestek@gmail.com` adresini seçti. Spec'in DMARC/SPF maddesi bu yüzden açık kalıyor; alan adı e-postasına geçmek tek satırlık bir değişiklik.
   - Test: web kaynağında `.example` dışında sabit e-posta adresi yok.
 - **A6, kendi sitemizi tarama:** `scripts/self_scan.py` yalnızca standart kütüphane kullanıyor, sunucuda da çalışıyor. API üzerinden hızlı ve derin taramayı başlatıyor; rapor linkini ve önem bazında sayıları yazıyor, yanlış alarmları saymıyor. Critical/high bulgu varsa çıkış kodu 1. Canlı tarama ve sonuçlar dağıtımdan sonra `docs/self-scan.md`'de olacak.
+
+## 2026-11-28 — PRE_PHASE3 / B, C, D: operasyon, söz verilen test, belge düzeni
+
+- **B1, izleme ve uyarı:** Üç katman var, hepsinin uyarısı Telegram'a gidiyor. Kurulum adımları `docs/ops.md` → İzleme.
+  - **Dışarıdan erişilebilirlik:** UptimeRobot (ücretsiz, 5 dk). `/api/health`'e anahtar kelime kontrolüyle bakıyor: `"status":"ok"` yoksa uyarı.
+  - **Cron heartbeat:** Healthchecks.io (ücretsiz). Ping gelmezse uyarı.
+  - **Sunucu içi:** `scripts/healthwatch.sh`, cron ile 5 dakikada bir.
+  - **`/api/health` yeni alanları:** `db`, `redis`, `queues.{scan,deep}.{worker,waiting}`, `last_success.{quick,deep}`, `crux`. Kişisel veri ve taranan site adı yok (test).
+    - db veya redis yoksa yanıt 503 ve `down`.
+    - Bir worker yoksa yanıt 200 ve `degraded`. 200 seçildi, çünkü Docker healthcheck API'yi worker yüzünden "sağlıksız" saymasın; uptime servisi zaten anahtar kelimeyle yakalıyor.
+    - Worker'ın ayakta olduğu arq'ın `<kuyruk>:health-check` anahtarından anlaşılıyor. Bunun için worker'ların `health_check_interval` değeri 3600 sn'den 60 sn'ye indirildi.
+  - **Heartbeat:** 7 günlük silme ve referans kütüphanesi cron'ları başarıyla bitince ping atıyor; yedek betiği de aynısını yapıyor.
+    - Ping adresi bir sır olduğu için asla loglanmıyor. Test bu sırada gerçek bir sızıntı yakaladı: httpx her isteğin URL'sini INFO seviyesinde logluyordu. Ping bu yüzden httpcore ile atılıyor.
+    - Ping'in başarısız olması cron işini bozmuyor (test).
+  - **healthwatch neleri kontrol ediyor:** disk doluluğu %80'in üstünde mi, yeni OOM olayı var mı (`/proc/vmstat oom_kill` sayacı), container durmuş, sağlıksız ya da yeniden başlamış mı (OOMKilled bilgisiyle), `/api/health` durumu.
+    - Sorun ilk görüldüğünde uyarı, sürerse 6 saatte bir hatırlatma, düzelince "düzeldi".
+    - Telegram token'ı `ps` çıktısında görünmesin diye curl'e stdin'den (`-K -`) veriliyor. Token yoksa yalnızca ekrana yazıyor.
+    - Sahte docker ve `/proc/vmstat` ile dört adımlık senaryoda denendi: temiz, üç sorun, tekrar uyarı yok, düzeldi.
+- **B2, yedek:**
+  - `scripts/backup.sh` → `pg_dump -Fc | age -r <genel anahtar>`. Şifresiz döküm diske hiç yazılmıyor.
+  - Yükleme R2'ye, `rclone/rclone:1.69` imajıyla; sunucuya ek kurulum gerekmiyor. Kimlik bilgileri komut satırında değil ortamda.
+  - Saklama `LC_BACKUP_KEEP_DAYS`, en fazla 7 gün; kodda zorunlu. Asset'ler yedeğe girmiyor. Başarıda heartbeat ping atılıyor.
+  - Gizli anahtar (age identity) sunucuda durmuyor; geri yükleme `scripts/restore.sh` ile anahtarın olduğu makinede yapılıyor.
+  - **Deneme (yerel, Docker):** A veritabanında uygulamanın migration'ları (`0002`) çalıştırıldı ve 5 kayıt eklendi. Ardından:
+    - Yedek alındı; şifreli olduğu doğrulandı (PGDMP imzası görünmüyor).
+    - 8 günlük sahte eski yedek silindi.
+    - Bomboş B veritabanına geri yükleme sonrası 5 kayıt ve `alembic_version=0002` geldi.
+  - Faz 3'te kalıcı tutulması gereken veriler (ödeme kayıtları, sahiplik doğrulamaları) ayrı tablolara gelecek. O zaman saklama politikası tablo bazında yeniden yazılacak; 7 günlük üst sınır yalnızca bugünkü veriler için.
+- **B3, kapasite:** `scripts/capacity_probe.py` yazıldı. Spec `.sh` diyordu; JSON ve CSV işi için yalnızca standart kütüphaneli Python seçildi.
+  - Hızlı + derin tarama sırasında 5 sn'de bir tüm launch-check container'larının CPU/belleğini, sunucu swap'ini ve OOM sayacını CSV'ye yazıyor.
+  - Sonunda özet basıyor: süre, tepe bellek/CPU, swap, OOM, başarısız modüller, render kapsamı.
+  - Canlıda 3 sitelik ölçümü Burakhan çalıştıracak; tablo sonra eklenecek.
+  - P8 için bellek tahmini: 7-8B bir model Q4 nicemlemeyle ~5 GB RAM ister; CX23'te toplam RAM 4 GB. **Mevcut sunucuda çalışmaz** (D3).
+- **B4, canlı APK:** Kontrol listesi ve geçici dosya komutları `docs/ops.md`'de; taramayı Burakhan yapacak.
+- **C1, rakip/örnek sitelerde güvenlik check'i yok (test):**
+  - `test_competitors_never_get_security_checks`: kıyas modülünün çağırdığı her check kaydediliyor. Hepsi kullanıcının kendi sitesi bağlamında çalışıyor, hiçbiri SECURITY kategorisinde değil, hepsi `web.benchmark.*`.
+  - `test_competitor_crawl_sends_only_visitor_requests` (tarayıcı): sahte rakip sunucu 14 hassas yolu (`/.env`, `/.git/config`, yedekler, swagger, `/admin`, source map…) tuzak olarak sunuyor ve gelen her isteği kaydediyor. Sonuç: tüm istekler GET, her yol bir sayfa ya da statik dosya, hassas yollardan hiçbiri istenmedi.
+  - robots.txt tarafı mevcut `test_robots_disallow_all_sends_no_page_requests` ve `test_wordpress_robots_closes_pricing` ile zaten kapsanıyordu.
+- **D1:** `faz1-ek-paket-1.md` → `docs/faz1-ek-paket-1.md`.
+- **D2:** AGENTS §18'de 6/7, PHASE2 §16'da 7/9 madde kanıtıyla işaretlendi. Karşılanmayanlar PRE_PHASE3'e yazıldı: canlı APK → B4; persona check'i ve LLM injection → D3.
+- **D3:** P8 (yerel LLM) **sunucu büyütülene kadar askıda**. CX23'ün 4 GB RAM'i modele yetmiyor; en az 16 GB ve tercihen ayrılmış vCPU gerekiyor (P11 notu ve B3).
+- **D4:** APK için Faz 2'ye bu dosyada dokunulmadı.

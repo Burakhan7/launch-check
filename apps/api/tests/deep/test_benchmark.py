@@ -766,3 +766,33 @@ async def test_deep_scan_category_option(client: AsyncClient, sessionmaker: SM) 
     async with sessionmaker() as s:
         scan = await s.get(Scan, __import__("uuid").UUID(ok.json()["scan_id"]))
     assert scan is not None and scan.options["category"] == "saas"
+
+
+async def test_competitors_never_get_security_checks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """PRE_PHASE3 C1 (bot sayfasındaki söz): rakip ve örnek sitelerde hiçbir güvenlik check'i
+    çalışmaz. Modülün çağırdığı her check kaydedilir: hepsi kullanıcının kendi sitesinin bağlamında
+    çalışır, hiçbiri SECURITY kategorisinde değildir ve rakip/örnek origin'ler hiçbir check'in
+    bağlamına girmez (onlar sadece anatomi verisi olarak karşılaştırılır)."""
+    import launchcheck.deep.benchmark_module as bm
+    from launchcheck.checks.base import Category
+
+    calls: list[tuple[str, list[Any]]] = []
+    real_run_checks = bm.run_checks
+
+    async def recording(ctx: Any, checks: list[Any]) -> Any:
+        calls.append((ctx.target_label, list(checks)))
+        return await real_run_checks(ctx, checks)
+
+    monkeypatch.setattr(bm, "run_checks", recording)
+    fakes = Fakes(references=[ref("https://ref1.test"), ref("https://ref2.test")])
+    ctx = ctx_for(tmp_path, competitors=["https://rakip.test"], category="saas")
+    await bench_module(fakes, tmp_path).run(ctx, ModuleOutput())
+
+    assert "https://rakip.test" in fakes.crawled  # rakip gerçekten tarandı (sadece sayfa yapısı)
+    assert calls, "kıyas check'leri çalışmalıydı"
+    for target, checks in calls:
+        assert target == SITE
+        assert all(c.category != Category.SECURITY for c in checks), [c.id for c in checks]
+        assert all(c.id.startswith("web.benchmark.") for c in checks)

@@ -47,4 +47,6 @@ class WorkerSettings:
     job_timeout = int(max(_settings.web_scan_timeout_s, _settings.apk_scan_timeout_s)) + (
         JOB_TIMEOUT_MARGIN_S
     )
+    # /api/health worker'ın ayakta olduğunu bu anahtarın tazeliğinden anlar
+    health_check_interval = _settings.worker_health_check_interval_s
     max_tries = 1  # tarama yarıda kalırsa tekrar denemek yerine kullanıcı yeniden tarar

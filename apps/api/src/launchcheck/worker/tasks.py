@@ -11,6 +11,7 @@ from launchcheck.collectors.base import get_collector
 from launchcheck.config import get_settings
 from launchcheck.deep.setup import asset_store
 from launchcheck.security.upload import delete_upload
+from launchcheck.worker import heartbeat
 from launchcheck.worker.cron import (
     StaleLimits,
     delete_expired_scans,
@@ -55,6 +56,7 @@ async def cleanup_expired(ctx: dict[str, Any]) -> int:
         ctx["sessionmaker"], settings.report_retention_days, asset_store(settings)
     )
     logger.info("süresi dolan %d tarama silindi", deleted)
+    await heartbeat.ping("cleanup", settings.heartbeat_cleanup_url)
     return deleted
 
 
