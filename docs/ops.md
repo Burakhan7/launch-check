@@ -303,3 +303,20 @@ ekle:
 
 İleride alan adından e-posta gönderilirse (ör. `destek@sonoyun.space`) bu kayıtlar o servisin
 talimatına göre değiştirilmeli; yoksa giden postalar reddedilir.
+
+---
+
+## Faz 3 (aktif test) — açma adımları
+
+Faz 3 varsayılan olarak kapalıdır (`LC_PHASE3_ENABLED=false`; API uçları 404, `worker-active` başlamaz). Aşama 0 bitti ama ücretli olarak açılmadan önce onay metni ve gizlilik sayfası hukukçu kontrolünden geçmeli (docs/decisions.md). Denemek için:
+
+```bash
+cd /opt/launch-check && nano .env
+#   LC_PHASE3_ENABLED=true
+#   LC_PHASE3_CONSENT_IP_SALT=<openssl rand -hex 32 çıktısı>   (rate-limit tuzundan farklı)
+sh deploy/check-env.sh
+docker compose --profile phase3 -f docker-compose.yml -f docker-compose.small.yml up -d --build
+curl -s https://sonoyun.space/api/health      # queues.active.worker = "up" olmalı
+```
+
+Kapatmak için `LC_PHASE3_ENABLED=false` yap, `docker compose stop worker-active` çalıştır ve `up -d` ile servisleri yeniden başlat.

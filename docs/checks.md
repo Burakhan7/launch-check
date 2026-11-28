@@ -395,3 +395,13 @@ Kaçırabilir: laboratuvar ölçümü kısıtlamasız ağdadır ve tek ölçümd
 
 Yakalar: ad, e-posta, telefon, posta adresi, T.C. kimlik, doğum tarihi gibi kişisel veri alanı olan formlarda KVKK onay/aydınlatma bağlantısı yoksa, spam koruması yoksa ya da form HTTP'ye gönderiliyorsa; arama ve giriş formları atlanır. `type="url"` veya `autocomplete="url"` alanları ("Site adresi") web adresidir, posta adresi sayılmaz.
 Kaçırabilir: JS ile sonradan oluşturulan formlar (derin taramada render edilen sayfalar okunur), aydınlatmanın formdan uzakta ama aynı sayfada olduğu durumlar; alan adı/etiketi hiçbir kelimeye uymayan alanlar.
+
+## Faz 3 (aktif test) — Aşama 0
+
+Aşama 0'da kayıtlı Faz 3 check'i yok (`active/packs/` boş); bu bölüm altyapının sınırlarını kaydeder. Aşama 1'de her test buraya kendi "yakalar / kaçırabilir" notuyla eklenir.
+
+**Kapsam kilidi.** Yakalar: sonek benzerliği (`evil-siten.com`), doğrulanmamış alt alan adı, farklı şema/port, `user@host` hilesi, ayrıştırıcı farkı (kontrol, gönderilecek `httpx.Request` üzerinden), kapsam dışına yönlendirme (takip edilmez). Proxy katmanı istemciden bağımsız olarak da reddeder.
+Kaçırabilir: kapsamdaki sitenin kendi sunucusunun isteği başka bir yere iletmesi (sunucu tarafı SSRF; bizim isteğimiz kapsam içindedir). Aşama 1 testleri bunu tetiklememeli.
+
+**Zarar vermeyen yazma.** Yakalar: guard dışından yazma, sentinel'siz kayıt, mevcut kaydı hedefleyen telafi, kapsam dışı yazma, telafi kaydı yazılamadan yazma; temizlik başarısızsa tam tanımlayıcılı yetim raporu üretir.
+Kaçırabilir: hedef API'nin oluşturma isteğine yan etkiyle başka kayıtlar da yazması (tetikleyici, webhook). Bu yüzden yazma testleri ayrı onay ister ve varsayılan olarak kuru modda planlanır.

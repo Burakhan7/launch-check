@@ -647,3 +647,76 @@ AGENTS.md'nin açık bıraktığı noktalarda verilen kararlar. En basit güvenl
     - API dokümanı: istenen yolu sayfaya yansıtan "bulunamadı" sayfalarında yansıma çıkarılıp işaret aranır.
     - Form KVKK: `type/autocomplete="url"` alanı posta adresi değildir.
   - **Bilinçli kalanlar:** fiyat sayfası (Faz 3'le), CSP (nonce'lu CSP ayrı iş), yapılandırılmış veri. SPF/DMARC Burakhan'ın DNS işi (`docs/ops.md`).
+
+## 2026-11-28 — Faz 3 Aşama 0: güvenli aktif test altyapısı (docs/PHASE3-ASAMA0.md)
+
+Aşama 0 kodu ve §14 güvenlik test paketi tamam. Kayıtlı Faz 3 testi yok (`active/packs/` boş). Orkestratör atıl: hedefe yalnızca sahiplik DNS sorgusu gidiyor (testli, Postgres'te ve gerçek worker container'ında da denendi).
+
+**Burakhan'ın kararları (2026-11-28)**
+- **Doğrulama süresi:** Spec'teki `expires_at=+24s` yazım hatasıydı. `LC_PHASE3_VERIFY_TTL_H=24` (TXT'yi eklemek için süre) ve `LC_PHASE3_OWNERSHIP_TTL_H=168` (doğruladıktan sonra yeniden doğrulamadan tarama süresi) ayrı anahtarlar.
+- **`consent_records.ip_hash` bilinçli bir istisna:**
+  - AGENTS.md §6'daki "IP yazılmaz" ilkesi ücretsiz, anonim Faz 1/2 taramaları için.
+  - Faz 3'te aktif güvenlik testi için yasal bir onay kaydı tutuluyor; bu kaydın ispat gücü olmalı. Onayı veren tarafı hiçbir şeye bağlamazsak, kötüye kullanımda "bu origin'e test iznini kim verdi" sorusu yanıtsız kalır.
+  - Özet HMAC-SHA256 ile ve **sistem geneli sabit tuzla** (`LC_PHASE3_CONSENT_IP_SALT`, `.env`'de, repoda değil) üretiliyor. Ham IP hiçbir yerde saklanmıyor.
+  - Aynı IP hep aynı özete düşer. Böylece onayı veren ile tarama isteğini atan korelasyonla eşleştirilebilir, ama değer tuz olmadan geri çözülemez.
+  - Kayıt başına rastgele tuz kullanılsaydı eşleştirme yapılamaz ve ispat değeri kalmazdı.
+  - Tuz Faz 1 rate-limit tuzundan ayrı olmalı (`check-env.sh` denetliyor). Tuz değişirse eski kayıtlarla eşleştirme kopar.
+  - Onay metni KVKK aydınlatması açısından açık: "Kayıtla birlikte bağlantı bilginin (IP adresinin) geri çözülemeyen bir özeti tutulur."
+  - **Aşama 3:** ödeme kimliği geldiğinde onay kaydı ona da bağlanacak; `ip_hash` ikincil kanıt olacak.
+- **Bağımlılık:** Kod PRE_PHASE3 operasyon işleriyle paralel yazıldı. "Bitti" demek için izleme, R2 yedeği ve 3 sitelik kapasite ölçümü şart. Ölçüm, Aşama 1 bütçelerini (`PHASE3_RPS`, `MAX_REQUESTS`) gerçek sunucuya göre ayarlamak için gerekli.
+- **Sunucu:** `worker-active` Faz 1/2 worker'larından bağımsız ayrı bir servis.
+  - API imajını kullanıyor; tarayıcı yok. Varsayılan limit 512 MB; CX23'te 256 MB ve 0,5 CPU; `LC_PHASE3_MAX_CONCURRENT=1`. Duman testinde boşta 71 MiB kullandı.
+  - Aşama 1'de yalnızca limitler büyütülür, mimari değişmez.
+- **Bağımlılıklar sabitlendi:** `tldextract==5.4.0`, `dnspython==2.9.2`. tldextract Faz 2'deki yapılandırmayla kullanılıyor: `suffix_list_urls=()` (ağdan liste indirmez), `cache_dir=None` (salt okunur FS).
+- **DNS ve SSRF:** TXT sorgusu bağlantı kurmaz. Yine de origin, doğrulama başlarken Faz 1'in SSRF kuralından geçer (iç IP'ye çözülen alan adı reddedilir). Her aktif istek de egress proxy'de yeniden çözülüp doğrulanan IP'ye bağlanır: sahipliği doğrulanmış bir alan adı sonradan iç IP'ye dönerse (rebinding) istek gitmez. Testli: `10.x`, `169.254.169.254`, `::1`.
+
+**Uygularken verdiğim kararlar**
+- **Sahiplik:**
+  - TXT her zaman `_launchcheck.<kayıtlı-alan-adı>` adına yazılıyor. `api.siten.com` için de kayıt aynı ada ikinci bir TXT değeri olarak ekleniyor; her doğrulama yalnızca kendi origin'ini kapsama alıyor.
+  - IP adresleri (`ownership_ip_not_supported`) ve ortak barındırma alan adları (x.vercel.app, x.lovable.app: `ownership_shared_hosting`; DNS kullanıcıya ait değil) reddediliyor.
+  - Alan adının tamamı için "wildcard sahiplik" bu aşamada yok.
+- **Kapsam kilidi üç katman:**
+  1. İstemci, kontrolü gönderilecek `httpx.Request`'in kendi URL'si üzerinden yapıyor; böylece ayrıştırıcı farkı oluşmuyor. `user@host` içeren URL reddediliyor; yönlendirmeler takip edilmiyor.
+  2. Egress proxy'ye opsiyonel `host_filter` eklendi. Faz 2 bunu vermiyor, davranışı değişmedi.
+  3. Mutation guard kapsam dışı yazmayı plana bile almıyor.
+
+  Ayrıca kapsam, doğrulanan origin'den farklıysa tarama başlamıyor.
+- **Yazma yolu:**
+  - `ActiveClient.request()` yalnızca GET/HEAD/OPTIONS kabul ediyor. Diğer metotlar için istemcinin bir kez verdiği `WritePermit` gerekiyor ve onu mutation guard alıyor; ikinci izin verilmiyor.
+  - Guard yalnızca sentinel'li POST ile yeni kayıt oluşturuyor.
+  - Telafinin kimliği oluşturma yanıtındaki bir JSON değeriyle **birebir** eşleşmeli. Silme isteği bu kimliği tam yol parçası, sorgu değeri (`eq.<id>`) ya da gövde değeri olarak göstermeli.
+    - Test burada bir zayıflık yakaladı: alt dizi eşleşmesinde "1" kimliği sentinel'in içinde geçtiği için kabul ediliyordu. Düzeltildi.
+  - Telafi kaydı (`pending`) istek gönderilmeden önce yazılıyor; yazılamazsa yazma yapılmıyor.
+  - Temizlik istekleri iptal, bütçe ve sağlık engellerine takılmıyor. Kapsam, proxy ve denetim yine geçerli.
+- **`consent_records.allow_mutations`:** Spec'te yoktu, eklendi. Yazma testlerine ayrı izin de onay kaydının parçası.
+- **Onay akışı:**
+  - Onay metni sürümü istekte gönderilebiliyor; eski sürüme verilen onay `consent_outdated` ile reddediliyor.
+  - Metni göstermek için `GET /api/phase3/consent` eklendi.
+  - Onay kaydı ORM'de ve Postgres tetikleyicisiyle değiştirilemez; Postgres 16'da denendi.
+- **Hedef sağlığı:**
+  - 429 da sıkıntı sayılıyor. Eşiğin yarısında hız yarıya iniyor ve zaten planlanmış sıradaki istek de erteleniyor (test bulgusu, düzeltildi). Eşikte tarama duruyor.
+  - Proxy'nin kendi reddi hedefin sağlığına sayılmıyor.
+- **Durma nedenleri:** Spec'tekilere `ownership_unconfirmed` (DNS yanıt vermedi; emin olunamadığı için durulur), `ownership_expired`, `too_many_errors` ve `timeout` eklendi.
+  - İptal edilen tarama `done` ve `abort_reason` ile biter; o ana kadarki sonuç kısmi sonuçtur. Hata durumunda `failed` olur.
+  - Kullanıcı iptali Redis'teki `lc:p3:abort:<id>` anahtarıyla iletiliyor. Kuyruktaki tarama doğrudan bitiyor; hedefe hiçbir istek gitmiyor.
+- **Denetim:**
+  - Kayıt yazılamazsa tarama duruyor (fail-closed). DNS sorguları da kaydediliyor (`DNS`, HTTP benzeri kodlar: 200/404/409/504).
+  - Test bir sızıntı yakaladı: httpx her isteğin tam URL'sini INFO seviyesinde logluyordu. Faz 3 URL'leri anahtar taşıyabileceği için httpx logu WARNING'e çekildi.
+- **Kanıt:** Gövdenin en fazla 300 karakteri saklanıyor. Secret desenleri, JWT, e-posta, telefon ve uzun token benzeri değerler maskeleniyor, hassas başlıklar da maskeleniyor. Sorgu değerlerinden yalnızca hassas adlılar ve token gibi görünenler maskeleniyor; `select=*` gibi değerler kalıyor ki kanıt tekrar üretilebilsin. Bizim `X-LaunchCheck-Scan` başlığımız maskelenmiyor.
+- **Parmak izi:** Aynı origin'in en son tamamlanmış Faz 2 (yoksa Faz 1) taramasının meta verisinden geliyor; yoksa boş kalıyor.
+- **Faz ayrımı:**
+  - Faz 1/2 kayıt defteri `phase >= 3` olan check'i reddediyor; Faz 3'ün kendi kayıt defteri yalnızca `phase == 3` kabul ediyor.
+  - AST testi: `active/` yalnızca egress proxy, DNS istemcisi ve olay akışını import ediyor; Faz 1/2 kodu da `active`'i import etmiyor.
+- **Açma anahtarı:** `LC_PHASE3_ENABLED=false` varsayılan; kapalıyken `/api/phase3/*` 404 dönüyor ve health `worker-active`'i beklemiyor. `worker-active` compose'da `phase3` profilinde, yani `docker compose up` onu başlatmıyor.
+- **Saklama:** `mutation_log` ve `active_audit` tarama ile birlikte siliniyor. Onay ve sahiplik kayıtları 7 günü geçtiğinde ve hiçbir tarama onları göstermediğinde siliniyor. Temizlenemeyen test kaydı olan bir tarama silinirken sayı uyarı olarak loglanıyor (tanımlayıcı olmadan). Takılı kalan Faz 3 taraması `failed` yapılıyor ve bekleyen telafi kayıtları yetim olarak gösteriliyor.
+
+**Faz 3'ü prod'da açmadan önce (hiçbiri Aşama 0'ı bloklamaz)**
+- Onay metni ve gizlilik sayfası hukukçu kontrolünden geçmeli. Gizlilik sayfasına Faz 3 onay kaydı ve IP özeti bölümü eklenecek; onay metni "Ayrıntılar gizlilik sayfasında" diyor.
+- `LC_PHASE3_CONSENT_IP_SALT` üretilmeli.
+- PRE_PHASE3 operasyon işleri (izleme, yedek, kapasite) bitmeli.
+
+**Açık kararlar** (`PHASE3-ASAMA0.md` §17)
+- Seviye B oturum menüsünde parola seçeneği olacak mı? (Aşama 2)
+- Soft-launch yalnızca Seviye A ile mi yapılacak? (Aşama 1 sonu / Aşama 3)
+- Faz 3 rapor saklama süresi 7 gün mü, ücretli olduğu için daha uzun mu? (Aşama 3) Buna bağlı bir soru daha: onay kaydı ispat için 7 günden uzun tutulmalı mı?
+- Ödeme sağlayıcısı ve fatura akışı. (Aşama 3)
