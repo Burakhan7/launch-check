@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { CONTACT_URL } from "@/lib/site";
+import { locale as rootLocale } from "next/root-params";
+import { pageMetadata } from "@/lib/seo";
+import { CONTACT_EMAIL, CONTACT_URL } from "@/lib/site";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Meta");
-  return { title: t("botTitle") };
+  return pageMetadata("bot", await rootLocale(), {
+    title: t("botTitle"),
+    description: t("botDescription"),
+  });
 }
 
 const DOES = ["pages", "banner", "files"] as const;
@@ -45,7 +50,7 @@ export default async function BotPage() {
             href={CONTACT_URL}
             className="font-medium text-brand underline-offset-4 hover:underline"
           >
-            {CONTACT_URL.replace(/^mailto:/, "")}
+            {CONTACT_EMAIL}
           </a>
         </p>
       </section>

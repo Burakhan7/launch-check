@@ -8,6 +8,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { ApiError, getScan, startWebScan, type Category, type ScanReport } from "@/lib/api";
 import { buildCombinedPrompt } from "@/lib/combinedPrompt";
 import { canStartDeep } from "@/lib/deep";
+import { useIsSampleReport } from "@/lib/reportMode";
 import { CONTACT_URL, POLL_INTERVAL_MS } from "@/lib/site";
 import { StartDeepScan } from "../deep/StartDeepScan";
 
@@ -75,7 +76,12 @@ export function ReportView() {
   if (state.kind === "error") {
     return <Notice title={t("failedTitle")} text={state.message} />;
   }
-  const { report } = state;
+  return <ReportBody report={state.report} />;
+}
+
+/** Yüklenmiş bir raporun görünümü (canlı rapor veya örnek rapor). */
+export function ReportBody({ report }: { report: ScanReport }) {
+  const t = useTranslations("Report");
   if (report.status === "queued" || report.status === "running") {
     if (report.phase === 2) return <DeepProgress report={report} />;
     return <ScanProgress targetType={report.target_type} status={report.status} />;
@@ -88,6 +94,7 @@ export function ReportView() {
 }
 
 function Report({ report }: { report: ScanReport }) {
+  const sample = useIsSampleReport();
   const t = useTranslations("Report");
   const tc = useTranslations("Category");
   // Satışı/büyümeyi etkileyen (conversion) bulgular ayrı bölümde gösterilir
@@ -115,10 +122,15 @@ function Report({ report }: { report: ScanReport }) {
             {t("scannedAt", {
               date: format.dateTime(new Date(report.finished_at ?? report.created_at), dateOpts),
             })}
-            {" · "}
-            {t("expires", {
-              date: format.dateTime(new Date(report.expires_at), { dateStyle: "medium" }),
-            })}
+            {/* Örnek rapor sabittir, silinmez */}
+            {!sample && (
+              <>
+                {" · "}
+                {t("expires", {
+                  date: format.dateTime(new Date(report.expires_at), { dateStyle: "medium" }),
+                })}
+              </>
+            )}
           </p>
         </div>
         {report.category_scores && (
@@ -134,7 +146,7 @@ function Report({ report }: { report: ScanReport }) {
       </section>
 
       <Actions report={report} />
-      {canStartDeep(report) && <StartDeepScan report={report} />}
+      {!sample && canStartDeep(report) && <StartDeepScan report={report} />}
 
       <section className="flex flex-col gap-4">
         <div className="flex items-baseline justify-between">
@@ -259,6 +271,7 @@ function reportPlatforms(report: ScanReport): string[] {
 }
 
 function Actions({ report }: { report: ScanReport }) {
+  const sample = useIsSampleReport();
   const t = useTranslations("Report");
   const tp = useTranslations("CombinedPrompt");
   const tsev = useTranslations("Severity");
@@ -270,13 +283,17 @@ function Actions({ report }: { report: ScanReport }) {
   });
   return (
     <div className="flex flex-wrap items-start gap-2">
-      <RescanButton report={report} />
-      <CopyButton
-        text={() => window.location.href}
-        label={t("share")}
-        copiedLabel={t("shareCopied")}
-        variant="outline"
-      />
+      {!sample && (
+        <>
+          <RescanButton report={report} />
+          <CopyButton
+            text={() => window.location.href}
+            label={t("share")}
+            copiedLabel={t("shareCopied")}
+            variant="outline"
+          />
+        </>
+      )}
       {combined.included > 0 && (
         <div className="flex flex-col gap-1">
           <CopyButton

@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { assetUrl, type ScanReport } from "@/lib/api";
+import type { ScanReport } from "@/lib/api";
+import { useAssetUrl } from "@/lib/reportMode";
 import { homeAsset, hostOf } from "@/lib/deep";
 import { MeasureTag } from "../report/FindingCard";
 
@@ -26,6 +27,7 @@ const SHOTS = [
  * (raporu açanın IP'si hedef siteye gitmesin); görselin yeri ve adresi gösterilir. */
 export function SeenVsSeen({ report }: { report: ScanReport }) {
   const t = useTranslations("Deep.seen");
+  const assetUrl = useAssetUrl();
   const assets = report.sections?.assets ?? [];
   const preview = (report.meta.preview ?? {}) as Preview;
   const shots = SHOTS.map(([kind, key]) => ({

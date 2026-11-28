@@ -6,9 +6,11 @@ RUN npm ci
 FROM node:22-alpine AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
-# Boşsa lib/site.ts'teki yer tutucu kullanılır; prod'da deploy/check-env.sh bunu engeller
-ARG NEXT_PUBLIC_CONTACT_URL=""
-ENV NEXT_PUBLIC_CONTACT_URL=$NEXT_PUBLIC_CONTACT_URL
+# Sayfalara derlemede gömülür. Boşsa lib/site.ts'teki yer tutucular kullanılır; prod'da
+# deploy/check-env.sh ve scripts/check-legal.mjs (https adresli derleme) bunu engeller.
+ARG NEXT_PUBLIC_CONTACT_EMAIL=""
+ARG NEXT_PUBLIC_SITE_URL=""
+ENV NEXT_PUBLIC_CONTACT_EMAIL=$NEXT_PUBLIC_CONTACT_EMAIL NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build

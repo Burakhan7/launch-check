@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { assetUrl, type ScanReport } from "@/lib/api";
+import type { ScanReport } from "@/lib/api";
+import { useAssetUrl } from "@/lib/reportMode";
 import { seconds } from "@/lib/deep";
 import { SectionHeader } from "./SeenVsSeen";
 
@@ -23,6 +24,7 @@ interface FunnelMeta {
 /** Huni haritası (PHASE2 §8.6): telefonda ana sayfadan kayda ve fiyata giden yol. */
 export function FunnelMap({ report }: { report: ScanReport }) {
   const t = useTranslations("Deep.funnel");
+  const assetUrl = useAssetUrl();
   const titles = new Map(report.findings.map((f) => [f.check_id, f.title]));
   const funnel = (report.meta.funnel ?? {}) as FunnelMeta;
   const steps = funnel.steps ?? [];

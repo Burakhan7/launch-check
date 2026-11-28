@@ -6,6 +6,7 @@ import { useRouter } from "@/i18n/navigation";
 import { startDeepScan, type Finding, type ScanReport } from "@/lib/api";
 import { buildCombinedPrompt } from "@/lib/combinedPrompt";
 import { notifyDone, phase1Findings, phase2Findings, planGroups } from "@/lib/deep";
+import { useIsSampleReport } from "@/lib/reportMode";
 import { CONTACT_URL } from "@/lib/site";
 import { CopyButton } from "../report/CopyButton";
 import { FindingCard } from "../report/FindingCard";
@@ -343,6 +344,7 @@ function RescanSection({ report }: { report: ScanReport }) {
 
 /** Paylaş + "düzelttin mi? tekrar tara" (aynı ayarlarla yeni Faz 2, önceki raporla kıyaslı). */
 function DeepActions({ report }: { report: ScanReport }) {
+  const sample = useIsSampleReport();
   const t = useTranslations("Deep");
   const tr = useTranslations("Report");
   const locale = useLocale();
@@ -364,6 +366,7 @@ function DeepActions({ report }: { report: ScanReport }) {
       setError(err instanceof Error && err.message ? err.message : t("rescanFailed"));
     }
   }
+  if (sample) return null;
   return (
     <div className="flex flex-wrap items-start gap-2">
       <CopyButton

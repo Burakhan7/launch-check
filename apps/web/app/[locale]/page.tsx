@@ -1,12 +1,27 @@
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { locale as rootLocale } from "next/root-params";
 import { ScanForm } from "@/components/ScanForm";
 import { Link } from "@/i18n/navigation";
+import { hasSampleReport } from "@/lib/sampleReport";
+import { PAGES, pageMetadata } from "@/lib/seo";
 
-const CHECK_KEYS = ["secrets", "files", "build", "network", "headers", "launch"] as const;
+const QUICK_KEYS = ["secrets", "files", "security", "launch", "apk"] as const;
+const DEEP_KEYS = ["render", "speed", "external", "privacy", "funnel", "benchmark"] as const;
 const HOW_KEYS = ["one", "two", "three"] as const;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Meta");
+  return pageMetadata("home", await rootLocale(), {
+    title: t("title"),
+    description: t("description"),
+  });
+}
 
 export default async function HomePage() {
   const t = await getTranslations("Home");
+  const ts = await getTranslations("Sample");
+  const locale = (await rootLocale()) === "en" ? "en" : "tr";
   return (
     <div className="hero-glow">
       <section className="mx-auto flex w-full max-w-3xl flex-col items-center gap-6 px-4 pt-14 pb-10 text-center sm:pt-20">
@@ -18,6 +33,14 @@ export default async function HomePage() {
         <div className="mt-2 w-full text-left">
           <ScanForm />
         </div>
+        {hasSampleReport() && (
+          <a
+            href={PAGES.sample[locale]}
+            className="text-sm font-semibold text-brand underline-offset-4 hover:underline"
+          >
+            {ts("homeLink")} →
+          </a>
+        )}
         <p className="text-sm text-muted">
           {t("privacyNote")}{" "}
           <Link
@@ -29,33 +52,87 @@ export default async function HomePage() {
         </p>
       </section>
 
-      <section className="mx-auto grid w-full max-w-5xl gap-10 px-4 pb-20 md:grid-cols-2">
-        <div>
-          <h2 className="mb-4 text-xl font-semibold">{t("checksTitle")}</h2>
-          <ul className="grid gap-3">
-            {CHECK_KEYS.map((key) => (
-              <li key={key} className="flex gap-3 rounded-2xl border border-line bg-surface p-4">
-                <CheckIcon />
-                <span className="text-sm">{t(`checks.${key}`)}</span>
-              </li>
-            ))}
-          </ul>
+      <section
+        aria-labelledby="phases-title"
+        className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pb-14"
+      >
+        <div className="flex flex-col gap-2 text-center">
+          <h2 id="phases-title" className="text-2xl font-semibold">
+            {t("phasesTitle")}
+          </h2>
+          <p className="mx-auto max-w-2xl text-pretty text-muted">{t("phasesIntro")}</p>
         </div>
-        <div>
-          <h2 className="mb-4 text-xl font-semibold">{t("howTitle")}</h2>
-          <ol className="grid gap-3">
-            {HOW_KEYS.map((key, i) => (
-              <li key={key} className="flex items-start gap-3 rounded-2xl border border-line p-4">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-brand-contrast">
-                  {i + 1}
-                </span>
-                <span className="text-sm">{t(`how.${key}`)}</span>
-              </li>
-            ))}
-          </ol>
+        <div className="grid gap-4 md:grid-cols-2">
+          <PhaseCard
+            title={t("quick.title")}
+            time={t("quick.time")}
+            items={QUICK_KEYS.map((key) => t(`quick.items.${key}`))}
+          />
+          <PhaseCard
+            title={t("deep.title")}
+            time={t("deep.time")}
+            items={DEEP_KEYS.map((key) => t(`deep.items.${key}`))}
+            note={t("deepNote")}
+            highlight
+          />
         </div>
+        <p className="text-center text-sm text-muted">{t("phase3")}</p>
+      </section>
+
+      <section className="mx-auto w-full max-w-3xl px-4 pb-20">
+        <h2 className="mb-4 text-xl font-semibold">{t("howTitle")}</h2>
+        <ol className="grid gap-3">
+          {HOW_KEYS.map((key, i) => (
+            <li key={key} className="flex items-start gap-3 rounded-2xl border border-line p-4">
+              {/* Numara CSS ile çizilir: metne yapışmaz ("21-2 dakika"), ekran okuyucu "Adım 2:" duyar */}
+              <span
+                aria-hidden="true"
+                data-step={i + 1}
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-brand-contrast before:content-[attr(data-step)]"
+              />
+              <span className="text-sm">
+                <span className="sr-only">{t("step", { n: i + 1 })} </span>
+                {t(`how.${key}`)}
+              </span>
+            </li>
+          ))}
+        </ol>
       </section>
     </div>
+  );
+}
+
+function PhaseCard({
+  title,
+  time,
+  items,
+  note,
+  highlight = false,
+}: {
+  title: string;
+  time: string;
+  items: string[];
+  note?: string;
+  highlight?: boolean;
+}) {
+  return (
+    <article
+      className={`flex flex-col gap-4 rounded-2xl border p-5 ${highlight ? "border-brand bg-brand-soft/40" : "border-line bg-surface"}`}
+    >
+      <header className="flex flex-col gap-1">
+        <h3 className="text-lg font-semibold">{title}</h3>
+        <p className="text-sm font-medium text-brand">{time}</p>
+      </header>
+      <ul className="grid gap-2">
+        {items.map((item) => (
+          <li key={item} className="flex gap-3 text-sm">
+            <CheckIcon />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+      {note && <p className="mt-auto text-xs text-muted">{note}</p>}
+    </article>
   );
 }
 

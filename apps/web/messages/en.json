@@ -4,7 +4,13 @@
     "description": "Scan the website or Android app you built with vibe coding for free. Find leaked keys, exposed files and launch mistakes in minutes.",
     "reportTitle": "Scan report — Launch Check",
     "privacyTitle": "Privacy — Launch Check",
-    "botTitle": "LaunchCheckBot — Launch Check"
+    "botTitle": "LaunchCheckBot — Launch Check",
+    "privacyDescription": "What Launch Check stores, for how long, and what it never stores: reports are deleted after 7 days, APK files as soon as the scan ends. How to make a data request and who the data controller is.",
+    "botDescription": "How LaunchCheckBot accesses sites, how it identifies itself, what it never does, and how to block it from scanning your site.",
+    "sampleTitle": "Sample report — Launch Check",
+    "sampleDescription": "A real quick and deep scan of our demo site with deliberate mistakes: findings, impact cards, competitor comparison, priority plan and untested entry points.",
+    "termsTitle": "Terms of use — Launch Check",
+    "termsDescription": "The terms for using Launch Check: what the service covers, which sites you may scan, misuse, and limitation of liability."
   },
   "Nav": {
     "home": "Home",
@@ -16,15 +22,6 @@
     "badge": "Free · No sign-up",
     "title": "Check before you launch",
     "subtitle": "Scan the website or Android app you built with Lovable, Bolt, Cursor, FlutterFlow or Expo. Learn about common mistakes, what they mean and how to fix them, in plain language.",
-    "checksTitle": "What do we check?",
-    "checks": {
-      "secrets": "API keys leaked into your code (OpenAI, Stripe, Supabase service_role…)",
-      "files": ".env, .git and backup files readable from the internet",
-      "build": "Debug builds, debug certificates and development settings",
-      "network": "Forgotten localhost/staging addresses and unencrypted connections",
-      "headers": "HTTPS and security headers",
-      "launch": "SEO, privacy policy and Google Play requirements"
-    },
     "howTitle": "How does it work?",
     "how": {
       "one": "Enter your site address or upload your APK.",
@@ -32,7 +29,35 @@
       "three": "Get a scored report and fix prompts you can paste into your AI tool."
     },
     "privacyNote": "We don't keep your file: the APK is deleted as soon as the scan ends. Reports are deleted automatically after 7 days.",
-    "privacyLink": "Details"
+    "privacyLink": "Details",
+    "phasesTitle": "Two-step scan",
+    "phasesIntro": "Start with the quick scan to catch obvious mistakes. For websites, then run the free deep scan to look at your site in a real browser, through a visitor's eyes.",
+    "quick": {
+      "title": "Quick scan",
+      "time": "~1-2 min · web and Android",
+      "items": {
+        "secrets": "API keys leaked into your code",
+        "files": ".env, .git and backup files readable from the internet",
+        "security": "HTTPS and security headers",
+        "launch": "SEO, privacy policy and legal pages",
+        "apk": "Android: debug builds, permissions and Google Play requirements"
+      }
+    },
+    "deep": {
+      "title": "Deep scan",
+      "time": "~3-10 min · free · web",
+      "items": {
+        "render": "Phone and desktop views in a real browser, with screenshots",
+        "speed": "Speed measurement (Lighthouse and real-user data)",
+        "external": "Forgotten subdomains and protection against email spoofing",
+        "privacy": "Trackers that run before cookie consent (GDPR/KVKK)",
+        "funnel": "Sign-up path: steps from button to form, and where visitors get stuck",
+        "benchmark": "Comparison with competitors and example sites"
+      }
+    },
+    "deepNote": "You start the deep scan from your quick scan report.",
+    "phase3": "A paid step that tests sites you've verified you own from the inside is coming soon.",
+    "step": "Step {n}:"
   },
   "ScanForm": {
     "tabWeb": "Website",
@@ -314,7 +339,8 @@
     "privacy": "Privacy",
     "contact": "Contact",
     "bot": "Bot",
-    "rareUi": "UI: Rare UI"
+    "rareUi": "UI: Rare UI",
+    "terms": "Terms of use"
   },
   "Privacy": {
     "title": "Privacy",
@@ -358,7 +384,27 @@
       "majestic": "Majestic Million popularity list, CC BY 3.0",
       "playwright": "Playwright and Lighthouse, Apache-2.0",
       "rareui": "Rare UI interface components (rareui.com, Swami Malode), MIT + Commons Clause + Attribution"
-    }
+    },
+    "updated": "Last updated: {date}",
+    "controllerTitle": "Data controller",
+    "controller": "Under the Turkish Personal Data Protection Law No. 6698 (KVKK), the data controller is {name} ({city}). You can reach us at the email address below:",
+    "rightsTitle": "Your rights under KVKK",
+    "rightsIntro": "Under Article 11 of KVKK, you have the right to:",
+    "rights": {
+      "learn": "Learn whether your personal data is processed",
+      "info": "Request information about it if it is",
+      "purpose": "Learn the purpose of processing and whether data is used accordingly",
+      "recipients": "Know the third parties in Turkey or abroad to whom it is transferred",
+      "correct": "Ask for incomplete or incorrect data to be corrected",
+      "delete": "Ask for deletion or destruction under the conditions of Article 7 of KVKK",
+      "notify": "Ask for corrections and deletions to be notified to third parties the data was transferred to",
+      "object": "Object to a result against you arising solely from automated analysis",
+      "damages": "Claim compensation if you suffer damage from unlawful processing"
+    },
+    "rightsHow": "You can make a request by writing to the email address above. We reply free of charge within 30 days at the latest. Since there are no accounts, please include the related report link or the scanned address so we can tell which data is yours.",
+    "hostingTitle": "Server location and transfers abroad",
+    "hosting": "The site and reports are stored on servers of {provider} in {country}. Legal basis for the transfer abroad: {basis}",
+    "hostingGoogle": "For speed measurement in the deep scan, only the address of the scanned page or site is sent to Google's Chrome UX Report service; your IP address or personal information is never sent."
   },
   "NotFound": {
     "title": "Page not found",
@@ -668,5 +714,40 @@
     "light": "Light",
     "dark": "Dark",
     "system": "System"
+  },
+  "Sample": {
+    "badge": "Sample report",
+    "title": "This is what a Launch Check report looks like",
+    "intro": "This is a real scan of our demo site ({site}), built with deliberate mistakes. The leaked keys, exposed files and missing settings were left on purpose; it doesn't belong to any real person or company.",
+    "scannedAt": "Scanned on {date}",
+    "tabDeep": "Deep scan report",
+    "tabQuick": "Quick scan report",
+    "tabsLabel": "Report type",
+    "cta": "Scan your own site",
+    "homeLink": "See a sample report"
+  },
+  "Terms": {
+    "title": "Terms of use",
+    "intro": "By using Launch Check you accept these terms. We kept them short; if something is wrong, write to us.",
+    "serviceTitle": "What the service covers",
+    "service": "Launch Check is a free pre-launch check tool for websites and Android apps. Scans only look at public pages and files; they never log in, submit forms or use keys they find.",
+    "allowedTitle": "Which sites may you scan?",
+    "allowed": "Only scan sites and apps you own or have permission to scan. Even though scans are passive, don't use the tool to inspect someone else's site without their knowledge. When uploading an Android app, you confirm that you own it or have permission.",
+    "misuseTitle": "Misuse",
+    "misuse": {
+      "attack": "Using the tool to prepare attacks on other sites, look for weaknesses in them or exploit information it finds is prohibited.",
+      "bulk": "Bulk scanning with automated tools, trying to get around scan limits or overloading the service is prohibited.",
+      "block": "If we notice misuse, we may block scans and, where necessary, report it to the authorities."
+    },
+    "reportsTitle": "Reports",
+    "reports": "Reports are advisory: they help you find common mistakes, but don't guarantee that a site or app is fully secure. Anyone with the report link can view the report; reports are deleted automatically after 7 days.",
+    "liabilityTitle": "Limitation of liability",
+    "liability": "The service is provided as is and free of charge. To the extent permitted by law, we can't be held liable for decisions made based on reports, outages or indirect damages. We recommend testing important changes yourself before applying them.",
+    "changesTitle": "Changes",
+    "changes": "We may update these terms. The current version is always on this page; the date of the last update is shown above.",
+    "lawTitle": "Governing law",
+    "law": "These terms are governed by the laws of the Republic of Turkey.",
+    "contactTitle": "Contact",
+    "contact": "For questions and notices:"
   }
 }

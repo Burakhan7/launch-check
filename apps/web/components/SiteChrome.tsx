@@ -34,9 +34,12 @@ export async function Footer() {
           <p>{t("tagline")}</p>
           <LazyThemeSwitcher />
         </div>
-        <div className="flex gap-5">
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
           <Link href="/privacy" className="hover:text-brand">
             {t("privacy")}
+          </Link>
+          <Link href="/terms" className="hover:text-brand">
+            {t("terms")}
           </Link>
           <Link href="/bot" className="hover:text-brand">
             {t("bot")}

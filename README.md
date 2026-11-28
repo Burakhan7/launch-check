@@ -88,7 +88,7 @@ npm run lint && npm run format:check && npm test
 > **Windows notu:** Docker Desktop, Windows klasör bağlamalarında dosya değişikliği bildirmediği için
 > container içindeki `next dev` canlı yenileme yapmaz. Frontend üzerinde çalışırken API/worker/DB'yi
 > Docker'da bırakıp `web` servisini durdur ve frontend'i yukarıdaki gibi yerelde `npm run dev` ile çalıştır.
-> İletişim linki `NEXT_PUBLIC_CONTACT_URL` ile ayarlanır (build sırasında gömülür).
+> İletişim e-postası `NEXT_PUBLIC_CONTACT_EMAIL`, sitenin kökü `LC_PUBLIC_BASE_URL` ile ayarlanır (web imajına derlemede gömülür).
 
 ## APK test fixture'ları
 

@@ -30,7 +30,8 @@ PG_USER=$(val POSTGRES_USER)
 DB_URL=$(val LC_DATABASE_URL)
 SALT=$(val LC_RATE_LIMIT_IP_SALT)
 BOT_UA=$(val LC_BOT_USER_AGENT)
-CONTACT=$(val NEXT_PUBLIC_CONTACT_URL)
+CONTACT=$(val NEXT_PUBLIC_CONTACT_EMAIL)
+OLD_CONTACT=$(val NEXT_PUBLIC_CONTACT_URL)
 
 [ "$LC_ENV" = "prod" ] || fail "LC_ENV=prod olmalı (şu an: '${LC_ENV}')"
 
@@ -60,11 +61,14 @@ case "$BOT_UA" in
 esac
 
 case "$CONTACT" in
-  "") fail "NEXT_PUBLIC_CONTACT_URL boş (rapordaki iletişim linki); https://... veya mailto:..." ;;
-  *launchcheck.example*) fail "NEXT_PUBLIC_CONTACT_URL hâlâ örnek adres" ;;
-  https://* | mailto:*) ;;
-  *) fail "NEXT_PUBLIC_CONTACT_URL https:// veya mailto: ile başlamalı" ;;
+  "") fail "NEXT_PUBLIC_CONTACT_EMAIL boş (sitedeki iletişim e-postası)" ;;
+  *launchcheck.example* | *.example) fail "NEXT_PUBLIC_CONTACT_EMAIL hâlâ örnek adres" ;;
+  *@*.*) ;;
+  *) fail "NEXT_PUBLIC_CONTACT_EMAIL bir e-posta adresi olmalı (ör. destek@alanadin.com)" ;;
 esac
+if [ -n "$OLD_CONTACT" ]; then
+  warn "NEXT_PUBLIC_CONTACT_URL artık kullanılmıyor; NEXT_PUBLIC_CONTACT_EMAIL'e taşı ve satırı sil"
+fi
 
 # Küçük sunucuda swap yoksa derin tarama bellek yetmezliğinden ölebilir (bkz. setup-swap.sh)
 if command -v free >/dev/null 2>&1; then

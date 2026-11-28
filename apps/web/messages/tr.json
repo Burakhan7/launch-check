@@ -4,7 +4,13 @@
     "description": "Vibe coding ile yaptığın web sitesini veya Android uygulamanı ücretsiz tara. Sızan anahtarları, açık dosyaları ve yayın hatalarını dakikalar içinde bul.",
     "reportTitle": "Tarama raporu — Launch Check",
     "privacyTitle": "Gizlilik — Launch Check",
-    "botTitle": "LaunchCheckBot — Launch Check"
+    "botTitle": "LaunchCheckBot — Launch Check",
+    "privacyDescription": "Launch Check hangi verileri ne kadar süre saklar, neleri hiç saklamaz: raporlar 7 gün sonra silinir, APK dosyaları tarama biter bitmez silinir. KVKK başvuru yolu ve veri sorumlusu bilgileri.",
+    "botDescription": "LaunchCheckBot sitelere nasıl erişir, kendini nasıl tanıtır, neleri yapmaz ve sitenin taranmaması için nasıl engellenir.",
+    "sampleTitle": "Örnek rapor — Launch Check",
+    "sampleDescription": "Kasıtlı hatalar içeren demo sitemizin gerçek hızlı ve derin tarama raporu: bulgular, etki kartları, rakip kıyası, öncelik planı ve test edilmemiş kapılar.",
+    "termsTitle": "Kullanım şartları — Launch Check",
+    "termsDescription": "Launch Check'i kullanma koşulları: hizmetin kapsamı, hangi siteleri tarayabileceğin, kötüye kullanım yasağı ve sorumluluk sınırı."
   },
   "Nav": {
     "home": "Ana sayfa",
@@ -16,15 +22,6 @@
     "badge": "Ücretsiz · Kayıt yok",
     "title": "Yayına çıkmadan önce kontrol et",
     "subtitle": "Lovable, Bolt, Cursor, FlutterFlow veya Expo ile yaptığın web sitesini ya da Android uygulamanı tara. Sık yapılan hataları, ne anlama geldiklerini ve nasıl düzelteceğini sade bir dille öğren.",
-    "checksTitle": "Neleri kontrol ediyoruz?",
-    "checks": {
-      "secrets": "Koda sızmış API anahtarları (OpenAI, Stripe, Supabase service_role…)",
-      "files": "İnternetten okunabilen .env, .git ve yedek dosyaları",
-      "build": "Debug build, debug sertifikası ve geliştirme ayarları",
-      "network": "Unutulmuş localhost/staging adresleri ve şifresiz bağlantılar",
-      "headers": "HTTPS ve güvenlik header'ları",
-      "launch": "SEO, gizlilik politikası ve Google Play gereksinimleri"
-    },
     "howTitle": "Nasıl çalışır?",
     "how": {
       "one": "Site adresini gir veya APK'yı yükle.",
@@ -32,7 +29,35 @@
       "three": "Puanlı raporu ve AI aracına yapıştırabileceğin düzeltme prompt'larını al."
     },
     "privacyNote": "Dosyanı saklamıyoruz: APK tarama biter bitmez silinir. Raporlar 7 gün sonra otomatik silinir.",
-    "privacyLink": "Ayrıntılar"
+    "privacyLink": "Ayrıntılar",
+    "phasesTitle": "İki aşamalı tarama",
+    "phasesIntro": "Önce hızlı taramayla açık hataları bul. Web sitelerinde ardından ücretsiz derin taramayla siteni gerçek bir tarayıcıda, bir ziyaretçinin gözünden incele.",
+    "quick": {
+      "title": "Hızlı tarama",
+      "time": "~1-2 dk · web ve Android",
+      "items": {
+        "secrets": "Koda sızmış API anahtarları",
+        "files": "İnternetten okunabilen .env, .git ve yedek dosyaları",
+        "security": "HTTPS ve güvenlik header'ları",
+        "launch": "SEO, gizlilik politikası ve yasal sayfalar",
+        "apk": "Android: debug build, izinler ve Google Play gereksinimleri"
+      }
+    },
+    "deep": {
+      "title": "Derin tarama",
+      "time": "~3-10 dk · ücretsiz · web",
+      "items": {
+        "render": "Gerçek tarayıcıda telefon ve masaüstü görünümü, ekran görüntüleriyle",
+        "speed": "Hız ölçümü (Lighthouse ve gerçek kullanıcı verisi)",
+        "external": "Unutulmuş alt alan adları ve e-posta sahteciliğine karşı koruma",
+        "privacy": "Çerez onayından önce çalışan takipçiler (KVKK/GDPR)",
+        "funnel": "Kayıt yolu: butondan forma kaç adım, ziyaretçi nerede takılıyor",
+        "benchmark": "Rakip ve örnek sitelerle kıyas"
+      }
+    },
+    "deepNote": "Derin taramayı hızlı tarama raporunun içinden başlatırsın.",
+    "phase3": "Sahipliğini doğruladığın siteleri içeriden test eden ücretli aşama yakında.",
+    "step": "Adım {n}:"
   },
   "ScanForm": {
     "tabWeb": "Web sitesi",
@@ -314,7 +339,8 @@
     "privacy": "Gizlilik",
     "contact": "İletişim",
     "bot": "Bot",
-    "rareUi": "UI: Rare UI"
+    "rareUi": "UI: Rare UI",
+    "terms": "Kullanım şartları"
   },
   "Privacy": {
     "title": "Gizlilik",
@@ -358,7 +384,27 @@
       "majestic": "Majestic Million popülerlik listesi, CC BY 3.0",
       "playwright": "Playwright ve Lighthouse, Apache-2.0",
       "rareui": "Rare UI arayüz bileşenleri (rareui.com, Swami Malode), MIT + Commons Clause + Attribution"
-    }
+    },
+    "updated": "Son güncelleme: {date}",
+    "controllerTitle": "Veri sorumlusu",
+    "controller": "6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında veri sorumlusu {name} ({city}). Bize aşağıdaki e-posta adresinden ulaşabilirsin:",
+    "rightsTitle": "KVKK kapsamındaki hakların",
+    "rightsIntro": "KVKK m.11 uyarınca şu haklara sahipsin:",
+    "rights": {
+      "learn": "Kişisel verilerinin işlenip işlenmediğini öğrenme",
+      "info": "İşlenmişse buna ilişkin bilgi isteme",
+      "purpose": "İşlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme",
+      "recipients": "Yurt içinde veya yurt dışında aktarıldığı üçüncü kişileri bilme",
+      "correct": "Eksik veya yanlış işlenmişse düzeltilmesini isteme",
+      "delete": "KVKK m.7'deki şartlar çerçevesinde silinmesini veya yok edilmesini isteme",
+      "notify": "Düzeltme ve silme işlemlerinin, verilerin aktarıldığı üçüncü kişilere bildirilmesini isteme",
+      "object": "Yalnızca otomatik sistemlerle analiz edilmesi sonucu aleyhine bir sonuç çıkmasına itiraz etme",
+      "damages": "Kanuna aykırı işleme nedeniyle zarara uğrarsan zararın giderilmesini isteme"
+    },
+    "rightsHow": "Başvurunu yukarıdaki e-posta adresine yazarak yapabilirsin. Başvurun en geç 30 gün içinde ücretsiz olarak yanıtlanır. Kayıt sistemi olmadığı için hangi verilerin sana ait olduğunu ayırt edebilmemiz adına başvuruda ilgili rapor linkini veya taranan adresi belirtmeni rica ederiz.",
+    "hostingTitle": "Sunucu konumu ve yurt dışına aktarım",
+    "hosting": "Site ve raporlar {provider} sağlayıcısının {country} bulunan sunucularında tutulur. Yurt dışına aktarımın dayanağı: {basis}",
+    "hostingGoogle": "Derin taramadaki hız ölçümü için Google'ın Chrome UX Report servisine yalnızca taranan sayfanın veya sitenin adresi gönderilir; senin IP adresin veya kişisel bilgin gönderilmez."
   },
   "NotFound": {
     "title": "Sayfa bulunamadı",
@@ -668,5 +714,40 @@
     "light": "Açık",
     "dark": "Koyu",
     "system": "Sistem"
+  },
+  "Sample": {
+    "badge": "Örnek rapor",
+    "title": "Launch Check raporu böyle görünür",
+    "intro": "Bu rapor, kasıtlı hatalarla kurduğumuz demo sitemizin ({site}) gerçek taramasıdır. Sızan anahtarlar, açık dosyalar ve eksik ayarlar bilerek bırakıldı; gerçek bir kişi veya şirkete ait değildir.",
+    "scannedAt": "Tarama tarihi: {date}",
+    "tabDeep": "Derin tarama raporu",
+    "tabQuick": "Hızlı tarama raporu",
+    "tabsLabel": "Rapor türü",
+    "cta": "Kendi siteni tara",
+    "homeLink": "Örnek raporu gör"
+  },
+  "Terms": {
+    "title": "Kullanım şartları",
+    "intro": "Launch Check'i kullanarak bu şartları kabul etmiş olursun. Şartlar sade tutuldu; sorun yaşarsan bize yaz.",
+    "serviceTitle": "Hizmetin kapsamı",
+    "service": "Launch Check, web siteleri ve Android uygulamaları için ücretsiz bir yayın öncesi kontrol aracıdır. Tarama sadece herkese açık sayfalara ve dosyalara bakar; hiçbir sisteme giriş yapmaz, form göndermez ve bulduğu anahtarları kullanmaz.",
+    "allowedTitle": "Hangi siteleri tarayabilirsin?",
+    "allowed": "Sadece sahibi olduğun veya taramak için izin aldığın siteleri ve uygulamaları tara. Tarama pasif olsa da başkasının sitesini onun haberi olmadan incelemek için kullanma. Android uygulaması yüklerken uygulamanın sahibi olduğunu veya izin aldığını onaylarsın.",
+    "misuseTitle": "Kötüye kullanım yasağı",
+    "misuse": {
+      "attack": "Aracı başkalarının sitelerine saldırı hazırlamak, açık aramak veya bulunan bilgileri istismar etmek için kullanmak yasaktır.",
+      "bulk": "Otomatik araçlarla toplu tarama yapmak, tarama sınırlarını aşmaya çalışmak veya hizmeti aşırı yüklemek yasaktır.",
+      "block": "Kötüye kullanım fark edersek taramaları engelleme ve gerekirse yetkili mercilere bildirme hakkımız saklıdır."
+    },
+    "reportsTitle": "Raporlar",
+    "reports": "Raporlar tavsiye niteliğindedir: sık yapılan hataları bulmana yardım eder, ama sitenin veya uygulamanın tamamen güvenli olduğunu garanti etmez. Rapor linkini bilen herkes raporu görebilir; raporlar 7 gün sonra otomatik silinir.",
+    "liabilityTitle": "Sorumluluğun sınırı",
+    "liability": "Hizmet olduğu gibi ve ücretsiz sunulur. Yasaların izin verdiği ölçüde, raporlara dayanarak alınan kararlardan, kesintilerden veya dolaylı zararlardan sorumlu tutulamayız. Önemli değişiklikleri uygulamadan önce kendi testlerini yapmanı öneririz.",
+    "changesTitle": "Değişiklikler",
+    "changes": "Bu şartları güncelleyebiliriz. Güncel metin her zaman bu sayfadadır; en son güncelleme tarihi yukarıda yazar.",
+    "lawTitle": "Uygulanacak hukuk",
+    "law": "Bu şartlara Türkiye Cumhuriyeti hukuku uygulanır.",
+    "contactTitle": "İletişim",
+    "contact": "Soruların ve bildirimlerin için:"
   }
 }

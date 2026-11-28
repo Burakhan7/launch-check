@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { locale as rootLocale } from "next/root-params";
+import { pageMetadata } from "@/lib/seo";
 import type { ReactNode } from "react";
-import { CONTACT_URL } from "@/lib/site";
+import { legalInfo } from "@/lib/legal";
+import { CONTACT_EMAIL, CONTACT_URL } from "@/lib/site";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Meta");
-  return { title: t("privacyTitle") };
+  return pageMetadata("privacy", await rootLocale(), {
+    title: t("privacyTitle"),
+    description: t("privacyDescription"),
+  });
 }
 
 const STORED = ["report", "evidence", "rate"] as const;
@@ -20,6 +26,17 @@ const DEEP = [
   "values",
   "local",
 ] as const;
+const RIGHTS = [
+  "learn",
+  "info",
+  "purpose",
+  "recipients",
+  "correct",
+  "delete",
+  "notify",
+  "object",
+  "damages",
+] as const;
 const CREDITS = [
   "easyprivacy",
   "retire",
@@ -32,11 +49,17 @@ const CREDITS = [
 
 export default async function PrivacyPage() {
   const t = await getTranslations("Privacy");
+  const locale = await rootLocale();
+  const legal = legalInfo(locale);
+  const format = await getFormatter();
   return (
     <article className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-12">
       <header className="flex flex-col gap-3">
         <h1 className="text-3xl font-bold">{t("title")}</h1>
         <p className="text-lg text-muted">{t("intro")}</p>
+        <p className="text-xs text-muted">
+          {t("updated", { date: format.dateTime(new Date(legal.updated), { dateStyle: "long" }) })}
+        </p>
       </header>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -63,6 +86,39 @@ export default async function PrivacyPage() {
         </ul>
       </section>
       <section className="flex flex-col gap-2">
+        <h2 className="text-xl font-semibold">{t("controllerTitle")}</h2>
+        <p className="text-muted">
+          {t("controller", { name: legal.controllerName, city: legal.controllerCity })}{" "}
+          <a
+            href={CONTACT_URL}
+            className="font-medium text-brand underline-offset-4 hover:underline"
+          >
+            {CONTACT_EMAIL}
+          </a>
+        </p>
+      </section>
+      <section className="flex flex-col gap-2">
+        <h2 className="text-xl font-semibold">{t("rightsTitle")}</h2>
+        <p className="text-muted">{t("rightsIntro")}</p>
+        <ul className="flex list-disc flex-col gap-1 pl-5 text-muted">
+          {RIGHTS.map((key) => (
+            <li key={key}>{t(`rights.${key}`)}</li>
+          ))}
+        </ul>
+        <p className="text-muted">{t("rightsHow")}</p>
+      </section>
+      <section className="flex flex-col gap-2">
+        <h2 className="text-xl font-semibold">{t("hostingTitle")}</h2>
+        <p className="text-muted">
+          {t("hosting", {
+            provider: legal.hostingProvider,
+            country: legal.hostingCountry,
+            basis: legal.transferBasis,
+          })}
+        </p>
+        <p className="text-muted">{t("hostingGoogle")}</p>
+      </section>
+      <section className="flex flex-col gap-2">
         <h2 className="text-xl font-semibold">{t("creditsTitle")}</h2>
         <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-muted">
           {CREDITS.map((key) => (
@@ -78,7 +134,7 @@ export default async function PrivacyPage() {
             href={CONTACT_URL}
             className="font-medium text-brand underline-offset-4 hover:underline"
           >
-            {CONTACT_URL.replace(/^mailto:/, "")}
+            {CONTACT_EMAIL}
           </a>
         </p>
       </section>

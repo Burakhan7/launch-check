@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { assetUrl, type ScanReport } from "@/lib/api";
+import type { ScanReport } from "@/lib/api";
+import { useAssetUrl } from "@/lib/reportMode";
 import { hostOf, rebuildPrompt, seconds } from "@/lib/deep";
 import { CopyButton } from "../report/CopyButton";
 import { SectionHeader } from "./SeenVsSeen";
@@ -184,6 +185,7 @@ function SideBySide({
   examples: Example[];
 }) {
   const t = useTranslations("Deep.benchmark");
+  const assetUrl = useAssetUrl();
   const shown = [
     { label: t("you"), id: data.user_assets?.mobile },
     ...examples

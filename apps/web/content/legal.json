@@ -1,0 +1,16 @@
+{
+  "_note": "TASLAK: Gizlilik ve kullanım şartları metinleri hukukçu kontrolünden geçmeden Faz 3'te ödeme açılmayacak (docs/PRE_PHASE3.md A4). Bu dosya yasal bilgilerin tek kaynağıdır; iletişim adresi NEXT_PUBLIC_CONTACT_EMAIL'den gelir. Boş veya köşeli parantezli yer tutucu alan varsa prod derlemesi durur (scripts/check-legal.mjs).",
+  "updated": "2026-11-28",
+  "controller": {
+    "name": "Burakhan Gültoplar",
+    "city": "Yunusemre, Manisa"
+  },
+  "hosting": {
+    "provider": "Hetzner Online GmbH",
+    "country": { "tr": "Almanya", "en": "Germany" }
+  },
+  "transferBasis": {
+    "tr": "KVKK m.9 kapsamında, sunucu sağlayıcımız Hetzner Online GmbH ile imzalanan ve Kişisel Verileri Koruma Kurulu'na bildirilen standart sözleşme.",
+    "en": "A standard contract under Article 9 of the Turkish Personal Data Protection Law (KVKK), signed with our hosting provider Hetzner Online GmbH and notified to the Personal Data Protection Board."
+  }
+}

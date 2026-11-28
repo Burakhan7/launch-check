@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { locale as rootLocale } from "next/root-params";
 import { Footer, Header } from "@/components/SiteChrome";
 import { routing } from "@/i18n/routing";
+import { SITE_URL } from "@/lib/site";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -24,11 +25,11 @@ export const viewport: Viewport = {
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Meta");
+  // Varsayılanlar; her sayfa kendi canonical/hreflang/og verisini lib/seo.ts ile verir
   return {
+    metadataBase: new URL(SITE_URL),
     title: t("title"),
     description: t("description"),
-    alternates: { languages: { tr: "/tr", en: "/en" } },
-    openGraph: { title: t("title"), description: t("description"), type: "website" },
   };
 }
 

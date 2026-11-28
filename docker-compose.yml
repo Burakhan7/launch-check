@@ -20,8 +20,10 @@ services:
     build:
       context: ./apps/web
       args:
-        # Derleme sırasında sayfalara gömülür (iletişim linki)
-        NEXT_PUBLIC_CONTACT_URL: ${NEXT_PUBLIC_CONTACT_URL:-}
+        # Derleme sırasında sayfalara gömülür: sitedeki tek iletişim adresi ve sitenin kökü
+        # (canonical, hreflang, paylaşım görselleri)
+        NEXT_PUBLIC_CONTACT_EMAIL: ${NEXT_PUBLIC_CONTACT_EMAIL:-}
+        NEXT_PUBLIC_SITE_URL: ${LC_PUBLIC_BASE_URL:-}
     restart: unless-stopped
     environment:
       API_INTERNAL_URL: http://api:8000
