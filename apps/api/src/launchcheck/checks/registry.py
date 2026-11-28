@@ -53,6 +53,9 @@ def _validate_check_class(cls: type[Check]) -> None:
         raise ValueError(f"{check_id}: default_severity eksik")
     if cls.phase < 1:
         raise ValueError(f"{check_id}: phase >= 1 olmalı")
+    if cls.phase >= 3:
+        # Faz 3 (aktif) check'leri Faz 1/2 taramasında asla çalışmamalı: ayrı kayıt defterleri var
+        raise ValueError(f"{check_id}: Faz 3 check'i active_registry'ye kaydedilir")
 
 
 registry = Registry()

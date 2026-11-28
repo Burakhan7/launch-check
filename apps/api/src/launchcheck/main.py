@@ -10,9 +10,10 @@ from redis.asyncio import Redis
 
 from launchcheck.api.errors import install_error_handlers
 from launchcheck.api.queue import build_queue
-from launchcheck.api.routes import benchmark, deep, health, scans
+from launchcheck.api.routes import benchmark, deep, health, phase3, scans
 from launchcheck.checks.registry import load_builtin_checks
 from launchcheck.config import Settings, get_settings
+from launchcheck.deep.external.dns import SystemDns
 from launchcheck.deep.perf.crux import PROBE_DISABLED, CruxClient
 from launchcheck.security.ratelimit import RateLimiter
 from launchcheck.security.ssrf import UrlGuard
@@ -41,6 +42,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.redis = redis  # /api/health: kuyruk ve worker durumu
     app.state.rate_limiter = RateLimiter(redis, settings.rate_limit_ip_salt)
     app.state.url_guard = UrlGuard(timeout_s=settings.dns_timeout_s)
+    app.state.phase3_dns = SystemDns(settings.phase3_dns_timeout_s)  # sahiplik TXT sorgusu
     # Açılışı bekletmez: sonuç gelene kadar health "pending" der
     probe = asyncio.create_task(probe_crux(app, settings))
     try:
@@ -68,6 +70,7 @@ def create_app() -> FastAPI:
     app.include_router(scans.router, prefix="/api")
     app.include_router(deep.router, prefix="/api")
     app.include_router(benchmark.router, prefix="/api")
+    app.include_router(phase3.router, prefix="/api")  # LC_PHASE3_ENABLED=false iken 404
     return app
 
 

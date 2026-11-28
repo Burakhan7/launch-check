@@ -1,0 +1,88 @@
+"""Faz 3 check modeli ve kayıt defteri (§8.1).
+
+Faz 3 check'leri Faz 1/2'nin kayıt defterine (`checks.registry`) GİREMEZ: orası `phase >= 3`'ü ve
+`active.` önekini reddeder. Faz 3'ün kendi kayıt defteri yalnızca `phase == 3` kabul eder. Böylece
+bir Faz 3 testi Faz 1/2 taramasında çalışamaz, Faz 1/2 check'i de Faz 3 orkestratörüne karışamaz.
+"""
+
+import importlib
+import pkgutil
+import re
+from abc import abstractmethod
+from typing import TYPE_CHECKING, ClassVar, Literal
+
+from launchcheck.checks.base import Category, Check, Finding, Severity, TargetType
+
+if TYPE_CHECKING:
+    from launchcheck.active.context import ActiveContext
+
+ACTIVE_ID_PATTERN = re.compile(r"^active\.([a-z0-9_]+)\.[a-z0-9_]+$")
+PACKS_PACKAGE = "launchcheck.active.packs"
+Level = Literal["A", "B"]
+
+
+class ActiveCheck(Check):
+    target: ClassVar[TargetType] = TargetType.WEB
+    phase: ClassVar[int] = 3
+    pack: ClassVar[str]  # "generic" | "supabase" | "firebase" | ...
+    level: ClassVar[Level] = "A"  # A: kimlik doğrulamasız, B: oturum gerekli (Aşama 2)
+    mutates: ClassVar[bool] = False  # yazma yapıyorsa ayrı onay gerekir
+
+    @abstractmethod
+    def applies_when(self, ctx: "ActiveContext") -> bool:
+        """Tespit koşulu (Faz 1/2 parmak izi). Jenerik paket testleri True döner."""
+
+    @abstractmethod
+    async def run(self, ctx: "ActiveContext") -> list[Finding]:  # type: ignore[override]
+        ...
+
+
+class ActiveRegistry:
+    def __init__(self) -> None:
+        self._checks: dict[str, ActiveCheck] = {}
+
+    def register[C: type[ActiveCheck]](self, cls: C) -> C:
+        _validate(cls)
+        if cls.id in self._checks:
+            raise ValueError(f"check id zaten kayıtlı: {cls.id}")
+        self._checks[cls.id] = cls()
+        return cls
+
+    def all(self) -> list[ActiveCheck]:
+        return sorted(self._checks.values(), key=lambda c: c.id)
+
+    def __len__(self) -> int:
+        return len(self._checks)
+
+
+def _validate(cls: type[ActiveCheck]) -> None:
+    check_id = getattr(cls, "id", None)
+    match = ACTIVE_ID_PATTERN.match(check_id) if isinstance(check_id, str) else None
+    if match is None:
+        raise ValueError(f"geçersiz Faz 3 check id: {check_id!r}")
+    if not issubclass(cls, ActiveCheck) or cls.phase != 3:
+        raise ValueError(f"{check_id}: Faz 3 check'i ActiveCheck ve phase == 3 olmalı")
+    if getattr(cls, "pack", None) != match.group(1):
+        raise ValueError(f"{check_id}: pack, id'deki paket adıyla uyuşmuyor")
+    if cls.level not in ("A", "B"):
+        raise ValueError(f"{check_id}: level A veya B olmalı")
+    if not isinstance(getattr(cls, "category", None), Category):
+        raise ValueError(f"{check_id}: category eksik")
+    if not isinstance(getattr(cls, "default_severity", None), Severity):
+        raise ValueError(f"{check_id}: default_severity eksik")
+
+
+active_registry = ActiveRegistry()
+register_active = active_registry.register
+_loaded = False
+
+
+def load_active_packs() -> ActiveRegistry:
+    """`active/packs/` altındaki modülleri yükler. Aşama 0'da paket boştur → 0 check."""
+    global _loaded
+    if not _loaded:
+        package = importlib.import_module(PACKS_PACKAGE)
+        for module in pkgutil.walk_packages(package.__path__, f"{PACKS_PACKAGE}."):
+            importlib.import_module(module.name)
+        _loaded = True
+    return active_registry

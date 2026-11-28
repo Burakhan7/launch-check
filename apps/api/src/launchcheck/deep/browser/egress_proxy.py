@@ -17,6 +17,7 @@ import asyncio
 import contextlib
 import ipaddress
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
@@ -47,6 +48,7 @@ class Reason:
     BAD_REQUEST = "bad_request"
     CONNECT_FAILED = "connect_failed"
     ORIGIN_BLOCKED = "origin_blocked"  # site sahibi taranmamayı istedi (LC_BLOCKED_ORIGINS)
+    OUT_OF_SCOPE = "out_of_scope"  # Faz 3: sahipliği doğrulanmamış host (host_filter)
 
 
 @dataclass(frozen=True)
@@ -151,13 +153,18 @@ class EgressProxy:
         max_total_bytes: int,
         allow: frozenset[tuple[str, int]] = frozenset(),
         allowed_ports: frozenset[int] = ALLOWED_PORTS,
+        host_filter: Callable[[str, int], bool] | None = None,
     ) -> None:
         """`allow`: SADECE testlerde kullanılır; (IP, port) çiftleri SSRF kuralının dışında
-        tutulur (127.0.0.1 üzerindeki yerel test sunucusu)."""
+        tutulur (127.0.0.1 üzerindeki yerel test sunucusu).
+
+        `host_filter`: Faz 3 kapsam kilidinin proxy katmanı. False dönen (host, port) DNS'e bile
+        gitmeden reddedilir. Faz 2 bunu kullanmaz (None)."""
         self._guard = guard
         self._max_total_bytes = max_total_bytes
         self._allow = allow
         self._allowed_ports = allowed_ports
+        self._host_filter = host_filter
         self._server: asyncio.Server | None = None
         self._tasks: set[asyncio.Task[None]] = set()
         self.stats = ProxyStats()
@@ -240,6 +247,8 @@ class EgressProxy:
                 await upstream_writer.wait_closed()
 
     async def _authorize(self, host: str, port: int) -> IPAddress:
+        if self._host_filter is not None and not self._host_filter(host, port):
+            raise _Rejected(403, Reason.OUT_OF_SCOPE, host, port)
         if self.stats.bytes_in >= self._max_total_bytes:
             raise _Rejected(403, Reason.BUDGET, host, port)
         try:

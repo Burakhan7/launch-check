@@ -18,9 +18,9 @@ dependencies = [
     "pyyaml>=6.0",
     "python-multipart>=0.0.9",
     "defusedxml>=0.7",
-    "tldextract>=5.1",
+    "tldextract==5.4.0",  # çevrimdışı PSL snapshot paketle gelir; Faz 3 sahiplik alan adı (decisions)
     "pillow>=11.0",
-    "dnspython>=2.6",
+    "dnspython==2.9.2",  # Faz 3 TXT doğrulaması ve Faz 2 DNS (sürüm sabit: decisions)
 ]
 
 [project.optional-dependencies]

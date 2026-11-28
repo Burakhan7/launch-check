@@ -137,6 +137,9 @@ def event_text(key: str, lang: str, params: dict[str, Any] | None = None) -> str
     values = {k: str(v) for k, v in (params or {}).items()}
     if "module" in values:
         values["module"] = module_name(values["module"], lang)
+    if "reason" in values:  # Faz 3 durma nedeni
+        reasons = load_catalog(lang).get("phase3_abort_reasons") or {}
+        values["reason"] = str(reasons.get(values["reason"]) or values["reason"])
     return _render(str(events.get(key) or key), values)
 
 

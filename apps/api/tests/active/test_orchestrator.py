@@ -1,0 +1,399 @@
+"""§14 Orkestratör: atıl tarama, test seçimi, iptal yolları ve her yolda temizlik (sahte backend)."""
+
+import contextlib
+import json
+import uuid
+from collections.abc import AsyncIterator, Callable
+from datetime import timedelta
+from typing import Any, ClassVar
+
+import httpx
+import pytest
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from launchcheck.active.audit import MemoryAuditSink
+from launchcheck.active.context import ActiveContext
+from launchcheck.active.engine.client import ActiveResponse
+from launchcheck.active.engine.killswitch import request_abort
+from launchcheck.active.errors import AbortReason
+from launchcheck.active.model import ActiveCheck, ActiveRegistry
+from launchcheck.active.mutation.guard import Compensation, CreateSpec, WriteRequest
+from launchcheck.active.orchestrator import ActiveOrchestrator, SkipReason
+from launchcheck.active.ownership.challenge import new_verification
+from launchcheck.checks.base import Category, Finding, Severity, TargetType
+from launchcheck.config import get_settings
+from launchcheck.db.models import (
+    FindingRow,
+    MutationLog,
+    OwnershipStatus,
+    Scan,
+    ScanStatus,
+    utcnow,
+)
+from launchcheck.deep.events import MemoryEventSink
+from tests.active.helpers import SITE, FakeBackend, FakeDns, Recorder
+from tests.conftest import FakeRedis
+
+RECORD = "_launchcheck.siten.com"
+SM = async_sessionmaker[AsyncSession]
+
+
+async def seed(
+    sm: SM,
+    *,
+    allow_mutations: bool = False,
+    level: str = "A",
+    scope: list[str] | None = None,
+    phase1_meta: dict[str, Any] | None = None,
+) -> tuple[uuid.UUID, str]:
+    v = new_verification(SITE, "siten.com", 24)
+    v.status = OwnershipStatus.VERIFIED
+    v.verified_at = utcnow() - timedelta(hours=1)
+    async with sm() as session:
+        session.add(v)
+        await session.flush()
+        if phase1_meta is not None:
+            session.add(
+                Scan(
+                    target_type=TargetType.WEB,
+                    target_label=SITE,
+                    status=ScanStatus.DONE,
+                    phase=1,
+                    meta=phase1_meta,
+                    finished_at=utcnow(),
+                )
+            )
+        scan = Scan(
+            target_type=TargetType.WEB,
+            target_label=SITE,
+            status=ScanStatus.QUEUED,
+            phase=3,
+            scope={"origins": scope or [SITE]},
+            ownership_id=v.id,
+            level=level,
+            options={"allow_mutations": allow_mutations},
+        )
+        session.add(scan)
+        await session.commit()
+        return scan.id, v.token
+
+
+class Harness:
+    def __init__(
+        self,
+        sm: SM,
+        token: str,
+        handler: Callable[[httpx.Request], httpx.Response] | None = None,
+        dns: FakeDns | None = None,
+        **overrides: Any,
+    ) -> None:
+        self.recorder = Recorder(handler or (lambda r: httpx.Response(200, text="ok")))
+        self.dns = dns or FakeDns({RECORD: [f"launchcheck-verify={token}"]})
+        self.audit = MemoryAuditSink()
+        self.events = MemoryEventSink()
+        self.redis = FakeRedis()
+        self.registry = ActiveRegistry()
+        self.settings = get_settings().model_copy(
+            update={"phase3_rps": 1000.0, "phase3_max_check_errors": 3, **overrides}
+        )
+        self.sm = sm
+
+    @contextlib.asynccontextmanager
+    async def http(self, scope: Any) -> AsyncIterator[httpx.AsyncClient]:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(self.recorder)) as client:
+            yield client
+
+    async def run(self, scan_id: uuid.UUID, dry_run: bool = False) -> Scan:
+        orchestrator = ActiveOrchestrator(
+            self.sm,
+            self.settings,
+            dns=self.dns,
+            registry=self.registry,
+            http_factory=self.http,
+            redis=self.redis,
+            audit_sink=lambda _: self.audit,
+            events=lambda _: self.events,
+            dry_run=dry_run,
+        )
+        await orchestrator.run(scan_id)
+        async with self.sm() as session:
+            scan = await session.get(Scan, scan_id)
+            assert scan is not None
+            return scan
+
+
+def fake_check(
+    check_id: str,
+    body: Callable[[ActiveContext], Any] | None = None,
+    *,
+    applies: bool | Exception = True,
+    level: str = "A",
+    mutates: bool = False,
+) -> type[ActiveCheck]:
+    pack = check_id.split(".")[1]
+
+    class Fake(ActiveCheck):
+        id: ClassVar[str] = check_id
+        category: ClassVar[Category] = Category.SECURITY
+        default_severity: ClassVar[Severity] = Severity.HIGH
+
+        def applies_when(self, ctx: ActiveContext) -> bool:
+            if isinstance(applies, Exception):
+                raise applies
+            return applies
+
+        async def run(self, ctx: ActiveContext) -> list[Finding]:  # type: ignore[override]
+            result = await body(ctx) if body else None
+            return [self.finding({"result": result})]
+
+    Fake.pack = pack  # type: ignore[misc]
+    Fake.level = level  # type: ignore[assignment]
+    Fake.mutates = mutates  # type: ignore[misc]
+    return Fake
+
+
+async def get_one(ctx: ActiveContext) -> int:
+    response = await ctx.client.get(f"{SITE}/health")
+    return response.status
+
+
+# --- atıl orkestratör
+
+
+async def test_inert_scan_sends_only_the_ownership_dns_check(sessionmaker: SM) -> None:
+    scan_id, token = await seed(sessionmaker)
+    h = Harness(sessionmaker, token)
+    scan = await h.run(scan_id)
+    assert scan.status == ScanStatus.DONE and scan.abort_reason is None
+    assert [(e.method, e.url_template, e.status) for e in h.audit.entries] == [
+        ("DNS", f"{RECORD} TXT", 200)
+    ]
+    assert h.recorder.requests == []  # hedefe HTTP isteği yok
+    assert scan.meta["phase3"]["audit"] == {"total": 1, "by_method": {"DNS": 1}}
+    assert scan.meta["phase3"]["checks"] == {"ran": [], "failed": [], "skipped": {}}
+    keys = [k for _, k, _ in h.events.events]
+    assert keys == ["active.event.started", "active.event.ownership_ok", "active.event.finished"]
+
+
+async def test_applies_when_selects_checks(sessionmaker: SM) -> None:
+    scan_id, token = await seed(sessionmaker, phase1_meta={"platform": ["supabase"]})
+    h = Harness(sessionmaker, token)
+    seen: list[dict[str, Any]] = []
+
+    async def remember(ctx: ActiveContext) -> int:
+        seen.append(ctx.fingerprint)
+        return await get_one(ctx)
+
+    h.registry.register(fake_check("active.fake.runs", remember))
+    h.registry.register(fake_check("active.fake.skipped", get_one, applies=False))
+    h.registry.register(fake_check("active.fake.broken", get_one, applies=RuntimeError("x")))
+    scan = await h.run(scan_id)
+
+    assert scan.meta["phase3"]["checks"] == {
+        "ran": ["active.fake.runs"],
+        "failed": [],
+        "skipped": {
+            "active.fake.skipped": SkipReason.NOT_APPLICABLE,
+            "active.fake.broken": SkipReason.APPLIES_WHEN_ERROR,
+        },
+    }
+    assert len(h.recorder.requests) == 1
+    assert seen[0]["platform"] == ["supabase"]  # Faz 1/2 parmak izi
+    async with sessionmaker() as session:
+        (row,) = (await session.scalars(select(FindingRow))).all()
+    assert (row.check_id, row.source_phase, row.module) == ("active.fake.runs", 3, "fake")
+
+
+async def test_mutating_and_level_b_checks_skipped_without_permission(sessionmaker: SM) -> None:
+    scan_id, token = await seed(sessionmaker, allow_mutations=False)
+    h = Harness(sessionmaker, token)
+    h.registry.register(fake_check("active.fake.writes", get_one, mutates=True))
+    h.registry.register(fake_check("active.fake.session", get_one, level="B"))
+    scan = await h.run(scan_id)
+    assert scan.meta["phase3"]["checks"]["skipped"] == {
+        "active.fake.writes": SkipReason.MUTATION_CONSENT_MISSING,
+        "active.fake.session": SkipReason.LEVEL_B_NOT_ALLOWED,
+    }
+    assert h.recorder.requests == []
+
+
+# --- tarama başında sahiplik
+
+
+@pytest.mark.parametrize(
+    ("records", "reason"),
+    [
+        (None, AbortReason.OWNERSHIP_REVOKED),
+        (["launchcheck-verify=lc_verify_yeni_sahip"], AbortReason.OWNERSHIP_REVOKED),
+        ("error", AbortReason.OWNERSHIP_UNCONFIRMED),
+    ],
+)
+async def test_removed_txt_stops_scan_before_any_request(
+    sessionmaker: SM, records: Any, reason: AbortReason
+) -> None:
+    scan_id, token = await seed(sessionmaker)
+    h = Harness(sessionmaker, token, dns=FakeDns({RECORD: records}))
+    h.registry.register(fake_check("active.fake.runs", get_one))
+    scan = await h.run(scan_id)
+    assert scan.status == ScanStatus.DONE and scan.abort_reason == reason
+    assert h.recorder.requests == []
+
+
+async def test_scope_must_match_verified_origin(sessionmaker: SM) -> None:
+    scan_id, token = await seed(sessionmaker, scope=[SITE, "https://api.siten.com"])
+    h = Harness(sessionmaker, token)
+    h.registry.register(fake_check("active.fake.runs", get_one))
+    scan = await h.run(scan_id)
+    assert scan.abort_reason == AbortReason.OWNERSHIP_REVOKED
+    assert h.recorder.requests == []
+
+
+async def test_abort_before_start_touches_nothing(sessionmaker: SM) -> None:
+    scan_id, token = await seed(sessionmaker)
+    h = Harness(sessionmaker, token)
+    h.registry.register(fake_check("active.fake.runs", get_one))
+    await request_abort(h.redis, str(scan_id))
+    scan = await h.run(scan_id)
+    assert scan.abort_reason == AbortReason.USER_ABORT
+    assert h.dns.queries == [] and h.recorder.requests == []
+
+
+# --- iptal ve garantili temizlik
+
+
+def _items_spec(site: str = SITE) -> CreateSpec:
+    def compensate(response: ActiveResponse, sentinel: str) -> Compensation:
+        item_id = json.loads(response.body)["id"]
+        return Compensation(
+            item_id,
+            WriteRequest("DELETE", f"{site}/items/{item_id}"),
+            WriteRequest("GET", f"{site}/items/{item_id}"),
+            lambda r: r.status == 404,
+        )
+
+    return CreateSpec(
+        "fake.insert", lambda s: WriteRequest("POST", f"{site}/items", json={"n": s}), compensate
+    )
+
+
+async def test_killswitch_mid_scan_runs_cleanup(sessionmaker: SM) -> None:
+    scan_id, token = await seed(sessionmaker, allow_mutations=True)
+    backend = FakeBackend()
+    h = Harness(sessionmaker, token, handler=backend)
+
+    async def create_then_abort(ctx: ActiveContext) -> None:
+        await ctx.mutations.create(_items_spec())
+        await request_abort(h.redis, ctx.scan_id)  # kullanıcı "durdur"a bastı
+        for _ in range(5):
+            await ctx.client.get(f"{SITE}/items/1")
+
+    h.registry.register(fake_check("active.fake.writes", create_then_abort, mutates=True))
+    scan = await h.run(scan_id)
+
+    assert scan.abort_reason == AbortReason.USER_ABORT
+    assert list(backend.items) == ["1"]  # test kaydı silindi, mevcut kayıt duruyor
+    assert [m for m, _ in backend.calls] == ["POST", "DELETE", "GET"]  # iptalden sonra GET yok
+    async with sessionmaker() as session:
+        (log,) = (await session.scalars(select(MutationLog))).all()
+    assert log.cleanup_status == "done" and log.scan_id == scan_id
+    assert scan.meta["phase3"]["orphans"] == []
+
+
+async def test_orphans_reported_when_cleanup_fails(sessionmaker: SM) -> None:
+    scan_id, token = await seed(sessionmaker, allow_mutations=True)
+    backend = FakeBackend(fail_delete=True)
+    h = Harness(sessionmaker, token, handler=backend)
+
+    async def create(ctx: ActiveContext) -> None:
+        await ctx.mutations.create(_items_spec())
+
+    h.registry.register(fake_check("active.fake.writes", create, mutates=True))
+    scan = await h.run(scan_id)
+    (orphan,) = scan.meta["phase3"]["orphans"]
+    assert orphan["reason"] == "undo_failed" and orphan["sentinel"].startswith("launchcheck-test-")
+    async with sessionmaker() as session:
+        (log,) = (await session.scalars(select(MutationLog))).all()
+    assert log.cleanup_status == "failed"
+    assert any(k == "active.event.orphans" for _, k, _ in h.events.events)
+
+
+async def test_dry_run_plans_but_does_not_write(sessionmaker: SM) -> None:
+    scan_id, token = await seed(sessionmaker, allow_mutations=True)
+    backend = FakeBackend()
+    h = Harness(sessionmaker, token, handler=backend)
+
+    async def create(ctx: ActiveContext) -> None:
+        await ctx.mutations.create(_items_spec())
+
+    h.registry.register(fake_check("active.fake.writes", create, mutates=True))
+    scan = await h.run(scan_id, dry_run=True)
+    assert backend.calls == []
+    assert scan.meta["phase3"]["dry_run_plan"] == [
+        {"label": "fake.insert", "method": "POST", "target_ref": f"{SITE}/items"}
+    ]
+
+
+async def test_budget_exceeded_stops_with_partial_result(sessionmaker: SM) -> None:
+    scan_id, token = await seed(sessionmaker)
+    h = Harness(sessionmaker, token, phase3_max_requests=3)
+
+    async def many(ctx: ActiveContext) -> None:
+        for _ in range(10):
+            await ctx.client.get(f"{SITE}/")
+
+    h.registry.register(fake_check("active.fake.a_first", get_one))
+    h.registry.register(fake_check("active.fake.b_many", many))
+    scan = await h.run(scan_id)
+    assert scan.status == ScanStatus.DONE
+    assert scan.abort_reason == AbortReason.BUDGET_EXCEEDED
+    assert len(h.recorder.requests) == 3
+    assert scan.meta["phase3"]["checks"]["ran"] == ["active.fake.a_first"]  # kısmi sonuç
+    async with sessionmaker() as session:
+        rows = (await session.scalars(select(FindingRow))).all()
+    assert [r.check_id for r in rows] == ["active.fake.a_first"]
+
+
+async def test_unhealthy_target_stops_scan(sessionmaker: SM) -> None:
+    scan_id, token = await seed(sessionmaker)
+    h = Harness(
+        sessionmaker, token, handler=lambda r: httpx.Response(503), phase3_unhealthy_5xx_streak=3
+    )
+
+    async def hammer(ctx: ActiveContext) -> None:
+        for _ in range(20):
+            await ctx.client.get(f"{SITE}/")
+
+    h.registry.register(fake_check("active.fake.hammer", hammer))
+    scan = await h.run(scan_id)
+    assert scan.abort_reason == AbortReason.TARGET_UNHEALTHY
+    assert len(h.recorder.requests) == 3
+
+
+async def test_repeated_check_errors_stop_scan(sessionmaker: SM) -> None:
+    scan_id, token = await seed(sessionmaker)
+    h = Harness(sessionmaker, token, phase3_max_check_errors=2)
+
+    async def boom(ctx: ActiveContext) -> None:
+        raise RuntimeError("hata")
+
+    for name in ("a", "b", "c"):
+        h.registry.register(fake_check(f"active.fake.{name}", boom))
+    scan = await h.run(scan_id)
+    assert scan.abort_reason == AbortReason.TOO_MANY_ERRORS
+    assert scan.meta["phase3"]["checks"]["failed"] == ["active.fake.a", "active.fake.b"]
+
+
+async def test_only_queued_phase3_scans_are_picked_up(sessionmaker: SM) -> None:
+    scan_id, token = await seed(sessionmaker)
+    async with sessionmaker() as session:
+        scan = await session.get(Scan, scan_id)
+        assert scan is not None
+        scan.status = ScanStatus.DONE
+        await session.commit()
+    h = Harness(sessionmaker, token)
+    orchestrator = ActiveOrchestrator(
+        sessionmaker, h.settings, dns=h.dns, registry=h.registry, http_factory=h.http
+    )
+    assert await orchestrator.run(scan_id) is None
+    assert h.dns.queries == []

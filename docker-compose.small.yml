@@ -50,6 +50,12 @@ services:
         limits: { cpus: "2.0", memory: 2560m }
     memswap_limit: 4g
 
+  # Faz 3 (Aşama 0: atıl orkestratör, yalnızca DNS): küçük bellek, tek tarama (LC_PHASE3_MAX_CONCURRENT=1)
+  worker-active:
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 256m }
+
   postgres:
     command:
       - postgres

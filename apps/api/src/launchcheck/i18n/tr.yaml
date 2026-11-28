@@ -41,8 +41,26 @@ errors:
   deep_rate_limited: "Bugün yapabileceğin derin tarama sayısına ulaştın. Yarın tekrar deneyebilirsin."
   queue_full: "Derin tarama sırası şu an dolu. Lütfen biraz sonra tekrar dene."
 
+  # Faz 3 (aktif test)
+  ownership_ip_not_supported: "IP adresleri için sahiplik doğrulanamıyor. Lütfen alan adını gir (ör. siten.com)."
+  ownership_shared_hosting: "Bu adres ortak bir barındırma alan adının altında (ör. x.vercel.app). Alan adının DNS'i sana ait olmadığı için sahipliği doğrulayamıyoruz. Kendi alan adını bağlayıp onu gir."
+  ownership_required: "Önce bu sitenin sahibi olduğunu DNS kaydıyla doğrulaman gerekiyor."
+  ownership_expired: "Sahiplik doğrulamanın süresi doldu. DNS kaydı yerinde duruyorsa doğrulamayı yeniden başlat."
+  consent_required: "Aktif güvenlik testi için onay metnini okuyup onaylaman gerekiyor."
+  consent_outdated: "Onay metni güncellendi. Lütfen yeni metni okuyup tekrar onayla."
+  level_not_available: "Bu test seviyesi henüz açık değil. Şimdilik sadece giriş gerektirmeyen testler yapılabiliyor."
+  phase3_unavailable: "Aktif güvenlik testi şu an kullanılamıyor. Lütfen daha sonra tekrar dene."
+  scan_not_running: "Bu tarama zaten bitmiş, durdurulacak bir şey yok."
+  abort_unavailable: "Durdurma isteği şu an iletilemedi. Lütfen birkaç saniye sonra tekrar dene."
+
 # Faz 2 canlı ilerleme olayları (scan_events.key → metin). Parametreler {ad} ile doldurulur.
 deep_events:
+  active.event.started: "Aktif güvenlik testi başladı."
+  active.event.ownership_ok: "Site sahipliği DNS kaydıyla yeniden doğrulandı."
+  active.event.check_started: "{check} çalışıyor."
+  active.event.finished: "Aktif güvenlik testi bitti."
+  active.event.aborted: "Test durduruldu ({reason})."
+  active.event.orphans: "Oluşturduğumuz {count} test kaydı silinemedi; raporda listelendi."
   deep.event.started: "Derin tarama başladı."
   deep.event.phase1_copied: "Hızlı taramadaki {count} bulgu doğrulama için alındı."
   deep.event.module_started: "{module} başladı."
@@ -64,6 +82,18 @@ deep_events:
   deep.event.done: "Derin tarama tamamlandı."
 
 # Faz 2 modüllerinin görünen adları
+# Faz 3 taramasının durma nedenleri (scans.abort_reason → metin; olaylarda {reason})
+phase3_abort_reasons:
+  user_abort: "sen durdurdun"
+  budget_exceeded: "istek sınırına ulaşıldı"
+  target_unhealthy: "site yavaşladı veya hata vermeye başladı; siteni yormamak için durduk"
+  ownership_revoked: "DNS doğrulama kaydı bulunamadı veya değişmiş"
+  ownership_unconfirmed: "DNS kaydı kontrol edilemedi; emin olamadığımız için durduk"
+  ownership_expired: "sahiplik doğrulamasının süresi doldu"
+  too_many_errors: "çok sayıda beklenmeyen hata oluştu"
+  timeout: "süre sınırına ulaşıldı"
+  error: "beklenmeyen bir hata oluştu"
+
 deep_modules:
   render: "Gerçek ziyaretçi görünümü"
   perf: "Hız ölçümü"
@@ -73,3 +103,17 @@ deep_modules:
   funnel: "Kayıt/satın alma yolu"
   llm: "İçerik yorumu"
   benchmark: "Kıyas"
+
+# Faz 3 aktif test onay metni (sürümlü; LC_PHASE3_CONSENT_TEXT_VERSION). TASLAK: Aşama 3'te
+# hukukçu kontrolünden geçmeden Faz 3 ücretli olarak açılmaz (docs/decisions.md).
+phase3_consent:
+  v1:
+    title: "Aktif güvenlik testi onayı"
+    body:
+      - "Kapsam: Test yalnızca sahipliğini DNS kaydıyla doğruladığın adrese (şema, alan adı ve port birebir aynı) yapılır. Alt alan adların ve başka siteler ayrıca doğrulanmadıkça kapsam dışıdır."
+      - "Ne yapılır: Siteye, açıkları bulmak için gerçek istekler gönderilir. İstekler saniyede birkaç tane ile sınırlıdır, her biri 'LaunchCheckBot' kimliğini ve tarama numarasını taşır; site yavaşlar veya hata vermeye başlarsa test kendiliğinden yavaşlar ya da durur. Testi istediğin an durdurabilirsin."
+      - "Zarar vermeme: Mevcut verilerin değiştirilmez veya silinmez. Bir açık bulunduğunda bunu kanıtlayan en küçük güvenli istekle yetinilir; veri toplanmaz. Yazma gerektiren testler yalnızca ayrıca izin verirsen çalışır; bu testler sadece kendi oluşturduğumuz, 'launchcheck-test' imzalı kayıtlar üzerinde işlem yapar ve test bitince onları siler. Silemediğimiz kayıt olursa raporda tam listesini veririz."
+      - "Kötüye kullanım yasaktır: Bu testi yalnızca sahibi olduğun veya test etme yetkin olan bir site için isteyebilirsin. Başkasına ait bir sistemi izinsiz test ettirmek yasal sorumluluk doğurur."
+      - "Rapor tavsiye niteliğindedir: Bulunan sorunlar ve düzeltme önerileri bilgilendirme amaçlıdır; sitenin tamamen güvenli olduğunu garanti etmez. Testin sitende yol açabileceği dolaylı sonuçlardan sorumluluk, yürürlükteki mevzuatın izin verdiği ölçüde sınırlıdır."
+      - "Kişisel veri: Bu onay, test izninin kaydı olarak saklanır. Kayıtla birlikte bağlantı bilginin (IP adresinin) geri çözülemeyen bir özeti tutulur; IP adresinin kendisi saklanmaz. Ayrıntılar gizlilik sayfasında."
+    accept: "Bu adresin sahibiyim (veya test etme yetkim var) ve aktif güvenlik testi yapılmasına izin veriyorum."

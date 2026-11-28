@@ -71,6 +71,8 @@ async def cleanup_stale(ctx: dict[str, Any]) -> int:
         quick_s=settings.stale_scan_after_s,
         deep_queued_s=settings.deep_queued_stale_after_s,
         deep_running_s=int(settings.deep_scan_timeout_s) + DEEP_STALE_MARGIN_S,
+        active_queued_s=settings.deep_queued_stale_after_s,
+        active_running_s=int(settings.phase3_scan_timeout_s) + DEEP_STALE_MARGIN_S,
     )
     return await fail_stale_scans(ctx["sessionmaker"], limits)
 

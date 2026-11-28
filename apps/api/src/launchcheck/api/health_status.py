@@ -16,7 +16,8 @@ from typing import Any, Protocol
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from launchcheck.api.queue import DEEP_QUEUE
+from launchcheck.api.queue import ACTIVE_QUEUE, DEEP_QUEUE
+from launchcheck.config import get_settings
 from launchcheck.db.models import Scan, ScanStatus
 
 SCAN_QUEUE = "arq:queue"  # arq varsayılan kuyruğu (Faz 1)
@@ -63,10 +64,14 @@ async def _redis(redis: HealthRedis | None) -> tuple[str, dict[str, Any]]:
     try:
         async with asyncio.timeout(CHECK_TIMEOUT_S):
             await redis.ping()
-            return "ok", {
+            queues = {
                 "scan": await _queue(redis, SCAN_QUEUE),
                 "deep": await _queue(redis, DEEP_QUEUE),
             }
+            # Faz 3 worker'ı yalnızca Faz 3 açıkken beklenir (kapalıyken çalıştırılmaz)
+            if get_settings().phase3_enabled:
+                queues["active"] = await _queue(redis, ACTIVE_QUEUE)
+            return "ok", queues
     except Exception:
         return "error", {"scan": unknown, "deep": unknown}
 

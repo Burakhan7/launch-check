@@ -70,6 +70,20 @@ if [ -n "$OLD_CONTACT" ]; then
   warn "NEXT_PUBLIC_CONTACT_URL artık kullanılmıyor; NEXT_PUBLIC_CONTACT_EMAIL'e taşı ve satırı sil"
 fi
 
+# Faz 3 (aktif test) açıksa: onay kaydının IP özeti için ayrı, uzun bir tuz şart
+P3_ENABLED=$(val LC_PHASE3_ENABLED)
+P3_SALT=$(val LC_PHASE3_CONSENT_IP_SALT)
+case "$P3_ENABLED" in
+  true | 1 | yes)
+    if [ -z "$P3_SALT" ] || [ "${#P3_SALT}" -lt 32 ]; then
+      fail "LC_PHASE3_ENABLED=true ama LC_PHASE3_CONSENT_IP_SALT boş/kısa. Üret: openssl rand -hex 32"
+    elif [ "$P3_SALT" = "$SALT" ]; then
+      fail "LC_PHASE3_CONSENT_IP_SALT, LC_RATE_LIMIT_IP_SALT ile aynı olmamalı"
+    fi
+    warn "Faz 3 açık: worker-active için docker compose --profile phase3 up -d kullan"
+    ;;
+esac
+
 # Küçük sunucuda swap yoksa derin tarama bellek yetmezliğinden ölebilir (bkz. setup-swap.sh)
 if command -v free >/dev/null 2>&1; then
   mem_mb=$(free -m | awk '/^Mem:/ {print $2}')

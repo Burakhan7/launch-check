@@ -1,17 +1,31 @@
 """Periyodik bakım işleri."""
 
 import asyncio
+import logging
 import shutil
 import time
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import and_, delete, or_, select, update
+from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from launchcheck.db.models import FindingRow, Scan, ScanAsset, ScanEvent, ScanStatus, utcnow
+from launchcheck.db.models import (
+    ActiveAudit,
+    ConsentRecord,
+    FindingRow,
+    MutationLog,
+    OwnershipVerification,
+    Scan,
+    ScanAsset,
+    ScanEvent,
+    ScanStatus,
+    utcnow,
+)
 from launchcheck.deep.assets import AssetStore
+
+logger = logging.getLogger(__name__)
 
 
 async def delete_expired_scans(
@@ -30,20 +44,53 @@ async def delete_expired_scans(
         )
         ids |= children
         if not ids:
+            await _delete_expired_phase3_records(session, cutoff)
+            await session.commit()
             return 0
         if assets is not None:
             for scan_id in ids:
                 assets.delete_scan(scan_id)
+        await _warn_failed_cleanups(session, ids)
         # Bağlı kayıtlar açıkça silinir: FK cascade'e güvenmeden (her DB'de çalışsın).
-        for model in (ScanEvent, ScanAsset, FindingRow):
+        for model in (ScanEvent, ScanAsset, FindingRow, MutationLog, ActiveAudit):
             await session.execute(delete(model).where(model.scan_id.in_(ids)))
         await session.execute(
             update(Scan).where(Scan.compare_to_id.in_(ids)).values(compare_to_id=None)
         )
         await session.execute(delete(Scan).where(Scan.id.in_(children)))
         result = await session.execute(delete(Scan).where(Scan.id.in_(ids - children)))
+        await _delete_expired_phase3_records(session, cutoff)
         await session.commit()
         return int(result.rowcount or 0) + len(children)  # type: ignore[attr-defined]
+
+
+async def _warn_failed_cleanups(session: AsyncSession, scan_ids: set[object]) -> None:
+    """Silinecek taramalarda temizlenemeyen test kaydı varsa: veri hâlâ müşteride olabilir.
+    Kullanıcıya raporda zaten bildirildi; burada sadece sayı loglanır (tanımlayıcı yok)."""
+    failed = await session.scalar(
+        select(func.count())
+        .select_from(MutationLog)
+        .where(MutationLog.scan_id.in_(scan_ids), MutationLog.cleanup_status != "done")
+    )
+    if failed:
+        logger.warning("silinen Faz 3 taramalarında %d temizlenemeyen test kaydı vardı", failed)
+
+
+async def _delete_expired_phase3_records(session: AsyncSession, cutoff: datetime) -> None:
+    """Saklama süresi dolan ve artık hiçbir taramanın göstermediği onay ve sahiplik kayıtları."""
+    referenced_consents = select(Scan.consent_id).where(Scan.consent_id.is_not(None))
+    await session.execute(
+        delete(ConsentRecord).where(
+            ConsentRecord.created_at < cutoff, ConsentRecord.id.not_in(referenced_consents)
+        )
+    )
+    referenced_ownership = select(Scan.ownership_id).where(Scan.ownership_id.is_not(None))
+    await session.execute(
+        delete(OwnershipVerification).where(
+            OwnershipVerification.created_at < cutoff,
+            OwnershipVerification.id.not_in(referenced_ownership),
+        )
+    )
 
 
 @dataclass(frozen=True)
@@ -54,6 +101,9 @@ class StaleLimits:
     quick_s: int
     deep_queued_s: int | None = None
     deep_running_s: int | None = None
+    # Faz 3: kuyrukta ve çalışırken (sert süre sınırı + pay)
+    active_queued_s: int | None = None
+    active_running_s: int | None = None
 
 
 async def fail_stale_scans(
@@ -84,6 +134,22 @@ async def fail_stale_scans(
                 Scan.phase == 2,
                 Scan.status == ScanStatus.RUNNING,
                 Scan.started_at < now - timedelta(seconds=limits.deep_running_s),
+            )
+        )
+    if limits.active_queued_s is not None:
+        conditions.append(
+            and_(
+                Scan.phase == 3,
+                Scan.status == ScanStatus.QUEUED,
+                Scan.created_at < now - timedelta(seconds=limits.active_queued_s),
+            )
+        )
+    if limits.active_running_s is not None:
+        conditions.append(
+            and_(
+                Scan.phase == 3,
+                Scan.status == ScanStatus.RUNNING,
+                Scan.started_at < now - timedelta(seconds=limits.active_running_s),
             )
         )
     async with sessionmaker() as session:

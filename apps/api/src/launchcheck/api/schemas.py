@@ -112,3 +112,66 @@ class ScanReport(BaseModel):
     eta_s: int | None = None
     # Faz 2 rapor bölümleri (fark paneli, öncelik planı, kapılar, yeniden tarama farkı, asset'ler)
     sections: dict[str, Any] | None = None
+
+
+# --- Faz 3 (docs/PHASE3-ASAMA0.md §10)
+
+
+class VerifyStartRequest(BaseModel):
+    origin: str = Field(min_length=1, max_length=MAX_URL_LENGTH)
+
+
+class DnsRecordOut(BaseModel):
+    host: str
+    type: str
+    value: str
+
+
+class VerifyStarted(BaseModel):
+    verification_id: uuid.UUID
+    origin: str
+    dns_record: DnsRecordOut
+    expires_at: datetime
+
+
+class VerifyCheckRequest(BaseModel):
+    verification_id: uuid.UUID
+
+
+class VerifyCheckResult(BaseModel):
+    status: str  # pending | verified | expired
+    error: str | None = None
+    ownership_expires_at: datetime | None = None
+
+
+class ConsentTextOut(BaseModel):
+    version: str
+    title: str
+    body: list[str]
+    accept: str
+
+
+class ActiveScanRequest(BaseModel):
+    verification_id: uuid.UUID
+    consent: bool = False
+    consent_text_version: int | None = None
+    level: str = Field(default="A", max_length=8)
+    allow_mutations: bool = False
+
+
+class ActiveScanOut(BaseModel):
+    scan_id: uuid.UUID
+    status: ScanStatus
+    scope: dict[str, Any] | None
+    level: str | None
+    abort_reason: str | None
+    progress: dict[str, Any] | None
+    audit_summary: dict[str, Any]
+    checks: dict[str, Any]
+    orphans: list[dict[str, Any]]
+    created_at: datetime
+    finished_at: datetime | None
+
+
+class AbortResult(BaseModel):
+    status: str  # aborting | aborted

@@ -13,6 +13,9 @@ RUN_SCAN_JOB = "run_scan"
 # Faz 2 ayrı kuyrukta: Faz 1 taramaları derin taramaların arkasında beklemez
 DEEP_QUEUE = "arq:deep"
 RUN_DEEP_SCAN_JOB = "run_deep_scan"
+# Faz 3 (aktif test) ayrı kuyruk ve ayrı worker (worker-active): Faz 1/2 bunun yüzünden beklemez
+ACTIVE_QUEUE = "arq:active"
+RUN_ACTIVE_SCAN_JOB = "run_active_scan"
 
 
 class JobQueue(Protocol):

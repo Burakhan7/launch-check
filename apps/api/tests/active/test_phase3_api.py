@@ -1,0 +1,262 @@
+"""§10, §14 API: sahiplik ve onay ön koşulları, değiştirilemez onay kaydı, iptal, olaylar."""
+
+import hashlib
+import hmac
+import uuid
+from collections.abc import AsyncIterator
+from datetime import timedelta
+from typing import Any
+
+import pytest
+from httpx import AsyncClient
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from launchcheck.active.engine.killswitch import abort_key
+from launchcheck.api.queue import ACTIVE_QUEUE, RUN_ACTIVE_SCAN_JOB
+from launchcheck.checks.base import TargetType
+from launchcheck.config import get_settings
+from launchcheck.db.models import (
+    ActiveAudit,
+    AppendOnlyError,
+    ConsentRecord,
+    OwnershipVerification,
+    Scan,
+    ScanEvent,
+    ScanStatus,
+    utcnow,
+)
+from launchcheck.main import app
+from tests.active.helpers import FakeDns
+from tests.conftest import FakeQueue, FakeRedis
+
+SALT = "test-tuz-sabit"
+SM = async_sessionmaker[AsyncSession]
+
+
+@pytest.fixture
+async def p3(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, fake_redis: FakeRedis
+) -> AsyncIterator[AsyncClient]:
+    settings = get_settings()
+    monkeypatch.setattr(settings, "phase3_enabled", True)
+    monkeypatch.setattr(settings, "phase3_consent_ip_salt", SALT)
+    saved = {k: getattr(app.state, k, None) for k in ("redis", "phase3_dns")}
+    app.state.redis = fake_redis
+    app.state.phase3_dns = FakeDns()
+    yield client
+    for key, value in saved.items():
+        setattr(app.state, key, value)
+
+
+async def start(c: AsyncClient, origin: str = "https://siten.com") -> dict[str, Any]:
+    response = await c.post("/api/phase3/verify/start", json={"origin": origin})
+    assert response.status_code == 201, response.text
+    return dict(response.json())
+
+
+async def verified_id(c: AsyncClient) -> str:
+    data = await start(c)
+    app.state.phase3_dns.records[data["dns_record"]["host"]] = [data["dns_record"]["value"]]
+    check = await c.post(
+        "/api/phase3/verify/check", json={"verification_id": data["verification_id"]}
+    )
+    assert check.json()["status"] == "verified"
+    return str(data["verification_id"])
+
+
+async def test_disabled_by_default_returns_404(client: AsyncClient) -> None:
+    assert not get_settings().phase3_enabled
+    response = await client.post("/api/phase3/verify/start", json={"origin": "siten.com"})
+    assert response.status_code == 404
+
+
+async def test_verify_start_returns_txt_record(p3: AsyncClient) -> None:
+    data = await start(p3, "https://api.siten.com/giris")
+    assert data["origin"] == "https://api.siten.com"
+    assert data["dns_record"]["host"] == "_launchcheck.siten.com"
+    assert data["dns_record"]["type"] == "TXT"
+    assert data["dns_record"]["value"].startswith("launchcheck-verify=lc_verify_")
+
+
+@pytest.mark.parametrize(
+    ("origin", "status", "code"),
+    [
+        ("https://93.184.216.34", 400, "ownership_ip_not_supported"),
+        ("https://x.vercel.app", 400, "ownership_shared_hosting"),
+        ("ftp://siten.com", 400, "url_scheme_not_allowed"),
+    ],
+)
+async def test_verify_start_rejects(p3: AsyncClient, origin: str, status: int, code: str) -> None:
+    response = await p3.post("/api/phase3/verify/start", json={"origin": origin})
+    assert response.status_code == status and response.json()["error"]["code"] == code
+
+
+async def test_verify_check_wrong_token_stays_pending(p3: AsyncClient) -> None:
+    data = await start(p3)
+    app.state.phase3_dns.records["_launchcheck.siten.com"] = ["launchcheck-verify=lc_verify_x"]
+    response = await p3.post(
+        "/api/phase3/verify/check", json={"verification_id": data["verification_id"]}
+    )
+    assert response.json() == {
+        "status": "pending",
+        "error": "token_mismatch",
+        "ownership_expires_at": None,
+    }
+
+
+async def test_unverified_origin_scan_rejected(p3: AsyncClient, queue: FakeQueue) -> None:
+    data = await start(p3)
+    response = await p3.post(
+        "/api/phase3/scans", json={"verification_id": data["verification_id"], "consent": True}
+    )
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "ownership_required"
+    assert queue.jobs == []
+
+
+async def test_scan_without_consent_rejected(p3: AsyncClient, queue: FakeQueue) -> None:
+    vid = await verified_id(p3)
+    for body in ({"verification_id": vid}, {"verification_id": vid, "consent": False}):
+        response = await p3.post("/api/phase3/scans", json=body)
+        assert response.status_code == 400
+        assert response.json()["error"]["code"] == "consent_required"
+    assert queue.jobs == []
+
+
+async def test_expired_ownership_rejected(p3: AsyncClient, sessionmaker: SM) -> None:
+    vid = await verified_id(p3)
+    async with sessionmaker() as session:
+        v = await session.get(OwnershipVerification, uuid.UUID(vid))
+        assert v is not None
+        v.verified_at = utcnow() - timedelta(hours=get_settings().phase3_ownership_ttl_h + 1)
+        await session.commit()
+    response = await p3.post("/api/phase3/scans", json={"verification_id": vid, "consent": True})
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "ownership_expired"
+
+
+async def test_level_b_and_outdated_consent_rejected(p3: AsyncClient) -> None:
+    vid = await verified_id(p3)
+    response = await p3.post(
+        "/api/phase3/scans", json={"verification_id": vid, "consent": True, "level": "A+B"}
+    )
+    assert response.json()["error"]["code"] == "level_not_available"
+    response = await p3.post(
+        "/api/phase3/scans",
+        json={"verification_id": vid, "consent": True, "consent_text_version": 0},
+    )
+    assert response.status_code == 409 and response.json()["error"]["code"] == "consent_outdated"
+
+
+async def test_scan_created_with_immutable_consent_record(
+    p3: AsyncClient, queue: FakeQueue, sessionmaker: SM
+) -> None:
+    vid = await verified_id(p3)
+    response = await p3.post(
+        "/api/phase3/scans",
+        json={"verification_id": vid, "consent": True, "consent_text_version": 1},
+    )
+    assert response.status_code == 202
+    scan_id = response.json()["scan_id"]
+    ((function, args, kwargs),) = queue.jobs
+    assert function == RUN_ACTIVE_SCAN_JOB and args == (scan_id,)
+    assert kwargs["_queue_name"] == ACTIVE_QUEUE
+
+    async with sessionmaker() as session:
+        scan = await session.get(Scan, uuid.UUID(scan_id))
+        assert scan is not None and scan.phase == 3 and scan.level == "A"
+        assert scan.scope == {"origins": ["https://siten.com"]}
+        consent = await session.get(ConsentRecord, scan.consent_id)
+        assert consent is not None
+        assert consent.consent_text_version == "1" and consent.allow_mutations is False
+        # IP özeti: sistem geneli sabit tuzla HMAC; ham IP yok, aynı IP aynı özet
+        expected = hmac.new(SALT.encode(), b"127.0.0.1", hashlib.sha256).hexdigest()
+        assert consent.ip_hash == expected and "127.0.0.1" not in str(consent.__dict__)
+        consent.level = "A+B"
+        with pytest.raises(AppendOnlyError):
+            await session.commit()
+
+
+async def test_scan_refused_when_salt_missing(
+    p3: AsyncClient, monkeypatch: pytest.MonkeyPatch, sessionmaker: SM
+) -> None:
+    vid = await verified_id(p3)
+    monkeypatch.setattr(get_settings(), "phase3_consent_ip_salt", "")
+    response = await p3.post("/api/phase3/scans", json={"verification_id": vid, "consent": True})
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "phase3_unavailable"
+    async with sessionmaker() as session:
+        assert (await session.scalars(select(ConsentRecord))).all() == []
+
+
+async def test_consent_text_versions(p3: AsyncClient) -> None:
+    for lang in ("tr", "en"):
+        data = (await p3.get(f"/api/phase3/consent?lang={lang}")).json()
+        assert data["version"] == "1" and len(data["body"]) >= 5
+        joined = " ".join(data["body"]).lower()
+        assert ("özet" in joined) if lang == "tr" else ("summary" in joined)
+
+
+async def _scan(sessionmaker: SM, status: ScanStatus, phase: int = 3) -> uuid.UUID:
+    async with sessionmaker() as session:
+        scan = Scan(
+            target_type=TargetType.WEB,
+            target_label="https://siten.com",
+            status=status,
+            phase=phase,
+            scope={"origins": ["https://siten.com"]},
+            level="A",
+        )
+        session.add(scan)
+        await session.flush()
+        session.add(
+            ActiveAudit(
+                scan_id=scan.id,
+                method="DNS",
+                url_template="_launchcheck.siten.com TXT",
+                status=200,
+                duration_ms=3,
+            )
+        )
+        session.add(ScanEvent(scan_id=scan.id, module="active", key="active.event.started"))
+        await session.commit()
+        return scan.id
+
+
+async def test_get_scan_and_events(p3: AsyncClient, sessionmaker: SM) -> None:
+    scan_id = await _scan(sessionmaker, ScanStatus.RUNNING)
+    data = (await p3.get(f"/api/phase3/scans/{scan_id}")).json()
+    assert data["status"] == "running" and data["scope"] == {"origins": ["https://siten.com"]}
+    assert data["audit_summary"] == {"total": 1, "by_method": {"DNS": 1}, "by_status": {"2xx": 1}}
+    events = (await p3.get(f"/api/phase3/scans/{scan_id}/events?lang=tr")).json()
+    assert events["events"][0]["text"] == "Aktif güvenlik testi başladı."
+    other = await _scan(sessionmaker, ScanStatus.DONE, phase=2)
+    assert (await p3.get(f"/api/phase3/scans/{other}")).status_code == 404
+
+
+async def test_abort_running_sets_flag_and_queued_finishes(
+    p3: AsyncClient, sessionmaker: SM, fake_redis: FakeRedis
+) -> None:
+    running = await _scan(sessionmaker, ScanStatus.RUNNING)
+    response = await p3.post(f"/api/phase3/scans/{running}/abort")
+    assert response.status_code == 202 and response.json() == {"status": "aborting"}
+    assert fake_redis.values[abort_key(str(running))] == "1"
+
+    queued = await _scan(sessionmaker, ScanStatus.QUEUED)
+    assert (await p3.post(f"/api/phase3/scans/{queued}/abort")).json() == {"status": "aborted"}
+    async with sessionmaker() as session:
+        scan = await session.get(Scan, queued)
+        assert scan is not None and scan.status == ScanStatus.DONE
+        assert scan.abort_reason == "user_abort"
+
+    done = await _scan(sessionmaker, ScanStatus.DONE)
+    response = await p3.post(f"/api/phase3/scans/{done}/abort")
+    assert response.status_code == 409 and response.json()["error"]["code"] == "scan_not_running"
+
+
+async def test_consent_table_has_no_raw_ip_column(sessionmaker: SM) -> None:
+    async with sessionmaker() as session:
+        columns = (await session.execute(text("PRAGMA table_info(consent_records)"))).all()
+    names = {c[1] for c in columns}
+    assert "ip_hash" in names and not {"ip", "ip_address", "client_ip"} & names

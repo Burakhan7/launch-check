@@ -104,3 +104,22 @@ async def test_db_down_is_503(monkeypatch: pytest.MonkeyPatch) -> None:
 
 async def test_hello_job() -> None:
     assert await hello({}, "launch") == "hello launch"
+
+
+async def test_active_worker_watched_only_when_phase3_enabled(
+    sessionmaker: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from launchcheck.config import get_settings
+
+    async def health(redis: HealthRedis) -> tuple[int, dict[str, Any]]:
+        with monkeypatch.context() as m:
+            return await get_health(sessionmaker, redis, m)
+
+    code, body = await health(HealthRedis(BOTH, {}))
+    assert body["status"] == "ok" and "active" not in body["queues"]  # kapalıyken beklenmez
+    monkeypatch.setattr(get_settings(), "phase3_enabled", True)
+    code, body = await health(HealthRedis(BOTH, {}))
+    assert (code, body["status"]) == (200, "degraded")
+    assert body["queues"]["active"] == {"worker": "down", "waiting": 0}
+    code, body = await health(HealthRedis(BOTH | {"arq:active"}, {"arq:active": 1}))
+    assert body["status"] == "ok" and body["queues"]["active"] == {"worker": "up", "waiting": 1}

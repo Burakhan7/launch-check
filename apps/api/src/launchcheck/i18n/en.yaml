@@ -41,8 +41,26 @@ errors:
   deep_rate_limited: "You've reached today's limit of deep scans. You can try again tomorrow."
   queue_full: "The deep scan queue is full right now. Please try again in a little while."
 
+  # Phase 3 (active testing)
+  ownership_ip_not_supported: "Ownership can't be verified for IP addresses. Please enter a domain name (e.g. yoursite.com)."
+  ownership_shared_hosting: "This address is on a shared hosting domain (e.g. x.vercel.app). The domain's DNS isn't yours, so we can't verify ownership. Connect your own domain and enter that instead."
+  ownership_required: "First you need to verify that you own this site with a DNS record."
+  ownership_expired: "Your ownership verification has expired. If the DNS record is still in place, start the verification again."
+  consent_required: "To run active security testing you need to read and accept the consent text."
+  consent_outdated: "The consent text has been updated. Please read the new text and accept it again."
+  level_not_available: "This test level isn't available yet. For now only tests that don't need a login can run."
+  phase3_unavailable: "Active security testing isn't available right now. Please try again later."
+  scan_not_running: "This scan has already finished; there's nothing to stop."
+  abort_unavailable: "We couldn't deliver the stop request right now. Please try again in a few seconds."
+
 # Phase 2 live progress events (scan_events.key → text). Parameters are filled in with {name}.
 deep_events:
+  active.event.started: "Active security testing started."
+  active.event.ownership_ok: "Site ownership re-verified via the DNS record."
+  active.event.check_started: "Running {check}."
+  active.event.finished: "Active security testing finished."
+  active.event.aborted: "Testing stopped ({reason})."
+  active.event.orphans: "{count} test records we created couldn't be deleted; they're listed in the report."
   deep.event.started: "Deep scan started."
   deep.event.phase1_copied: "{count} findings from the quick scan were picked up for verification."
   deep.event.module_started: "{module} started."
@@ -64,6 +82,18 @@ deep_events:
   deep.event.done: "Deep scan finished."
 
 # Display names of phase 2 modules
+# Phase 3 stop reasons (scans.abort_reason → text; {reason} in events)
+phase3_abort_reasons:
+  user_abort: "you stopped it"
+  budget_exceeded: "the request limit was reached"
+  target_unhealthy: "the site slowed down or started returning errors; we stopped so as not to strain it"
+  ownership_revoked: "the DNS verification record is missing or has changed"
+  ownership_unconfirmed: "the DNS record couldn't be checked; we stopped because we couldn't be sure"
+  ownership_expired: "the ownership verification has expired"
+  too_many_errors: "too many unexpected errors occurred"
+  timeout: "the time limit was reached"
+  error: "an unexpected error occurred"
+
 deep_modules:
   render: "Real visitor view"
   perf: "Speed measurement"
@@ -73,3 +103,17 @@ deep_modules:
   funnel: "Sign-up/purchase path"
   llm: "Content review"
   benchmark: "Benchmark"
+
+# Phase 3 active testing consent text (versioned). DRAFT: not offered as a paid service before
+# legal review in Stage 3 (docs/decisions.md).
+phase3_consent:
+  v1:
+    title: "Consent to active security testing"
+    body:
+      - "Scope: Testing is performed only against the address whose ownership you verified with a DNS record (exact scheme, domain and port). Your subdomains and other sites are out of scope unless verified separately."
+      - "What we do: Real requests are sent to the site in order to find vulnerabilities. Requests are limited to a few per second and each carries the 'LaunchCheckBot' identity and the scan number; if the site slows down or starts returning errors, testing slows down or stops on its own. You can stop the test at any time."
+      - "No harm: Your existing data is never changed or deleted. When a vulnerability is found we stop at the smallest safe request that proves it; no data is collected. Tests that need to write run only if you give separate permission; they work only on records we create ourselves, marked 'launchcheck-test', and delete them when the test ends. If we can't delete any of them, the report lists them in full."
+      - "No misuse: You may request this test only for a site you own or are authorized to test. Having someone else's system tested without permission carries legal liability."
+      - "The report is advisory: Findings and suggested fixes are for information and don't guarantee that the site is fully secure. Liability for indirect consequences of the test is limited to the extent permitted by applicable law."
+      - "Personal data: This consent is stored as the record of your testing permission. Along with it we keep a one-way summary of your connection information (IP address); the IP address itself is not stored. Details are on the privacy page."
+    accept: "I own this address (or am authorized to test it) and I allow active security testing."

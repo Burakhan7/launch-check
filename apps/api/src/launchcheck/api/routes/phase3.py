@@ -1,0 +1,350 @@
+"""Faz 3 uçları (docs/PHASE3-ASAMA0.md §10). `LC_PHASE3_ENABLED=false` iken hepsi 404.
+
+Ön koşullar sırasıyla: onay (`consent_required`), doğrulanmış sahiplik (`ownership_required`),
+sahiplik süresi (`ownership_expired`), seviye (Aşama 0'da yalnızca "A"). Onay kaydı değiştirilemez
+ve taramadan ÖNCE yazılır; kayıt yazılamazsa tarama açılmaz.
+"""
+
+import logging
+import uuid
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Query, Request
+from sqlalchemy import case, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from launchcheck.active.consent import (
+    LEVEL_A,
+    ConsentUnavailableError,
+    consent_text,
+    new_consent_record,
+)
+from launchcheck.active.engine.killswitch import request_abort
+from launchcheck.active.ownership.challenge import (
+    ChallengeError,
+    dns_record,
+    new_verification,
+    normalized_origin,
+)
+from launchcheck.active.ownership.verify import is_ownership_valid, ownership_expires_at, verify
+from launchcheck.api.deps import client_ip, enforce_rate_limit, get_url_guard
+from launchcheck.api.errors import ApiError
+from launchcheck.api.queue import ACTIVE_QUEUE, RUN_ACTIVE_SCAN_JOB, JobQueue, get_queue
+from launchcheck.api.schemas import (
+    AbortResult,
+    ActiveScanOut,
+    ActiveScanRequest,
+    ConsentTextOut,
+    DnsRecordOut,
+    EventOut,
+    EventsResponse,
+    VerifyCheckRequest,
+    VerifyCheckResult,
+    VerifyStarted,
+    VerifyStartRequest,
+)
+from launchcheck.checks.base import TargetType
+from launchcheck.config import get_settings
+from launchcheck.db.models import (
+    ActiveAudit,
+    MutationLog,
+    OwnershipStatus,
+    OwnershipVerification,
+    Scan,
+    ScanEvent,
+    ScanStatus,
+    utcnow,
+)
+from launchcheck.db.session import get_session
+from launchcheck.deep.external.dns import DnsClient
+from launchcheck.i18n import event_text, normalize_lang
+from launchcheck.security.ssrf import UrlGuard
+
+logger = logging.getLogger(__name__)
+DAY_S = 86400
+HOUR_S = 3600
+
+
+def require_enabled() -> None:
+    if not get_settings().phase3_enabled:
+        raise ApiError("not_found", 404)
+
+
+router = APIRouter(prefix="/phase3", tags=["phase3"], dependencies=[Depends(require_enabled)])
+SessionDep = Annotated[AsyncSession, Depends(get_session)]
+QueueDep = Annotated[JobQueue, Depends(get_queue)]
+GuardDep = Annotated[UrlGuard, Depends(get_url_guard)]
+
+
+def get_dns(request: Request) -> DnsClient:
+    dns: DnsClient = request.app.state.phase3_dns
+    return dns
+
+
+DnsDep = Annotated[DnsClient, Depends(get_dns)]
+
+
+def _uuid(value: str) -> uuid.UUID:
+    try:
+        return uuid.UUID(value)
+    except ValueError as exc:
+        raise ApiError("not_found", 404) from exc
+
+
+# --- sahiplik
+
+
+@router.post("/verify/start", status_code=201, response_model=VerifyStarted)
+async def verify_start(
+    body: VerifyStartRequest, request: Request, session: SessionDep, guard: GuardDep
+) -> VerifyStarted:
+    settings = get_settings()
+    try:
+        origin, registrable = await normalized_origin(body.origin, guard)
+    except ChallengeError as exc:
+        status = 403 if exc.code == "origin_blocked" else 400
+        raise ApiError(exc.code, status) from exc
+    await enforce_rate_limit(
+        request, "p3verify", settings.rate_limit_phase3_verify_per_day, DAY_S, "rate_limited"
+    )
+    verification = new_verification(origin, registrable, settings.phase3_verify_ttl_h)
+    session.add(verification)
+    await session.commit()
+    record = dns_record(verification)
+    return VerifyStarted(
+        verification_id=verification.id,
+        origin=origin,
+        dns_record=DnsRecordOut(host=record.host, type=record.type, value=record.value),
+        expires_at=verification.expires_at,
+    )
+
+
+@router.post("/verify/check", response_model=VerifyCheckResult)
+async def verify_check(
+    body: VerifyCheckRequest, request: Request, session: SessionDep, dns: DnsDep
+) -> VerifyCheckResult:
+    settings = get_settings()
+    verification = await session.get(OwnershipVerification, body.verification_id)
+    if verification is None:
+        raise ApiError("not_found", 404)
+    await enforce_rate_limit(
+        request, "p3check", settings.rate_limit_phase3_check_per_hour, HOUR_S, "rate_limited"
+    )
+    error = await verify(verification, dns)
+    await session.commit()
+    return VerifyCheckResult(
+        status=verification.status,
+        error=error,
+        ownership_expires_at=ownership_expires_at(verification, settings.phase3_ownership_ttl_h),
+    )
+
+
+# --- onay
+
+
+@router.get("/consent", response_model=ConsentTextOut)
+async def get_consent(lang: Annotated[str | None, Query(max_length=16)] = None) -> ConsentTextOut:
+    try:
+        text = consent_text(get_settings().phase3_consent_text_version, normalize_lang(lang))
+    except ConsentUnavailableError as exc:
+        raise ApiError("phase3_unavailable", 503) from exc
+    return ConsentTextOut(
+        version=text.version, title=text.title, body=text.body, accept=text.accept
+    )
+
+
+# --- tarama
+
+
+async def _waiting(session: AsyncSession) -> int:
+    return int(
+        await session.scalar(
+            select(func.count())
+            .select_from(Scan)
+            .where(Scan.phase == 3, Scan.status.in_([ScanStatus.QUEUED, ScanStatus.RUNNING]))
+        )
+        or 0
+    )
+
+
+@router.post("/scans", status_code=202)
+async def create_scan(
+    body: ActiveScanRequest, request: Request, session: SessionDep, queue: QueueDep
+) -> dict[str, Any]:
+    settings = get_settings()
+    if not body.consent:
+        raise ApiError("consent_required", 400)
+    version = settings.phase3_consent_text_version
+    if body.consent_text_version is not None and body.consent_text_version != version:
+        # Kullanıcı eski bir metni okuyup onayladıysa yeni metni görmeli
+        raise ApiError("consent_outdated", 409)
+    verification = await session.get(OwnershipVerification, body.verification_id)
+    if verification is None or verification.status != OwnershipStatus.VERIFIED:
+        raise ApiError("ownership_required", 403)
+    if not is_ownership_valid(verification, settings.phase3_ownership_ttl_h):
+        raise ApiError("ownership_expired", 403)
+    if body.level != LEVEL_A:
+        raise ApiError("level_not_available", 400)  # Seviye B Aşama 2'de
+    if await _waiting(session) >= settings.phase3_queue_max:
+        raise ApiError("queue_full", 503)
+    await enforce_rate_limit(
+        request, "p3scan", settings.rate_limit_phase3_scans_per_day, DAY_S, "rate_limited"
+    )
+    try:
+        consent = new_consent_record(
+            [verification.origin],
+            body.level,
+            version,
+            body.allow_mutations,
+            client_ip(request),
+            settings.phase3_consent_ip_salt,
+        )
+    except ConsentUnavailableError as exc:
+        logger.error("Faz 3 onayı kaydedilemiyor: tuz veya metin eksik")
+        raise ApiError("phase3_unavailable", 503) from exc
+    session.add(consent)
+    await session.flush()
+    scan = Scan(
+        target_type=TargetType.WEB,
+        target_label=verification.origin,
+        status=ScanStatus.QUEUED,
+        phase=3,
+        scope=consent.scope,
+        ownership_id=verification.id,
+        consent_id=consent.id,
+        level=body.level,
+        options={"allow_mutations": body.allow_mutations},
+    )
+    session.add(scan)
+    await session.commit()
+    try:
+        await queue.enqueue_job(
+            RUN_ACTIVE_SCAN_JOB, str(scan.id), _job_id=str(scan.id), _queue_name=ACTIVE_QUEUE
+        )
+    except Exception as exc:
+        logger.error("Faz 3 taraması kuyruğa eklenemedi (%s)", type(exc).__name__)
+        scan.status = ScanStatus.FAILED
+        scan.error_code = "queue_unavailable"
+        await session.commit()
+        raise ApiError("queue_unavailable", 503) from exc
+    return {"scan_id": str(scan.id)}
+
+
+async def _phase3_scan(session: AsyncSession, scan_id: str) -> Scan:
+    scan = await session.get(Scan, _uuid(scan_id))
+    if scan is None or scan.phase != 3:
+        raise ApiError("not_found", 404)
+    return scan
+
+
+async def _audit_summary(session: AsyncSession, scan_id: uuid.UUID) -> dict[str, Any]:
+    status_class = case(
+        (ActiveAudit.status == 0, "none"),
+        (ActiveAudit.status < 300, "2xx"),
+        (ActiveAudit.status < 400, "3xx"),
+        (ActiveAudit.status < 500, "4xx"),
+        else_="5xx",
+    )
+    rows = (
+        await session.execute(
+            select(ActiveAudit.method, status_class, func.count())
+            .where(ActiveAudit.scan_id == scan_id)
+            .group_by(ActiveAudit.method, status_class)
+        )
+    ).all()
+    by_method: dict[str, int] = {}
+    by_status: dict[str, int] = {}
+    for method, klass, count in rows:
+        by_method[method] = by_method.get(method, 0) + count
+        by_status[klass] = by_status.get(klass, 0) + count
+    return {"total": sum(by_method.values()), "by_method": by_method, "by_status": by_status}
+
+
+async def _orphans(session: AsyncSession, scan: Scan) -> list[dict[str, Any]]:
+    reported = ((scan.meta or {}).get("phase3") or {}).get("orphans")
+    if reported is not None:
+        return list(reported)
+    if scan.status != ScanStatus.FAILED:
+        return []
+    # Worker çöktüyse telafi çalışmamış olabilir: bekleyen her kayıt yetim sayılır
+    rows = (
+        await session.scalars(
+            select(MutationLog).where(
+                MutationLog.scan_id == scan.id, MutationLog.cleanup_status != "done"
+            )
+        )
+    ).all()
+    return [
+        {"sentinel": r.sentinel, "target_ref": r.target_ref, "record_id": None, "reason": "unknown"}
+        for r in rows
+    ]
+
+
+@router.get("/scans/{scan_id}", response_model=ActiveScanOut)
+async def get_scan(scan_id: str, session: SessionDep) -> ActiveScanOut:
+    scan = await _phase3_scan(session, scan_id)
+    phase3 = (scan.meta or {}).get("phase3") or {}
+    return ActiveScanOut(
+        scan_id=scan.id,
+        status=scan.status,
+        scope=scan.scope,
+        level=scan.level,
+        abort_reason=scan.abort_reason,
+        progress=scan.progress,
+        audit_summary=await _audit_summary(session, scan.id),
+        checks=phase3.get("checks") or {},
+        orphans=await _orphans(session, scan),
+        created_at=scan.created_at,
+        finished_at=scan.finished_at,
+    )
+
+
+@router.get("/scans/{scan_id}/events", response_model=EventsResponse)
+async def get_events(
+    scan_id: str,
+    session: SessionDep,
+    after: Annotated[int, Query(ge=0)] = 0,
+    lang: Annotated[str | None, Query(max_length=16)] = None,
+) -> EventsResponse:
+    scan = await _phase3_scan(session, scan_id)
+    lang = normalize_lang(lang)
+    rows = (
+        await session.scalars(
+            select(ScanEvent)
+            .where(ScanEvent.scan_id == scan.id, ScanEvent.id > after)
+            .order_by(ScanEvent.id)
+            .limit(get_settings().deep_events_page_size)
+        )
+    ).all()
+    return EventsResponse(
+        events=[
+            EventOut(
+                id=e.id,
+                module=e.module,
+                text=event_text(e.key, lang, e.params),
+                created_at=e.created_at,
+            )
+            for e in rows
+        ],
+        status=scan.status,
+    )
+
+
+@router.post("/scans/{scan_id}/abort", status_code=202, response_model=AbortResult)
+async def abort_scan(scan_id: str, request: Request, session: SessionDep) -> AbortResult:
+    scan = await _phase3_scan(session, scan_id)
+    if scan.status not in (ScanStatus.QUEUED, ScanStatus.RUNNING):
+        raise ApiError("scan_not_running", 409)
+    if scan.status == ScanStatus.QUEUED:
+        # Worker henüz almadı: hedefe hiç istek gitmeden biter
+        scan.status = ScanStatus.DONE
+        scan.abort_reason = "user_abort"
+        scan.finished_at = utcnow()
+        await session.commit()
+    try:
+        await request_abort(request.app.state.redis, str(scan.id))
+    except Exception as exc:
+        if scan.status == ScanStatus.RUNNING:
+            logger.error("iptal bayrağı yazılamadı (%s)", type(exc).__name__)
+            raise ApiError("abort_unavailable", 503) from exc
+    return AbortResult(status="aborted" if scan.status == ScanStatus.DONE else "aborting")

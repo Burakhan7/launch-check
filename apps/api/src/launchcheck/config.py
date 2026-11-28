@@ -797,6 +797,47 @@ class Settings(BaseSettings):
     deep_majestic_url: str = "https://downloads.majestic.com/majestic_million.csv"
     deep_majestic_max_bytes: int = 200 * 1024 * 1024
 
+    # --- Faz 3 Aşama 0: aktif test altyapısı (docs/PHASE3-ASAMA0.md §11) ---
+    # Kapalıyken /api/phase3/* 404 döner, health worker-active'i aramaz. Onay metni hukukçu
+    # kontrolünden geçmeden prod'da açılmaz (decisions.md, Faz 3 Aşama 0).
+    phase3_enabled: bool = False
+    # DNS TXT kaydını eklemek için süre (doğrulama bekleyen kayıt bu sürede düşer)
+    phase3_verify_ttl_h: int = 24
+    # Doğrulanmış sahipliğin, yeniden doğrulama gerekmeden tarama başlatılabilen süresi
+    phase3_ownership_ttl_h: int = 168
+    # Uzun taramada sahipliğin periyodik yeniden kontrolü
+    phase3_reverify_interval_s: int = 300
+    phase3_dns_timeout_s: float = 20.0
+    # Tarama başına bütçe: istek, süre (sert sınır), hedeften okunan bayt
+    phase3_max_requests: int = 1500
+    phase3_scan_timeout_s: float = 1800.0
+    phase3_max_total_bytes: int = 50 * 1024 * 1024
+    # Tek yanıttan okunan en fazla bayt (kanıt için asgari kısım yeter)
+    phase3_max_response_bytes: int = 1024 * 1024
+    # Hedef başına saniyedeki istek ve aynı anda açık bağlantı
+    phase3_rps: float = 2.0
+    phase3_min_rps: float = 0.25
+    phase3_max_connections: int = 2
+    phase3_connect_timeout_s: float = 5.0
+    phase3_request_timeout_s: float = 15.0
+    # Eşzamanlı Faz 3 taraması ve kuyruk sınırı
+    phase3_max_concurrent: int = 1
+    phase3_queue_max: int = 10
+    # Hedef sağlığı: ardışık 5xx/bağlantı hatası eşiği (durma), yarısında geri çekilme; gecikme
+    # ilk isteklerin ortancasının bu katına çıkarsa geri çekilme
+    phase3_unhealthy_5xx_streak: int = 5
+    phase3_latency_backoff_factor: float = 3.0
+    # Check'lerden gelen beklenmedik hata sayısı bu eşiğe ulaşırsa tarama durur
+    phase3_max_check_errors: int = 3
+    # Onay metni sürümü (i18n phase3_consent.v<n>) ve onay kaydındaki IP özeti için sistem geneli
+    # sabit tuz (HMAC anahtarı). Tuz .env'de durur, repoda değil; boşsa Faz 3 taraması açılmaz.
+    phase3_consent_text_version: int = 1
+    phase3_consent_ip_salt: str = ""
+    # IP başına günlük sınırlar (Aşama 3'te ödeme kimliğine bağlanacak)
+    rate_limit_phase3_verify_per_day: int = 10
+    rate_limit_phase3_check_per_hour: int = 30
+    rate_limit_phase3_scans_per_day: int = 3
+
 
 @lru_cache
 def get_settings() -> Settings:

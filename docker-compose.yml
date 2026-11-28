@@ -96,6 +96,31 @@ services:
       resources:
         limits: { cpus: "4.0", memory: 6g }
 
+  # Faz 3 (aktif test) worker'ı: sadece `arq:active` kuyruğu. Tarayıcı/LLM yok (httpx + DNS);
+  # tüm trafiği container içindeki egress proxy'den (SSRF + kapsam filtresi) geçer. API imajını
+  # kullanır. `phase3` profilindedir: LC_PHASE3_ENABLED=true yapılmadan başlatılmaz
+  # (docker compose --profile phase3 up -d). docs/PHASE3-ASAMA0.md, docs/decisions.md.
+  worker-active:
+    logging: *default-logging
+    profiles: ["phase3"]
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile.api
+    command: ["arq", "launchcheck.worker.active_settings.ActiveWorkerSettings"]
+    restart: unless-stopped
+    <<: *backend-env
+    depends_on:
+      api: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 512m }
+
   postgres:
     logging: *default-logging
     image: postgres:16-alpine
