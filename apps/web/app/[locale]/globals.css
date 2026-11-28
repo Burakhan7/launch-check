@@ -34,7 +34,8 @@
 
   --score-bad: #e11d48;
   --score-mid: #d97706;
-  --score-good: #059669;
+  /* Beyaz zeminde metin olarak da okunmalı: #047857 ≈ 5.5:1 (WCAG AA) */
+  --score-good: #047857;
 }
 
 /* Karanlık mod: kullanıcı seçtiyse (data-theme, alt bilgideki tema seçici) o; seçmediyse

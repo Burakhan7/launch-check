@@ -633,3 +633,17 @@ AGENTS.md'nin açık bıraktığı noktalarda verilen kararlar. En basit güvenl
 - **D2:** AGENTS §18'de 6/7, PHASE2 §16'da 7/9 madde kanıtıyla işaretlendi. Karşılanmayanlar PRE_PHASE3'e yazıldı: canlı APK → B4; persona check'i ve LLM injection → D3.
 - **D3:** P8 (yerel LLM) **sunucu büyütülene kadar askıda**. CX23'ün 4 GB RAM'i modele yetmiyor; en az 16 GB ve tercihen ayrılmış vCPU gerekiyor (P11 notu ve B3).
 - **D4:** APK için Faz 2'ye bu dosyada dokunulmadı.
+
+## 2026-11-28 — PRE_PHASE3 / A2, A6: canlı örnek rapor ve ilk self-scan
+
+- **A2:** demo.sonoyun.space canlı API'den tarandı (hızlı 36, derin 42; 3 critical, 7 high). Kasıtlı hataların hepsi yakalandı. `export_sample_report.py` ile TR/EN veri ve demo sitenin 21 ekran görüntüsü alındı.
+  - Kıyas bölümündeki referans sitelerin (Linear, Framer, cal.com, Vercel, Notion) sadece adı ve adresi var; görüntüleri bilinçli olarak alınmadı.
+  - Veride tam anahtar/JWT yok; gitleaks temiz.
+  - `tests/legal.test.ts`'deki "sabit e-posta yok" testi `content/sample-report/` klasörünü atlıyor: oradaki adresler düzeltme prompt'larındaki örneklerdir.
+- **A6:** İlk self-scan: hızlı 87, derin 85; 0 critical, 1 high. Ayrıntılı tablo `docs/self-scan.md`'de.
+  - **Gerçek hata:** `[locale]` segmenti doğrulanmıyordu. Uzantılı yollar ara katmana uğramadığı için `/swagger-ui.html` 200 ve `lang="swagger-ui.html"` dönüyordu. Layout artık `hasLocale` ile kontrol ediyor ve geçersiz dilde 404 veriyor.
+  - **Üç yanlış alarm, üç kural genelleştirildi** (testleriyle, `docs/checks.md` notlarıyla):
+    - Yer tutucu: örnek işaretinden ("ör.", "e.g." …; `placeholders.example_markers`, TR/EN ayrı) sonra gelen örnek alan adı açıklamadır.
+    - API dokümanı: istenen yolu sayfaya yansıtan "bulunamadı" sayfalarında yansıma çıkarılıp işaret aranır.
+    - Form KVKK: `type/autocomplete="url"` alanı posta adresi değildir.
+  - **Bilinçli kalanlar:** fiyat sayfası (Faz 3'le), CSP (nonce'lu CSP ayrı iş), yapılandırılmış veri. SPF/DMARC Burakhan'ın DNS işi (`docs/ops.md`).

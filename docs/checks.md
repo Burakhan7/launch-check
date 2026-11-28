@@ -21,7 +21,7 @@ tespit için yeterli sayılmaz, bağlam kurallarıyla birlikte kullanılır.
 
 ## web.content.template_placeholders
 
-Yakalar: görünür metin ve linklerde `[Adres]`, `<<firma adı>>`, `__DATE__`, işlenmemiş `{{ }}`, örnek alan adı/e-postalar (alanadiniz, example.com), Lorem ipsum, TODO/TBD/FIXME/XXX, "buraya ... yazın", kısa öğelerde ekrana düşmüş `undefined/null/NaN`; parantez içi ancak yer tutucu kelimesi (ad, adres, e-posta, company...) taşıyorsa sayılır, yasal sayfalarda iletişim bilgisi eksikse önem en yüksek.
+Yakalar: görünür metin ve linklerde `[Adres]`, `<<firma adı>>`, `__DATE__`, işlenmemiş `{{ }}`, örnek alan adı/e-postalar (alanadiniz, example.com; önündeki 3 kelimede "ör."/"e.g."/"örneğin"/"for example" gibi bir örnek işareti varsa açıklama sayılır, raporlanmaz), Lorem ipsum, TODO/TBD/FIXME/XXX, "buraya ... yazın", kısa öğelerde ekrana düşmüş `undefined/null/NaN`; parantez içi ancak yer tutucu kelimesi (ad, adres, e-posta, company...) taşıyorsa sayılır, yasal sayfalarda iletişim bilgisi eksikse önem en yüksek.
 Kaçırabilir: yer tutucu olarak gerçek görünen uydurma bilgiler (ör. "Örnek Mah. 1. Sok.") ve JS ile sonradan yazılan metinler; istemci tarafı şablon motoru (Vue/Angular/Alpine) olan sayfalarda `{{ }}` bilinçli olarak sayılmaz.
 
 ## web.privacy.special_category_without_consent
@@ -138,7 +138,7 @@ Kaçırabilir: bağlam kelimesi farklı dosyada olan iyzico/PayTR anahtarları v
 
 ## web.files.api_docs_exposed
 
-Yakalar: `LC_WEB_API_DOC_PATHS` yollarında kökünde `openapi`/`swagger` + `paths` olan JSON (kesilmişse ilk 4 KB'ta imza) veya `swagger-ui`/`SwaggerUIBundle`/`redoc` içeren HTML; HTML sayfadaki aynı origin spec adresi 1 ek istekle okunur. Güvenlik şeması yok + admin/internal/debug/users/delete/export/upload yolları → high.
+Yakalar: `LC_WEB_API_DOC_PATHS` yollarında kökünde `openapi`/`swagger` + `paths` olan JSON (kesilmişse ilk 4 KB'ta imza) veya `swagger-ui`/`SwaggerUIBundle`/`redoc` içeren HTML; HTML sayfadaki aynı origin spec adresi 1 ek istekle okunur. İstenen yolu sayfaya yansıtan "bulunamadı" sayfalarında (`lang="swagger-ui.html"`) yansıyan yol çıkarıldıktan sonra işaret aranır. Güvenlik şeması yok + admin/internal/debug/users/delete/export/upload yolları → high.
 Kaçırabilir: listede olmayan yollarda (ör. `/api/v2/docs`) veya giriş arkasında duran dokümanlar ve GraphQL introspection (Faz 3); pazarlama `/docs` sayfaları bilinçli olarak sayılmaz.
 
 ## web.files.dev_files_exposed
@@ -390,3 +390,8 @@ Kaçırabilir: alışılmadık adlı sayfalar (`/biz` gibi), ana sayfadan link v
 ### web.benchmark.slower_than_peers
 Yakalar: ana içerik görünme süresi (LCP) örneklerin ortancasının 1,5 katından kötü. Kullanıcıda ve en az 2 örnekte CrUX origin verisi varsa saha verisi, yoksa aynı tarayıcıda aynı koşullarda ölçülmüş laboratuvar LCP'si kullanılır. İki yöntem karıştırılmaz.
 Kaçırabilir: laboratuvar ölçümü kısıtlamasız ağdadır ve tek ölçümdür (ağ dalgalanması); referans sitelerin ölçümü haftalıktır, kullanıcınınki tarama anındadır.
+
+## web.privacy.form_without_consent
+
+Yakalar: ad, e-posta, telefon, posta adresi, T.C. kimlik, doğum tarihi gibi kişisel veri alanı olan formlarda KVKK onay/aydınlatma bağlantısı yoksa, spam koruması yoksa ya da form HTTP'ye gönderiliyorsa; arama ve giriş formları atlanır. `type="url"` veya `autocomplete="url"` alanları ("Site adresi") web adresidir, posta adresi sayılmaz.
+Kaçırabilir: JS ile sonradan oluşturulan formlar (derin taramada render edilen sayfalar okunur), aydınlatmanın formdan uzakta ama aynı sayfada olduğu durumlar; alan adı/etiketi hiçbir kelimeye uymayan alanlar.

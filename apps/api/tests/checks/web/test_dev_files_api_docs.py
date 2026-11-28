@@ -97,6 +97,36 @@ async def test_json_without_paths_is_not_a_spec() -> None:
     assert await run(ApiDocsExposed, ctx) == []
 
 
+@pytest.mark.parametrize(
+    "template",
+    [
+        # Next.js: dinamik segment yolu <html lang> özniteliğine yansıtıyor (kendi sitemiz)
+        '<html lang="{name}"><head><title>Launch</title></head><body><main>Ana sayfa</main></body></html>',
+        # Düz HTML / WordPress tarzı bulunamadı sayfası yolu metne yazıyor
+        "<html><body><h1>Bulunamadı</h1><p>{path} adresinde sayfa yok.</p></body></html>",
+    ],
+)
+async def test_page_reflecting_requested_path_is_not_doc_ui(template: str) -> None:
+    ctx = make_ctx()
+    for path in get_settings().web_api_doc_paths:
+        name = path.strip("/").rsplit("/", 1)[-1]
+        body = template.format(name=name, path=path)
+        ctx.fetcher.routes[SITE + path] = resp(SITE + path, body=body, content_type="text/html")  # type: ignore[union-attr, assignment]
+    assert await run(ApiDocsExposed, ctx) == []
+
+
+async def test_swagger_ui_on_reflected_path_still_detected() -> None:
+    html = SWAGGER_HTML.replace("<html>", '<html lang="swagger-ui.html">')
+    path = "/swagger-ui.html"
+    if path not in get_settings().web_api_doc_paths:
+        pytest.skip("yol listede yok")
+    ctx = make_ctx(
+        routes={f"{SITE}{path}": resp(f"{SITE}{path}", body=html, content_type="text/html")}
+    )
+    (finding,) = await run(ApiDocsExposed, ctx)
+    assert finding.evidence["doc_ui"] == path
+
+
 @pytest.mark.parametrize("spa", [True, False])
 async def test_api_docs_spa_and_404_negative(spa: bool) -> None:
     assert await run(ApiDocsExposed, make_ctx(spa=spa)) == []

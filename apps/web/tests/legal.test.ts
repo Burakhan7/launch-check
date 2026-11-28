@@ -62,6 +62,9 @@ describe("sabit e-posta adresi yok (PRE_PHASE3 A5)", () => {
   it("kaynakta sadece .example yer tutucuları var; gerçek adres ortam değişkeninden gelir", () => {
     const found = DIRS.flatMap((dir) => files(join(ROOT, dir)))
       .filter((path) => /\.(tsx?|mjs|json)$/.test(path))
+      // Örnek rapor, demo taramasının çıktısıdır: içindeki adresler bulguların düzeltme
+      // prompt'larındaki örneklerdir (destek@siten.com), sitenin iletişim adresi değildir.
+      .filter((path) => !path.includes(join("content", "sample-report")))
       .flatMap((path) =>
         [...readFileSync(path, "utf8").matchAll(EMAIL)]
           .map((m) => m[0])

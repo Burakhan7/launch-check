@@ -233,10 +233,27 @@ async def test_placeholders_vue_client_templates_not_reported() -> None:
         "Ayrıntılar [burada](https://x.com) yazıyor",
         "Bu bir test sayfası değildir",
         "Toplam: 0 ürün",
+        # Örnek işaretli açıklamalar doldurulmamış alan değildir (kendi sitemizin taraması)
+        "Taranan sitenin ana adresi (e.g. https://yoursite.com) ve skor.",
+        "Alan adını yaz, ör. www.alanadiniz.com gibi.",
+        "Use any address, for example contact@example.com.",
     ],
 )
 def test_find_placeholders_false_positives(text: str) -> None:
     assert find_placeholders(text, client_templates=False) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "İletişim: info@alanadiniz.com",
+        "Contact us at hello@yourcompany.com or by phone.",
+        # Örnek işareti uzakta: alan adı açıklama değil, doldurulmamış iletişim bilgisi
+        "Örneğin bize her zaman yazabilirsiniz, adres: destek@sirketiniz.com.tr",
+    ],
+)
+def test_find_placeholders_example_domain_without_marker(text: str) -> None:
+    assert [p.kind for p in find_placeholders(text, False)] == ["contact"]
 
 
 def test_find_placeholders_variants() -> None:

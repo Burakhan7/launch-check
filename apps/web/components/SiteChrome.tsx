@@ -5,6 +5,9 @@ import { LazyThemeSwitcher } from "./LazyThemeSwitcher";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { LogoMark } from "./Logo";
 
+// Telefonda dokunma hedefi en az 24×24 px olmalı (WCAG 2.5.8); metin linkleri tek başına ~20 px
+const TAP = "inline-flex min-h-8 min-w-8 items-center";
+
 export async function Header() {
   const t = await getTranslations("Nav");
   return (
@@ -15,7 +18,7 @@ export async function Header() {
           <span className="text-lg">Launch Check</span>
         </Link>
         <nav className="flex items-center gap-2 sm:gap-4">
-          <Link href="/privacy" className="text-sm text-muted transition hover:text-brand">
+          <Link href="/privacy" className={`${TAP} text-sm text-muted transition hover:text-brand`}>
             {t("privacy")}
           </Link>
           <LocaleSwitcher />
@@ -34,21 +37,21 @@ export async function Footer() {
           <p>{t("tagline")}</p>
           <LazyThemeSwitcher />
         </div>
-        <div className="flex flex-wrap gap-x-5 gap-y-2">
-          <Link href="/privacy" className="hover:text-brand">
+        <div className="flex flex-wrap gap-x-5 gap-y-1">
+          <Link href="/privacy" className={`${TAP} hover:text-brand`}>
             {t("privacy")}
           </Link>
-          <Link href="/terms" className="hover:text-brand">
+          <Link href="/terms" className={`${TAP} hover:text-brand`}>
             {t("terms")}
           </Link>
-          <Link href="/bot" className="hover:text-brand">
+          <Link href="/bot" className={`${TAP} hover:text-brand`}>
             {t("bot")}
           </Link>
-          <a href={CONTACT_URL} className="hover:text-brand">
+          <a href={CONTACT_URL} className={`${TAP} hover:text-brand`}>
             {t("contact")}
           </a>
           {/* Rare UI lisansı görünür atıf ister */}
-          <a href="https://rareui.com" className="hover:text-brand" rel="noopener">
+          <a href="https://rareui.com" className={`${TAP} hover:text-brand`} rel="noopener">
             {t("rareUi")}
           </a>
         </div>

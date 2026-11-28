@@ -38,6 +38,7 @@ placeholders:
   content_words: [name, "first name", "last name", "full name", "company*", "address*", "email*", "e-mail*", "phone*", "date*", "domain*", your, "city", "organization*", "controller"]
   contact_words: [name, "first name", "last name", "full name", "company*", "address*", "email*", "e-mail*", "phone*", "domain*", "organization*", "controller", "registration number"]
   example_domains: [yourdomain, yourcompany, yoursite, example.com, example.org, example.net, domain.com, test.com, "email@", "info@example"]
+  example_markers: ["e.g.", "eg.", "for example", "for instance", "such as"]
   draft_phrase_start: [insert, "add your", "enter your", "put your"]
   draft_phrase_end: [here]
 

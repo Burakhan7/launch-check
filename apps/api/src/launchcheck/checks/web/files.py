@@ -189,10 +189,16 @@ def _spec_from(res: FetchResult | None) -> tuple[bool, dict[str, Any] | None]:
     return bool(res.truncated and signed), None
 
 
-def _is_doc_ui(res: FetchResult | None) -> bool:
+def _is_doc_ui(res: FetchResult | None, path: str) -> bool:
     if res is None or not is_html(res):
         return False
     body = res.body.lower()
+    # Bazı "bulunamadı" sayfaları istenen yolu metne/özniteliğe yansıtır
+    # (`lang="swagger-ui.html"`, "/swagger-ui.html bulunamadı"); işaret sadece bu yansımadan
+    # geliyorsa doküman sayfası değildir.
+    for part in {path.lower(), path.lower().strip("/").rsplit("/", 1)[-1]}:
+        if part:
+            body = body.replace(part.encode(), b"")
     return any(marker in body for marker in DOC_UI_MARKERS)
 
 
@@ -244,7 +250,7 @@ class ApiDocsExposed(WebCheck):
             is_spec, data = _spec_from(res)
             if is_spec and (spec_path is None or (spec is None and data is not None)):
                 spec_path, spec = path, data
-            if doc_ui is None and _is_doc_ui(res):
+            if doc_ui is None and _is_doc_ui(res, path):
                 doc_ui, doc_res = path, res
         if doc_res is not None and doc_ui is not None and spec is None:
             linked = _spec_url_in(doc_res, ctx.origin + doc_ui, ctx.origin)

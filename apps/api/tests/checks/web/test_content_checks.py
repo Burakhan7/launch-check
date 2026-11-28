@@ -160,6 +160,32 @@ async def test_search_and_login_forms_skipped() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    "form",
+    [
+        # Next.js tarama formu (kendi sitemiz): etiket "Site adresi", type=url
+        '<form><label for="u">Site adresi</label><input id="u" type="url" autocomplete="url">'
+        "<button>Tara</button></form>",
+        # Düz HTML: type=text ama autocomplete=url, İngilizce etiket
+        '<form action="/check"><label>Website address <input name="site" type="text" '
+        'autocomplete="url"></label><input type="submit"></form>',
+    ],
+)
+async def test_web_address_field_is_not_personal_data(form: str) -> None:
+    html = f"<html><body>{form}</body></html>"
+    assert await run(FormWithoutConsent, make_ctx(html=html)) == []
+
+
+async def test_postal_address_still_counted_next_to_url_field() -> None:
+    html = (
+        '<html><body><form action="/basvuru"><label>Web siteniz <input type="url"></label>'
+        '<label>Açık adres <textarea name="adres"></textarea></label><button>Gönder</button>'
+        "</form></body></html>"
+    )
+    (finding,) = await run(FormWithoutConsent, make_ctx(html=html))
+    assert finding.evidence["forms"][0]["fields"] == ["address"]
+
+
 async def test_same_form_on_every_page_reported_once() -> None:
     html = fixture_html("ulku_iletisim.html")
     ctx = make_ctx(

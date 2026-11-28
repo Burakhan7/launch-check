@@ -51,6 +51,8 @@ SENSITIVE_FIELDS = {"id_number", "birth_date"}
 SHORT_KEYWORD_FORMS = {"ad": {"ad", "adi", "adin", "adiniz"}, "tc": {"tc"}, "tel": {"tel"}}
 NON_DATA_INPUT_TYPES = {"hidden", "submit", "button", "reset", "checkbox", "radio", "image", "file"}
 SEARCH_NAMES = {"q", "s", "search", "query", "arama"}
+# Web adresi alanı: etiketi "Site adresi" / "Website address" olsa da posta adresi değildir
+WEB_ADDRESS_MARKERS = {"url"}
 HONEYPOT_NAMES = {"website", "url", "hp", "honeypot", "_gotcha", "_honey"}
 SPAM_SELECTORS = (".g-recaptcha", ".h-captcha", ".cf-turnstile", "[data-sitekey]")
 SPAM_SCRIPT_MARKERS = (
@@ -77,6 +79,9 @@ def classify_field(node: LexborNode, label_text: str) -> str | None:
         return "email"
     if input_type == "tel":
         return "tel"
+    autocomplete = attr(node, "autocomplete").lower()
+    if input_type in WEB_ADDRESS_MARKERS or autocomplete in WEB_ADDRESS_MARKERS:
+        return None
     raw = " ".join(
         attr(node, a) for a in ("name", "id", "placeholder", "aria-label", "autocomplete")
     )

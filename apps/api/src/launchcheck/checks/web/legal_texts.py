@@ -38,6 +38,9 @@ LITERAL_RE = re.compile(r"(?<![\w.$])(undefined|null|NaN)(?![\w.(])")
 # uzun hukuki/teknik metinlerde ("null and void") geçmesi normaldir.
 MAX_LITERAL_ELEMENT_CHARS = 60
 DRAFT_PHRASE_GAP = 4  # "buraya ... yazın": arada en fazla bu kadar kelime
+# "ör. alanadiniz.com" / "e.g. yoursite.com": örnek alan adının hemen önündeki bu kadar kelimede
+# örnek işareti varsa metin bir açıklamadır, doldurulmamış alan değildir.
+EXAMPLE_MARKER_WINDOW = 3
 
 
 @dataclass
@@ -68,9 +71,14 @@ def _classify_content(content: str) -> str | None:
 
 
 def _example_domain_tokens(text: str) -> Iterator[str]:
-    for token in text.split():
-        if keywords.has("placeholders.example_domains", fold(token)):
-            yield token.strip(".,;:()<>\"'")
+    tokens = text.split()
+    for index, token in enumerate(tokens):
+        if not keywords.has("placeholders.example_domains", fold(token)):
+            continue
+        before = fold(" ".join(tokens[max(0, index - EXAMPLE_MARKER_WINDOW) : index]))
+        if keywords.has("placeholders.example_markers", before):
+            continue
+        yield token.strip(".,;:()<>\"'")
 
 
 def find_placeholders(text: str, client_templates: bool) -> list[Placeholder]:

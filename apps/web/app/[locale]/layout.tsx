@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { NextIntlClientProvider } from "next-intl";
+import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
+import { notFound } from "next/navigation";
 import { locale as rootLocale } from "next/root-params";
 import { Footer, Header } from "@/components/SiteChrome";
 import { routing } from "@/i18n/routing";
@@ -35,6 +36,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function LocaleLayout({ children }: LayoutProps<"/[locale]">) {
   const lang = await rootLocale();
+  // Uzantılı yollar (/sitemap.xml, /swagger-ui.html) dil ara katmanına uğramaz ve buraya [locale]
+  // olarak gelebilir: desteklenmeyen dil 200 + lang="swagger-ui.html" yerine 404 olmalı.
+  if (!hasLocale(routing.locales, lang)) notFound();
   return (
     <html
       lang={lang}

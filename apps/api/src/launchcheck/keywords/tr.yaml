@@ -53,6 +53,8 @@ placeholders:
   # Örnek alan adı/e-posta parçaları (metin veya link içinde)
   example_domains: [alanadiniz, alanadi.com, sirketiniz, sirketadi, ornek.com, ornekfirma]
   # "buraya ... yazın" türü taslak cümleleri: (başlangıç, bitiş kelimeleri)
+  # Örnek alan adının hemen önünde geçerse metin bir açıklamadır ("ör. alanadiniz.com")
+  example_markers: ["or.", "orn.", ornegin, mesela]
   draft_phrase_start: [buraya]
   draft_phrase_end: ["yazin", "yaziniz", "ekleyin", "ekleyiniz", "girin", "giriniz", "gelecek"]
 

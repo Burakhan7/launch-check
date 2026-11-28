@@ -287,3 +287,19 @@ gönder; sonuçları decisions.md'ye tablo olarak yazıp gerekirse ayarları kı
    İki sayı da **0** olmalı.
 5. Tarama sırasında belleği görmek için `docker stats --no-stream` çalıştır (worker satırına bak).
    Sonuçları bana gönder.
+
+---
+
+## E-posta sahteciliğine karşı DNS kayıtları (SPF + DMARC)
+
+sonoyun.space'ten e-posta gönderilmiyor (iletişim Gmail üzerinden). Başkalarının bu alan adı adına sahte
+e-posta atmasını engellemek için Cloudflare → **sonoyun.space** → DNS → **Add record** ile iki TXT kaydı
+ekle:
+
+| Type | Name | Content |
+|---|---|---|
+| TXT | `@` | `v=spf1 -all` |
+| TXT | `_dmarc` | `v=DMARC1; p=reject; adkim=s; aspf=s` |
+
+İleride alan adından e-posta gönderilirse (ör. `destek@sonoyun.space`) bu kayıtlar o servisin
+talimatına göre değiştirilmeli; yoksa giden postalar reddedilir.

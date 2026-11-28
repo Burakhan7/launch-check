@@ -60,7 +60,7 @@ Başkalarına bu eksikleri söyleyen bir aracın kendi sitesi temiz olmalı. Bu 
 ### A2. Örnek rapor
 **Neden:** Ana sayfa "puanlı rapor" vaat ediyor ama örnek göstermiyor; ziyaretçi ne alacağını görmeden URL girmiyor.
 **Kim:** Codex
-- [ ] Sahibi olduğumuz veya bu amaç için kurulmuş bir demo sitenin (kasıtlı hatalar içeren, `demo.sonoyun.space` gibi) Faz 1 + Faz 2 raporunu statik bir "örnek rapor" sayfası olarak yayınla: `/[locale]/ornek-rapor` (`/en/sample-report`). Gerçek kişi/şirket sitesi kullanma.
+- [x] Sahibi olduğumuz veya bu amaç için kurulmuş bir demo sitenin (kasıtlı hatalar içeren, `demo.sonoyun.space` gibi) Faz 1 + Faz 2 raporunu statik bir "örnek rapor" sayfası olarak yayınla: `/[locale]/ornek-rapor` (`/en/sample-report`). Gerçek kişi/şirket sitesi kullanma. — demo.sonoyun.space, 2026-11-28 derin taraması (skor 42)
 - [x] Örnek rapor 7 günlük silmeye tabi olmamalı (statik veri olarak frontend'de veya ayrı bir sabit fixture olarak). Sayfa `noindex` olmasın; SEO'ya açık olsun. — statik JSON + public/sample-report
 - [x] Ana sayfada CTA'nın yanına "Örnek raporu gör" linki. — veri yayınlanınca görünür
 **Kabul:** Örnek rapor sayfası Faz 2'nin tüm bölümlerini (fark paneli, gördüğün vs gördükleri, etki kartları, kıyas, öncelik planı, test edilmemiş kapılar) gösteriyor.
@@ -98,8 +98,8 @@ Başkalarına bu eksikleri söyleyen bir aracın kendi sitesi temiz olmalı. Bu 
 ### A6. Kendi sitemizi kendi aracımızla tara
 **Kim:** Codex (betik), Burakhan (canlıda çalıştırma)
 - [x] `scripts/self_scan.sh`: sonoyun.space için Faz 1 + Faz 2 taramasını API üzerinden başlatan, bitince rapor linkini ve önem bazında bulgu sayılarını yazdıran betik. — scripts/self_scan.py (standart kütüphane)
-- [ ] Çıkan critical/high bulguları kapat; medium ve altı için ya kapat ya da `docs/decisions.md`'ye "neden bilinçli olarak kaldı" yaz.
-- [ ] Sonucu `docs/self-scan.md`'ye yaz (tarih, skorlar, kapatılan bulgular). Bu ileride pazarlamada "kendi sitemizi böyle tarıyoruz" içeriği olarak kullanılacak.
+- [x] Çıkan critical/high bulguları kapat; medium ve altı için ya kapat ya da `docs/decisions.md`'ye "neden bilinçli olarak kaldı" yaz. — 0 critical, 1 high (yanlış alarm, kural düzeltildi); ayrıntı docs/self-scan.md
+- [x] Sonucu `docs/self-scan.md`'ye yaz (tarih, skorlar, kapatılan bulgular). Bu ileride pazarlamada "kendi sitemizi böyle tarıyoruz" içeriği olarak kullanılacak.
 **Kabul:** Son self-scan'de critical/high bulgu yok.
 
 ---
