@@ -53,7 +53,7 @@ errors:
   scan_not_running: "Bu tarama zaten bitmiş, durdurulacak bir şey yok."
   abort_unavailable: "Durdurma isteği şu an iletilemedi. Lütfen birkaç saniye sonra tekrar dene."
   invalid_backend_kind: "Bu backend türü henüz desteklenmiyor."
-  invalid_backend_ref: "Backend kimliği geçersiz. Supabase için proje ref'ini (20 karakter) gir."
+  invalid_backend_ref: "Backend kimliği geçersiz. Supabase için proje ref'ini (20 karakter), Firebase için proje kimliğini gir."
 
 # Faz 2 canlı ilerleme olayları (scan_events.key → metin). Parametreler {ad} ile doldurulur.
 deep_events:
@@ -118,6 +118,7 @@ phase3_reasons:
   no_target: "Test edilecek bir uç bulunamadı."
 # Testlerin güvenlik gereği bilinçli olarak denemediği alt kısımlar
 phase3_untested:
+  rtdb_other_instance: "Yapılandırmadaki Realtime Database adresi proje kimliğiyle başlamadığı için (özel örnek ya da başka proje) test edilmedi."
   storage_list_post: "Bucket içindeki dosyaları listelemek POST isteği gerektirdiği için denenmedi."
   submission_tables: "İletişim formu, bülten gibi herkesin yazabilmesi tasarım gereği olan tablolara yazma denenmedi."
   supabase_schema_hidden: "Supabase şeması anon ile görünmediği için yazma testi yapılamadı (tablo yapısı bilinmiyor)."

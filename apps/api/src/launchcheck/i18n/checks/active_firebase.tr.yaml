@@ -1,0 +1,72 @@
+# Faz 3 Firebase paketi. Testler yalnızca sahipliği Firebase Hosting kanıtıyla doğrulanmış projede çalışır.
+
+active.firebase.rtdb_read_unauth:
+  title: "Realtime Database'in herkese açık okunuyor"
+  description: "Firebase Realtime Database'in güvenlik kuralları, giriş yapmadan okumaya izin veriyor."
+  why_it_matters: "Veritabanı adresi sitenin kodunda açıkça durur; tek bir istekle tüm veritabanı (kullanıcılar, mesajlar, siparişler) JSON olarak indirilebilir."
+  escalation: "Kanıt olarak yalnızca en üst düzeydeki anahtar adlarını istedik (?shallow=true), hiçbir değeri okumadık. Ama aynı adresi bu parametre olmadan açan biri tüm veritabanını tek dosya olarak indirir."
+  fix_steps:
+    - "Firebase Console → Realtime Database → Rules: '.read': true kurallarını kaldır."
+    - "Okumayı giriş yapmış kullanıcıya ve kendi verisine sınırla (ör. auth.uid === $uid)."
+    - "Kuralları Rules Playground'da kimliksiz okuma ile test et."
+  fix_prompt: |
+    Firebase Realtime Database kurallarım kimliksiz okumaya izin veriyor. Lütfen veri yapıma göre her yolu kullanıcıya özgü kılan (auth.uid === $uid) kuralları yaz, kök düzeyde '.read' ve '.write'ı false yap ve kuralları nasıl test edeceğimi göster.
+
+active.firebase.rtdb_write_unauth:
+  title: "Realtime Database'ine herkes yazabiliyor"
+  description: "Firebase Realtime Database kuralları giriş yapmadan yazmaya izin veriyor. Bunu kendi işaretli test kaydımızı yazıp hemen silerek doğruladık."
+  why_it_matters: "Herkes veritabanına istediğini yazabilir, mevcut veriyi üzerine yazabilir ya da silebilir; tek bir istekle tüm veritabanı boşaltılabilir."
+  escalation: "Yalnızca kendi açtığımız 'launchcheck_tests' yoluna 'launchcheck-test' imzalı bir kayıt yazdık, hemen silip silindiğini doğruladık. Ama aynı kural, kötü niyetli birinin kök adrese boş bir değer yazarak tüm veritabanını tek istekte silmesine de izin verir."
+  fix_steps:
+    - "Kurallarda '.write': true'yu kaldır; yazmayı giriş yapmış kullanıcıya ve kendi yoluna sınırla."
+    - "Yazılan veriyi '.validate' kurallarıyla doğrula."
+    - "Veritabanının yedeğini al; kural açıkken değişmiş olabilecek veriyi kontrol et."
+  fix_prompt: |
+    Firebase Realtime Database kurallarım kimliksiz yazmaya izin veriyor. Lütfen yazmayı yalnızca giriş yapmış kullanıcının kendi yoluna izin veren kuralları ve veri yapısını doğrulayan '.validate' kurallarını yaz.
+
+active.firebase.firestore_read_unauth:
+  title: "Firestore koleksiyonların herkese açık okunuyor"
+  description: "Firestore güvenlik kuralları, kişisel veri tutan koleksiyonların giriş yapmadan okunmasına izin veriyor (çoğu zaman 'test modu' kuralı unutulmuştur)."
+  why_it_matters: "Proje kimliği sitenin kodunda açıkça durur; bu koleksiyonlardaki tüm belgeler sayfa sayfa indirilebilir."
+  escalation: "Her koleksiyondan yalnızca bir belge istedik ve alanların değerlerine bakmadık; yalnızca alan adlarını kaydettik. Ama 'pageSize=1' kısmını kaldıran biri koleksiyonun tamamını dakikalar içinde indirir."
+  fix_steps:
+    - "Firestore → Rules: 'allow read, write: if true' (test modu) kurallarını kaldır."
+    - "Her koleksiyon için request.auth.uid ile kullanıcıya özgü kurallar yaz."
+    - "Herkese açık olması gereken veriler için ayrı bir koleksiyon kullan."
+  fix_prompt: |
+    Firestore güvenlik kurallarım kişisel veri tutan koleksiyonların kimliksiz okunmasına izin veriyor. Lütfen her koleksiyon için request.auth.uid ile kullanıcıya özgü okuma/yazma kurallarını yaz, test modu kuralını kaldır ve kuralları emulator ile test etmemi sağlayan testleri hazırla.
+
+active.firebase.firestore_write_unauth:
+  title: "Firestore veritabanına herkes yazabiliyor"
+  description: "Firestore kuralları giriş yapmadan yeni belge oluşturmaya izin veriyor. Bunu kendi işaretli test belgemizi yazıp hemen silerek doğruladık."
+  why_it_matters: "Herkes koleksiyonlarına sahte belge ekleyebilir, kural izin veriyorsa mevcut belgeleri değiştirebilir veya silebilir; Cloud Function tetikleyicilerin sahte kayıtlarla çalışabilir."
+  escalation: "Yalnızca kendi açtığımız 'launchcheck_tests' koleksiyonuna bir belge yazıp hemen sildik; gerçek koleksiyonlarına dokunmadık (tetikleyiciler çalışmasın diye). Ama aynı kural bir saldırganın sipariş, rol ya da ödeme kaydı yazmasına ve senin fonksiyonlarını tetiklemesine izin verir."
+  fix_steps:
+    - "Kurallarda genel 'allow write: if true' kuralını kaldır."
+    - "Yazmayı giriş yapmış kullanıcıya ve kendi belgelerine sınırla; alanları kurallarda doğrula."
+    - "Kural açıkken oluşmuş olabilecek sahte belgeleri kontrol et."
+  fix_prompt: |
+    Firestore kurallarım kimliksiz yazmaya izin veriyor. Lütfen genel yazma kuralını kaldırıp her koleksiyon için yalnızca giriş yapmış kullanıcının kendi belgesini yazabildiği ve alan türlerini doğrulayan kuralları yaz.
+
+active.firebase.storage_rules_open:
+  title: "Firebase Storage dosyaların herkese açık listeleniyor"
+  description: "Firebase Storage kuralları, dosyaların giriş yapmadan listelenmesine izin veriyor."
+  why_it_matters: "Liste, kullanıcıların yüklediği tüm dosyaların adlarını ve yollarını verir; okuma da açıksa hepsi indirilebilir."
+  escalation: "Yalnızca ilk sayfadaki dosya sayısını gördük, dosya adlarını kaydetmedik ve hiçbir dosyayı açmadık. Ama listeyi gören biri kimlik fotoğraflarını, belgeleri ve faturaları tek tek indirebilir."
+  fix_steps:
+    - "Storage → Rules: 'allow read, write: if true' kuralını kaldır."
+    - "Dosyaları kullanıcıya özgü klasörlerde tut ve yalnızca sahibine izin ver (request.auth.uid == userId)."
+  fix_prompt: |
+    Firebase Storage kurallarım kimliksiz listelemeye izin veriyor. Lütfen dosyaları /users/{userId}/ altında tutan ve yalnızca sahibine okuma/yazma izni veren Storage kurallarını yaz.
+
+active.firebase.apikey_unrestricted:
+  title: "Firebase API anahtarın kısıtlanmamış"
+  description: "Firebase API anahtarın web sitesi (HTTP referrer) kısıtlaması olmadan, başka bir yerden çağrıldığında da çalışıyor."
+  why_it_matters: "Firebase yapılandırma anahtarı herkese açıktır; ama kısıtlanmamışsa başkaları onu kendi uygulamalarında ve anahtarın açık olduğu diğer Google API'lerinde senin kotanla ve faturanla kullanabilir."
+  escalation: "Yalnızca ücretsiz ve yan etkisiz bir proje yapılandırması isteği yaptık. Ama aynı anahtar Maps veya Gemini gibi ücretli API'lerde de açıksa, başkasının kullanımı senin faturana yazılır."
+  fix_steps:
+    - "Google Cloud Console → APIs & Services → Credentials → bu anahtar: 'Application restrictions' altında HTTP referrers ile yalnızca kendi alan adlarını ekle."
+    - "'API restrictions' ile anahtarı yalnızca Firebase'in kullandığı API'lerle sınırla."
+    - "Faturalandırma hesabına bütçe uyarısı ekle."
+  fix_prompt: |
+    Firebase API anahtarım kısıtlanmamış. Lütfen bu anahtarı Google Cloud Console'da yalnızca kendi alan adlarımla (HTTP referrer) ve yalnızca Firebase'in kullandığı API'lerle (Identity Toolkit, Firestore, Firebase Installations vb.) sınırlamanın adımlarını yaz.

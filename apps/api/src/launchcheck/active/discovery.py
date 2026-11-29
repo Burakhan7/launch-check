@@ -64,6 +64,8 @@ class FirebaseProject:
     storage_bucket: str | None = None
     auth_domain: str | None = None
     api_key: str | None = field(default=None, repr=False)  # sadece bellekte
+    # Koddaki Firestore koleksiyonları: collection(db, "users"), db.collection("users")
+    collections: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -179,8 +181,16 @@ def extract_supabase(texts: list[str]) -> list[SupabaseProject]:
     return list(projects.values())
 
 
+FS_COLLECTION_RE = re.compile(
+    r"""collection(?:Group)?\(\s*(?:[\w.$]+\s*,\s*)?["'`]([A-Za-z_][\w-]{0,62})["'`]"""
+)
+
+
 def extract_firebase(texts: list[str]) -> list[FirebaseProject]:
     projects: dict[str, FirebaseProject] = {}
+    collections = list(
+        dict.fromkeys(m.group(1) for t in texts for m in FS_COLLECTION_RE.finditer(t))
+    )
     for text in texts:
         for m in FIREBASE_PROJECT_RE.finditer(text):
             project_id = m.group(1)
@@ -194,6 +204,8 @@ def extract_firebase(texts: list[str]) -> list[FirebaseProject]:
             project.storage_bucket = project.storage_bucket or fields["storageBucket"]
             project.auth_domain = project.auth_domain or fields["authDomain"]
             project.api_key = project.api_key or fields["apiKey"]
+    for project in projects.values():
+        project.collections = list(collections)
     return list(projects.values())
 
 

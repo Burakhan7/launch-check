@@ -1,0 +1,72 @@
+# Phase 3 Firebase pack. Tests run only on a project whose ownership was proven via Firebase Hosting.
+
+active.firebase.rtdb_read_unauth:
+  title: "Your Realtime Database is publicly readable"
+  description: "Your Firebase Realtime Database security rules allow reading without login."
+  why_it_matters: "The database address is visible in your site's code; a single request downloads the whole database (users, messages, orders) as JSON."
+  escalation: "As proof we only asked for the top-level key names (?shallow=true) and read no values. But someone opening the same address without that parameter downloads the whole database as one file."
+  fix_steps:
+    - "Firebase Console → Realtime Database → Rules: remove '.read': true rules."
+    - "Limit reads to signed-in users and their own data (e.g. auth.uid === $uid)."
+    - "Test the rules with an unauthenticated read in the Rules Playground."
+  fix_prompt: |
+    My Firebase Realtime Database rules allow unauthenticated reads. Please write rules that make each path user-specific for my data structure (auth.uid === $uid), set '.read' and '.write' to false at the root and show me how to test the rules.
+
+active.firebase.rtdb_write_unauth:
+  title: "Anyone can write to your Realtime Database"
+  description: "Your Firebase Realtime Database rules allow writing without login. We verified this by writing our own marked test record and deleting it immediately."
+  why_it_matters: "Anyone can write anything to the database, overwrite or delete existing data; a single request can wipe the entire database."
+  escalation: "We only wrote one record marked 'launchcheck-test' under our own 'launchcheck_tests' path, then deleted it and verified it was gone. But the same rule lets a malicious actor wipe the entire database in one request by writing an empty value to the root."
+  fix_steps:
+    - "Remove '.write': true from the rules; limit writes to signed-in users and their own path."
+    - "Validate written data with '.validate' rules."
+    - "Back up the database and check data that may have changed while the rule was open."
+  fix_prompt: |
+    My Firebase Realtime Database rules allow unauthenticated writes. Please write rules allowing writes only to the signed-in user's own path plus '.validate' rules that check the data structure.
+
+active.firebase.firestore_read_unauth:
+  title: "Your Firestore collections are publicly readable"
+  description: "Your Firestore security rules allow collections holding personal data to be read without login (often a forgotten 'test mode' rule)."
+  why_it_matters: "The project ID is visible in your site's code; every document in these collections can be downloaded page by page."
+  escalation: "We asked for just one document per collection and didn't look at field values; we only recorded field names. But someone who drops 'pageSize=1' downloads the whole collection in minutes."
+  fix_steps:
+    - "Firestore → Rules: remove 'allow read, write: if true' (test mode) rules."
+    - "Write per-user rules for each collection using request.auth.uid."
+    - "Use a separate collection for data that must be public."
+  fix_prompt: |
+    My Firestore security rules allow unauthenticated reads of collections holding personal data. Please write per-user read/write rules for each collection using request.auth.uid, remove the test mode rule and prepare tests so I can check the rules with the emulator.
+
+active.firebase.firestore_write_unauth:
+  title: "Anyone can write to your Firestore database"
+  description: "Your Firestore rules allow creating new documents without login. We verified this by writing our own marked test document and deleting it immediately."
+  why_it_matters: "Anyone can add fake documents to your collections and, if the rule allows, change or delete existing ones; your Cloud Function triggers may run on fake records."
+  escalation: "We only wrote a document to our own 'launchcheck_tests' collection and deleted it immediately; we didn't touch your real collections (so triggers wouldn't run). But the same rule lets an attacker write order, role or payment records and trigger your functions."
+  fix_steps:
+    - "Remove the general 'allow write: if true' rule."
+    - "Limit writes to signed-in users and their own documents; validate fields in the rules."
+    - "Check for fake documents that may have been created while the rule was open."
+  fix_prompt: |
+    My Firestore rules allow unauthenticated writes. Please remove the general write rule and write, for each collection, rules allowing only the signed-in user to write their own document and validating field types.
+
+active.firebase.storage_rules_open:
+  title: "Your Firebase Storage files are publicly listed"
+  description: "Your Firebase Storage rules allow files to be listed without login."
+  why_it_matters: "The list gives the names and paths of all files users uploaded; if reading is open too, all can be downloaded."
+  escalation: "We only saw the number of files on the first page, didn't record file names and opened no file. But someone who sees the list can download ID photos, documents and invoices one by one."
+  fix_steps:
+    - "Storage → Rules: remove the 'allow read, write: if true' rule."
+    - "Keep files in per-user folders and allow access only to the owner (request.auth.uid == userId)."
+  fix_prompt: |
+    My Firebase Storage rules allow unauthenticated listing. Please write Storage rules that keep files under /users/{userId}/ and allow read/write only to the owner.
+
+active.firebase.apikey_unrestricted:
+  title: "Your Firebase API key is unrestricted"
+  description: "Your Firebase API key works without a website (HTTP referrer) restriction, even when called from elsewhere."
+  why_it_matters: "The Firebase config key is public; but if it's unrestricted, others can use it in their own apps and in other Google APIs enabled for the key, on your quota and your bill."
+  escalation: "We only made a free, side-effect-free project config request. But if the same key is also enabled for paid APIs like Maps or Gemini, someone else's usage ends up on your bill."
+  fix_steps:
+    - "Google Cloud Console → APIs & Services → Credentials → this key: under 'Application restrictions' add only your own domains as HTTP referrers."
+    - "Use 'API restrictions' to limit the key to the APIs Firebase uses."
+    - "Add a budget alert to your billing account."
+  fix_prompt: |
+    My Firebase API key is unrestricted. Please write the steps to restrict this key in Google Cloud Console to my own domains (HTTP referrer) and only to the APIs Firebase uses (Identity Toolkit, Firestore, Firebase Installations, etc.).

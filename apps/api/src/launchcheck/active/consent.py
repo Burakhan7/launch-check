@@ -52,6 +52,7 @@ def consent_text(version: int, lang: str) -> ConsentText:
 
 def new_consent_record(
     origins: list[str],
+    paths: list[tuple[str, str]],
     level: str,
     version: int,
     allow_baas_writes: bool,
@@ -63,7 +64,8 @@ def new_consent_record(
     # onay vermiş olmasın)
     consent_text(version, "tr")
     return ConsentRecord(
-        scope={"origins": sorted(origins)},
+        scope={"origins": sorted(set(origins))}
+        | ({"paths": sorted([o, p] for o, p in set(paths))} if paths else {}),
         level=level,
         consent_text_version=str(version),
         allow_baas_writes=allow_baas_writes,

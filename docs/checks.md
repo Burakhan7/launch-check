@@ -530,3 +530,38 @@ Kaçırabilir: telefonla kayıt (`phone_autoconfirm`), sosyal giriş sağlayıc�
 
 Yakalar: şemada birincil anahtarı varsayılanlı ve zorunlu sütunlarının hepsi metin olan tablolara (en fazla 5) guard üzerinden sentinel satır ekleme (`Prefer: return=representation`). Satır hemen silinir ve silindiği doğrulanır. Ekleme var ama silme yoksa (insert-only policy) satır yetim olarak tam tanımlayıcıyla raporlanır. İletişim/bülten gibi herkesin yazması tasarım gereği olan tablolara dokunulmaz (`untested: submission_tables`).
 Kaçırabilir: şeması anon'a gizli projeler (`untested: supabase_schema_hidden`), metin dışı zorunlu sütunu olan tablolar (değer uydurmak veri kirletir), birincil anahtarı istemcinin üretmesi gereken tablolar.
+
+## Firebase paketi — ortak not
+
+Testler yalnızca sahipliği Firebase Hosting'deki kanıt dosyasıyla (`https://<proje>.web.app/.well-known/launchcheck-verify.txt`) doğrulanmış projede çalışır. Kanıt veri katmanına (RTDB/Firestore) yazdırılmaz; açık DB'ye saldırgan da yazabilir. Kapsam yol önekiyle projeye bağlanır: `firestore.googleapis.com/v1/projects/<id>/`, `firebasestorage.googleapis.com/v0/b/<id>.appspot.com/`, `<id>-default-rtdb...`. Başka projenin kaynağına istek istemci tarafından gönderilmez. Proxy host düzeyinde kontrol eder; yol kontrolü istemcide.
+Kaçırabilir: Hosting kullanmayan projeler (kanıt için minimal bir Hosting deploy'u gerekir; Remote Config ve Cloud Function kanıt kanalları sonra eklenebilir), adı proje kimliğiyle başlamayan özel RTDB örnekleri ve bucket'lar (`untested: rtdb_other_instance`).
+
+## active.firebase.rtdb_read_unauth
+
+Yakalar: projeye ait RTDB örneğinde `/.json?shallow=true` kimliksiz 200 ve boş olmayan nesne döndürüyorsa. Yalnızca üst düzey anahtar adları alınır, veri okunmaz.
+Kaçırabilir: yalnızca alt yollarda açık kurallar (`/public/...` açık, kök kapalı), boş veritabanı.
+
+## active.firebase.rtdb_write_unauth
+
+Yakalar: `launchcheck_tests` yoluna kimliksiz push (POST) kabul ediliyorsa. Kayıt guard ile hemen silinir ve doğrulanır; silme reddedilirse yetim olarak raporlanır.
+Kaçırabilir: yalnızca belirli yollara yazmaya izin veren kurallar (gerçek yollara bilinçli olarak yazılmaz).
+
+## active.firebase.firestore_read_unauth
+
+Yakalar: koddaki `collection(db, "x")` / `.collection("x")` koleksiyonlarında (en fazla 10) `pageSize=1` ile kimliksiz belge dönmesi; adı hassas koleksiyonlar ya da hassas alan taşıyan belgeler. Kanıtta yalnızca alan adları.
+Kaçırabilir: koddan adı çıkarılamayan koleksiyonlar (kök koleksiyon listesi POST ister), alt koleksiyonlar, belirli belge kimliğiyle açık kurallar.
+
+## active.firebase.firestore_write_unauth
+
+Yakalar: kendi `launchcheck_tests` koleksiyonumuza kimliksiz belge oluşturma (genel "test modu" yazma kuralı). Belge hemen silinir ve doğrulanır. Gerçek koleksiyonlara yazılmaz; `onCreate` tetikleyicileri çalışmasın.
+Kaçırabilir: yalnızca belirli koleksiyonlara yazmaya izin veren kurallar.
+
+## active.firebase.storage_rules_open
+
+Yakalar: projeye ait bucket'larda `o?maxResults=1` ile kimliksiz listeleme. Kanıtta yalnızca sayı var, dosya adı yok (kişisel bilgi içerebilir).
+Kaçırabilir: listeleme kapalı ama bilinen yol üzerinden okuma açık olan kurallar (dosya yolu bilinmeden kanıtlanamaz).
+
+## active.firebase.apikey_unrestricted
+
+Yakalar: yapılandırmadaki API anahtarı, referrer'sız bir istekte ücretsiz ve yan etkisiz `getProjectConfig`'e 200 + bizim proje kimliğimizle yanıt veriyorsa (referrer kısıtlaması yok).
+Kaçırabilir: IP veya uygulama kısıtlamalı anahtarlar (bizim sunucudan zaten çalışmaz), anahtarın hangi ücretli API'lere açık olduğu (ücretli API çağrılmaz; düzeltme 4).

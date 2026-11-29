@@ -151,7 +151,16 @@ def _references(request: WriteRequest, value: str) -> bool:
     segments = [unquote(seg) for seg in parts.path.split("/")]
     query = [v.removeprefix("eq.") for _, v in parse_qsl(parts.query, keep_blank_values=True)]
     body = request.content if request.content is not None else json.dumps(request.json).encode()
-    return value in segments or value in query or value in _json_scalars(body)
+    path = unquote(parts.path)
+    # RTDB: /yol/<id>.json ; Firestore: /v1/<tam kaynak adı> (projects/.../documents/<kol>/<id>)
+    stripped = [seg.removesuffix(".json") for seg in segments]
+    return (
+        value in segments
+        or value in stripped
+        or (value.count("/") >= 3 and path.endswith("/" + value))
+        or value in query
+        or value in _json_scalars(body)
+    )
 
 
 class MutationGuard:

@@ -212,7 +212,12 @@ class ActiveClient:
         # gömülü kimlik bilgisi (`user@host`) hiç gönderilmez.
         if request.url.userinfo:
             raise OutOfScopeError(request.url.host)
-        self._scope.require(request.url.scheme, request.url.host, request.url.port)
+        self._scope.require(
+            request.url.scheme,
+            request.url.host,
+            request.url.port,
+            request.url.raw_path.decode("ascii", "replace").split("?", 1)[0],
+        )
         return request
 
     async def _send(

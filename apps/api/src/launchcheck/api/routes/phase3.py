@@ -16,7 +16,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from launchcheck.active.backends import (
     BackendError,
     Getter,
+    backend_scope,
+    check_firebase,
     check_supabase,
+    firebase_proof_urls,
     new_backend_verification,
     supabase_sql,
 )
@@ -183,7 +186,7 @@ async def backend_start(
     """Önce site sahipliği; backend kanıtı ona bağlanır. Aşama 1'de Supabase (Firebase A1.7)."""
     settings = get_settings()
     site = await _verified_site(session, body.verification_id)
-    if body.kind != "supabase":
+    if body.kind not in ("supabase", "firebase"):
         raise ApiError("invalid_backend_kind", 400)
     await enforce_rate_limit(
         request, "p3verify", settings.rate_limit_phase3_verify_per_day, DAY_S, "rate_limited"
@@ -197,14 +200,21 @@ async def backend_start(
     session.add(backend)
     await session.commit()
     function = settings.phase3_supabase_verify_function
+    if backend.kind == "supabase":
+        instructions = BackendInstructions(
+            function=function, sql=supabase_sql(backend.token, function)
+        )
+    else:  # Firebase Hosting'e deploy edilecek dosya (veri katmanından bağımsız kanıt)
+        instructions = BackendInstructions(
+            proof_url=firebase_proof_urls(backend.ref, settings.phase3_firebase_proof_path)[0],
+            proof_value=backend.token,
+        )
     return BackendStarted(
         backend_verification_id=backend.id,
         kind=backend.kind,
         ref=backend.ref,
         origin=backend.origin,
-        instructions=BackendInstructions(
-            function=function, sql=supabase_sql(backend.token, function)
-        ),
+        instructions=instructions,
         expires_at=backend.expires_at,
     )
 
@@ -226,9 +236,18 @@ async def backend_check(
         backend.status = OwnershipStatus.EXPIRED
         await session.commit()
         return BackendCheckResult(status=backend.status, error="expired")
-    error = await check_supabase(
-        get, backend.origin, body.anon_key, settings.phase3_supabase_verify_function, backend.token
-    )
+    if backend.kind == "firebase":
+        error = await check_firebase(
+            get, backend.ref, settings.phase3_firebase_proof_path, backend.token
+        )
+    else:
+        error = await check_supabase(
+            get,
+            backend.origin,
+            body.anon_key,
+            settings.phase3_supabase_verify_function,
+            backend.token,
+        )
     if error is None:
         backend.status = OwnershipStatus.VERIFIED
         backend.verified_at = utcnow()
@@ -298,9 +317,16 @@ async def create_scan(
         )
     ).all()
     backends = [b for b in rows if aware(b.expires_at) > utcnow()]
+    origins = [verification.origin]
+    paths: list[tuple[str, str]] = []
+    for backend in backends:
+        extra_origins, extra_paths = backend_scope(backend.kind, backend.ref)
+        origins += extra_origins
+        paths += extra_paths
     try:
         consent = new_consent_record(
-            [verification.origin, *(b.origin for b in backends)],
+            origins,
+            paths,
             body.level,
             version,
             write_baas,

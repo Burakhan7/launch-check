@@ -890,3 +890,28 @@ Burakhan'ın düzeltmeleri. Çelişkide bunlar geçerlidir; spec'in başına not
     - Ekleme var ama silme yoksa (insert-only) bulgu yine critical; yetim satır, tam tanımlayıcısıyla raporda.
   - **`auth.signup_open`:** Bulgu ancak kayıt açık **ve** e-posta onayı kapalıysa. Yalnızca "kayıt açık" tüketici uygulamalarında normal.
 - **Kelime listeleri:** Hassas ve "başvuru" tablo adları TR/EN olarak `keywords/{tr,en}.yaml`'da (`phase3.sensitive_tables`, `phase3.submission_tables`).
+
+## 2026-11-29 — Faz 3 Aşama 1 / A1.7: Firebase paketi + yol önekli kapsam
+
+- **Kapsam yol önekiyle genişledi** (`Scope.paths`):
+  - Firebase API'leri ortak host'larda (`firestore.googleapis.com`). Kapsam girdisi artık "origin + yol öneki" de olabiliyor.
+  - Önek her zaman "/" ile bitiyor: `/projects/abc/` öneki `/projects/abc-kurban/`'ı kapsamıyor.
+  - `..`, `%2e`, `%2f`, `%5c` ve ters bölü içeren yollar reddediliyor (testli). İstemci kontrolü, gönderilecek isteğin **ham** yolu üzerinden yapıyor.
+  - Proxy CONNECT'te yolu göremediği için host düzeyinde kalıyor; bu ikinci katmanın bilinen sınırı.
+  - Firebase Storage nesne adlarında `%2F` kodlaması gerekir; bu yüzden tekil nesne indirme bu kapsamla yapılamıyor. Aşama 1'de yalnızca listeleme var, buna gerek yok.
+- **Firebase sahiplik kanıtı (düzeltme 1):**
+  - Kanıt kanalı Firebase Hosting: `https://<proje>.web.app` (yoksa `firebaseapp.com`) `/.well-known/launchcheck-verify.txt`, içeriği tam olarak token. SPA yönlendirmesinin her yola döndürdüğü `index.html` kanıt sayılmıyor (testli).
+  - Remote Config ve Cloud Function kanalları eklenmedi; Hosting, kullanıcı için en kısa yol (tek dosya, tek deploy). Hosting kullanmayan proje kanıt için minimal bir Hosting deploy'u yapmalı.
+  - API: `POST /backends/start` firebase için `proof_url` ve `proof_value` döndürüyor. Tarama başında kanıt yeniden okunuyor.
+- **Kapsam proje kimliğine bağlı ve deterministik** (`backend_scope`):
+  - Hosting alan adları; RTDB `<id>-default-rtdb` (firebaseio.com, europe-west1, asia-southeast1) ve `<id>.firebaseio.com`.
+  - Firestore `/v1/projects/<id>/`; Storage `/v0/b/<id>.appspot.com/` ve `/v0/b/<id>.firebasestorage.app/`; Identity Toolkit'te yalnızca `getProjectConfig`.
+  - Yapılandırmadaki adı proje kimliğiyle başlamayan RTDB/bucket **hiç** denenmiyor (`untested: rtdb_other_instance`). Saldırgan kendi kanıtlı projesinin yanına kurbanın DB adresini koysa bile istek gitmiyor (testli).
+  - Onay kaydının kapsamı da yol girdilerini içeriyor. Tarama başı bütünlük kontrolü origin'lere ek olarak yol girdilerini de karşılaştırıyor.
+- **Testin yakaladığı hata:** Scope önekleri "/" ile normalize ediyordu, `backend_scope` ise Identity Toolkit önekini "/"sız veriyordu; bütünlük kontrolü taramayı durduruyordu. Önek kaynağında düzeltildi, karşılaştırma da normalize ediyor.
+- **Testler** (6): `rtdb_read_unauth` (yalnızca `?shallow=true`: anahtar adları), `rtdb_write_unauth`, `firestore_read_unauth` (`pageSize=1`, alan adları), `firestore_write_unauth`, `storage_rules_open` (yalnızca sayı; dosya adları kişisel bilgi içerebilir), `apikey_unrestricted` (yalnızca ücretsiz, yan etkisiz `getProjectConfig`; yanıttaki proje kimliği eşleşmeli; düzeltme 4).
+- **Yazma testleri yalnızca kendi açtığımız `launchcheck_tests` yoluna/koleksiyonuna yazıyor:**
+  - Gerçek bir koleksiyona belge eklemek `onCreate` Cloud Function tetikleyicilerini (e-posta, ödeme) çalıştırabilir; bu geri alınamaz bir yan etki.
+  - Bedeli: yalnızca belirli koleksiyonlara yazmaya izin veren kurallar kaçabilir (`checks.md`).
+- **Guard'ın silme isteği kuralı genişletildi:** RTDB'nin `/<id>.json` biçimi ve Firestore'un tam kaynak adı (`.../documents/<kol>/<id>`, en az 3 eğik çizgi ve yol sonu eşleşmesi). Birebir eşleşme ilkesi korunuyor.
+- **Testler** (40): Yol önekli kapsamdan kaçma denemeleri, Hosting kanıtı, sahte Firebase üzerinde 3 RTDB yapısı, Firestore ve Storage senaryoları. Başka projeye sıfır istek gittiği doğrulanıyor; API akışı ve tarama başı yeniden doğrulama da testli.

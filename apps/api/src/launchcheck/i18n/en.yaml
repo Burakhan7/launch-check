@@ -53,7 +53,7 @@ errors:
   scan_not_running: "This scan has already finished; there's nothing to stop."
   abort_unavailable: "We couldn't deliver the stop request right now. Please try again in a few seconds."
   invalid_backend_kind: "This backend type isn't supported yet."
-  invalid_backend_ref: "The backend identifier is invalid. For Supabase enter the project ref (20 characters)."
+  invalid_backend_ref: "The backend identifier is invalid. Enter the project ref (20 characters) for Supabase or the project ID for Firebase."
 
 # Phase 2 live progress events (scan_events.key → text). Parameters are filled in with {name}.
 deep_events:
@@ -117,6 +117,7 @@ phase3_reasons:
   applies_when_error: "Technology detection couldn't be completed."
   no_target: "No endpoint to test was found."
 phase3_untested:
+  rtdb_other_instance: "The Realtime Database address in the config doesn't start with the project ID (custom instance or another project), so it wasn't tested."
   storage_list_post: "Listing files inside buckets requires a POST request, so it wasn't tried."
   submission_tables: "Writes weren't tried on tables meant to be writable by anyone (contact forms, newsletters)."
   supabase_schema_hidden: "The Supabase schema isn't visible to anon, so the write test couldn't run (table structure unknown)."

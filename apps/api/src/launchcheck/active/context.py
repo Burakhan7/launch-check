@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 from typing import Any
 
-from launchcheck.active.discovery import Discovery, SupabaseProject
+from launchcheck.active.discovery import Discovery, FirebaseProject, SupabaseProject
 from launchcheck.active.engine.canary import CanaryStore
 from launchcheck.active.engine.client import ActiveClient
 from launchcheck.active.mutation.guard import MutationGuard
@@ -30,6 +30,8 @@ class ActiveContext:
     backend_status: dict[str, str] = field(default_factory=dict)
     # Kanıtı tutan Supabase projeleri (anahtar yalnızca bellekte)
     supabase: list[SupabaseProject] = field(default_factory=list)
+    # Kanıtı tutan Firebase projeleri (yapılandırma keşiften; API anahtarı yalnızca bellekte)
+    firebase: list[FirebaseProject] = field(default_factory=list)
     # Onay verilen yazma türleri: "baas", "api"
     write_kinds: frozenset[str] = frozenset()
     # SSRF kanaryası (LC_PHASE3_CANARY_DOMAIN + Redis); yoksa SSRF testi "atlandı"

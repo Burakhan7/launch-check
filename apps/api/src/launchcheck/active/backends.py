@@ -129,3 +129,61 @@ def guarded_getter(guard: Any, timeout_s: float) -> Getter:
             return response.status_code, response.text[:4096]
 
     return get
+
+
+# --- Firebase (A1.7): kanıt kanalı Firebase Hosting (veri katmanından BAĞIMSIZ, düzeltme 1)
+
+# RTDB bölgeleri (firebasedatabase.app); us-central1 firebaseio.com'dadır
+RTDB_REGIONS = ("europe-west1", "asia-southeast1")
+IDENTITY_TOOLKIT = (
+    "https://www.googleapis.com",
+    "/identitytoolkit/v3/relyingparty/getProjectConfig/",
+)
+
+
+def firebase_proof_urls(ref: str, path: str) -> list[str]:
+    """Kanıt dosyası yalnızca projenin Hosting alan adlarında aranır (<id>.web.app,
+    <id>.firebaseapp.com; yalnızca proje sahibi deploy edebilir). RTDB/Firestore'a token
+    yazdırılmaz: açık DB'ye saldırgan da yazabilir, kanıt dairesel olurdu."""
+    return [f"https://{ref}.web.app{path}", f"https://{ref}.firebaseapp.com{path}"]
+
+
+def backend_scope(kind: str, ref: str) -> tuple[list[str], list[tuple[str, str]]]:
+    """Bir backend'in kapsama giren (origin'ler, (origin, yol öneki)) girdileri. Firebase'de
+    yalnızca adı proje kimliğine bağlı kaynaklar girer: başka projenin RTDB'si/bucket'ı dışarıda."""
+    origin = backend_origin(kind, ref)
+    if kind == "supabase":
+        return [origin], []
+    origins = [
+        f"https://{ref}.web.app",
+        f"https://{ref}.firebaseapp.com",
+        f"https://{ref}-default-rtdb.firebaseio.com",
+        f"https://{ref}.firebaseio.com",
+        *(f"https://{ref}-default-rtdb.{region}.firebasedatabase.app" for region in RTDB_REGIONS),
+    ]
+    paths = [
+        ("https://firestore.googleapis.com", f"/v1/projects/{ref}/"),
+        ("https://firebasestorage.googleapis.com", f"/v0/b/{ref}.appspot.com/"),
+        ("https://firebasestorage.googleapis.com", f"/v0/b/{ref}.firebasestorage.app/"),
+        IDENTITY_TOOLKIT,
+    ]
+    return origins, paths
+
+
+async def check_firebase(get: Getter, ref: str, path: str, token: str) -> str | None:
+    """None: Hosting'deki dosya tam olarak token'ı içeriyor. SPA yönlendirmesi (her yola index.html)
+    token içermediği için kanıt sayılmaz."""
+    last = PROOF_MISSING
+    for url in firebase_proof_urls(ref, path):
+        try:
+            status, body = await get(url, {})
+        except ScanAborted:
+            raise
+        except Exception:
+            last = UNREACHABLE
+            continue
+        if status == 200 and body.strip() == token:
+            return None
+        if status == 200:
+            last = TOKEN_MISMATCH
+    return last

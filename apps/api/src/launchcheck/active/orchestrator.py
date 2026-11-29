@@ -31,10 +31,12 @@ from launchcheck.active.backends import (
     PROOF_MISSING,
     TOKEN_MISMATCH,
     UNREACHABLE,
+    backend_scope,
+    check_firebase,
     check_supabase,
 )
 from launchcheck.active.context import ActiveContext
-from launchcheck.active.discovery import discover
+from launchcheck.active.discovery import FirebaseProject, discover
 from launchcheck.active.engine.budget import Budget
 from launchcheck.active.engine.canary import CanaryStore
 from launchcheck.active.engine.client import ActiveClient, Pacer, open_http
@@ -89,6 +91,22 @@ WRITE_SKIP = {
     "baas": SkipReason.BAAS_WRITE_CONSENT_MISSING,
     "api": SkipReason.API_WRITE_CONSENT_MISSING,
 }
+
+
+def _backend_scope_sets(
+    site: str, backends: list[tuple[str, str]]
+) -> tuple[set[str], set[tuple[str, str]]]:
+    origins, paths = {site}, set()
+    for kind, ref in backends:
+        try:
+            extra_origins, extra_paths = backend_scope(kind, ref)
+        except Exception as exc:  # bozuk kayıt: kapsama hiçbir şey eklemez
+            logger.warning("geçersiz backend kaydı yok sayıldı (%s)", type(exc).__name__)
+            continue
+        origins |= set(extra_origins)
+        # Scope önekleri "/" ile biter; karşılaştırma aynı biçimde
+        paths |= {(o, p if p.endswith("/") else p + "/") for o, p in extra_paths}
+    return origins, paths
 
 
 def needs_discovery(checks: list[ActiveCheck], level: str) -> bool:
@@ -273,16 +291,34 @@ class ActiveOrchestrator:
         if reason is not None:
             raise ScanAborted(reason)
         scope = Scope.from_json(scan.scope)
-        listed = {verification.origin} if verification else set()
-        listed |= {str(b.get("origin")) for b in (scan.options or {}).get("backends") or []}
-        current = {str(o) for o in scope.origins}
-        if verification is None or verification.origin not in current or not current <= listed:
+        if verification is None:
+            raise ScanAborted(AbortReason.OWNERSHIP_REVOKED)
+        listed = _backend_scope_sets(
+            verification.origin,
+            [
+                (str(b.get("kind")), str(b.get("ref")))
+                for b in (scan.options or {}).get("backends") or []
+            ],
+        )
+        current = (
+            {str(o) for o in scope.origins},
+            {(str(o), p) for o, p in scope.paths},
+        )
+        if (
+            verification.origin not in current[0]
+            or not current[0] <= listed[0]
+            or not current[1] <= listed[1]
+        ):
             # Kapsam yalnızca doğrulanmış site + onay anında kanıtlı backend'ler olabilir
             raise ScanAborted(AbortReason.OWNERSHIP_REVOKED)
-        allowed = {verification.origin} | {b.origin for b in self._backends}
-        # Kapsam yalnızca doğrulanmış site + tarama başında hâlâ geçerli backend kanıtları; kanıtı
-        # düşen backend kapsamdan da çıkar (istek hiç gidemez)
-        scope = Scope(sorted(o for o in (str(x) for x in scope.origins) if o in allowed))
+        # Tarama başında hâlâ geçerli backend kanıtları; kanıtı düşen backend kapsamdan da çıkar
+        allowed = _backend_scope_sets(
+            verification.origin, [(b.kind, b.ref) for b in self._backends]
+        )
+        scope = Scope(
+            sorted(current[0] & allowed[0]),
+            sorted(current[1] & allowed[1]),
+        )
         await events.emit(MODULE, "active.event.ownership_ok")
 
         budget = Budget(s.phase3_max_requests, s.phase3_max_total_bytes, s.phase3_scan_timeout_s)
@@ -374,6 +410,20 @@ class ActiveOrchestrator:
 
         verified: set[str] = set()
         for backend in self._backends:
+            if backend.kind == "firebase":
+                error = await check_firebase(
+                    get, backend.ref, self._s.phase3_firebase_proof_path, backend.token
+                )
+                if error is None:
+                    verified.add("firebase")
+                    found = next(
+                        (p for p in ctx.discovery.firebase if p.project_id == backend.ref), None
+                    )
+                    ctx.firebase.append(found or FirebaseProject(backend.ref))
+                    ctx.backend_status["firebase"] = "verified"
+                elif ctx.backend_status.get("firebase") != "verified":
+                    ctx.backend_status["firebase"] = error
+                continue
             if backend.kind != "supabase":
                 continue
             project = next((p for p in ctx.discovery.supabase if p.ref == backend.ref), None)
