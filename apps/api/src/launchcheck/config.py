@@ -908,6 +908,49 @@ class Settings(BaseSettings):
         ]
     )
     phase3_jwt_max_lifetime_days: int = 30
+    # SSRF kanaryası (A1.3): dinleyicinin dakikalık kayıt sınırı, isabet için bekleme süresi,
+    # URL kabul eden parametre adları ve sık görülen "adres çeken" uçlar
+    phase3_canary_rate_per_min: int = 300
+    phase3_canary_wait_s: float = 10.0
+    phase3_ssrf_params: list[str] = Field(
+        default_factory=lambda: [
+            "url",
+            "uri",
+            "link",
+            "href",
+            "src",
+            "image",
+            "imageUrl",
+            "image_url",
+            "img",
+            "webhook",
+            "callback",
+            "feed",
+            "fetch",
+            "proxy",
+            "target",
+            "file",
+            "pdf",
+            "preview",
+            "endpoint",
+            "source",
+            "path",
+        ]
+    )
+    phase3_ssrf_paths: list[str] = Field(
+        default_factory=lambda: [
+            "/_next/image",
+            "/api/proxy",
+            "/api/fetch",
+            "/api/preview",
+            "/api/og",
+            "/api/image",
+            "/api/unfurl",
+            "/proxy",
+            "/fetch",
+            "/image",
+        ]
+    )
     # Faz 3 skoru (§12): bulgu başına ceza; en az bir critical varsa skor en fazla bu değer
     phase3_score_penalties: dict[str, int] = Field(
         default_factory=lambda: {"critical": 40, "high": 20, "medium": 8, "low": 3, "info": 0}

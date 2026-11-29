@@ -130,3 +130,20 @@ active.generic.jwt_weaknesses:
     - "Erişim token'ı ömrünü kısa tut (dakikalar/saatler), yenileme token'ı kullan."
   fix_prompt: |
     Uygulamamın JWT doğrulaması zayıf. Lütfen JWT doğrulamada algoritmayı sabit bir listeyle sınırla (alg=none'ı reddet), imzayı her istekte doğrula, erişim token ömrünü 1 saatin altına indir ve yenileme token akışı ekle.
+
+active.generic.ssrf:
+  title: "Sunucun, dışarıdan verilen adresleri kendisi çekiyor (SSRF)"
+  description: "Sitendeki bir adres parametresine kendi kontrolümüzdeki bir adresi verdik ve senin sunucun o adrese gerçekten istek attı."
+  why_it_matters: "Sunucun dışarıdaki bir adresi çekebiliyorsa, iç ağdaki adresleri de çekebilir: bulut sağlayıcının gizli anahtar servisi (metadata), veritabanı, yönetim panelleri. Saldırgan bunları senin sunucun üzerinden okur."
+  escalation: "Kanıt olarak sunucunun yalnızca bizim zararsız dinleyicimize geldiğini gördük; iç adreslere hiç yönlendirmedik. Ama aynı parametreye bulut metadata adresi yazan biri, sunucunun bulut hesabına ait gizli anahtarları alabilir ve tüm altyapını ele geçirebilir. Dışarıyı çekebilen sunucu, içeriyi de çeker."
+  fix_steps:
+    - "Kullanıcıdan gelen adresleri çekmeden önce izinli alan adları listesiyle doğrula."
+    - "Adresi çözüp iç/özel IP'lere (10.x, 172.16-31.x, 192.168.x, 169.254.169.254, localhost) giden istekleri reddet."
+    - "Next.js kullanıyorsan images.remotePatterns'i yalnızca kendi görsel alan adlarınla sınırla."
+    - "Sunucunun dışarıya çıkışını mümkünse bir proxy/güvenlik duvarıyla kısıtla."
+  fix_prompt: |
+    Uygulamamda SSRF açığı var: kullanıcıdan gelen bir URL parametresini sunucu tarafında çekiyorum. Lütfen:
+    1. URL çeken her yerde hedefi izinli alan adları listesiyle doğrula.
+    2. DNS çözümünden sonra IP'yi kontrol et; özel, loopback, link-local (169.254.169.254 dahil) adresleri reddet ve yönlendirmeleri takip ederken her adımda tekrar kontrol et.
+    3. Next.js'te next.config images.remotePatterns'i sadece kendi alan adlarımla sınırla.
+    4. Bu kuralları test eden testler yaz.

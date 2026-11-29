@@ -121,6 +121,29 @@ services:
       resources:
         limits: { cpus: "1.0", memory: 512m }
 
+  # Faz 3 SSRF kanarya dinleyicisi: *.oob.<alan> isteklerini kaydeder (Redis, 7 gün), dışarıya hiç
+  # istek atmaz. API imajını kullanır; `phase3` profilinde.
+  canary:
+    logging: *default-logging
+    profiles: ["phase3"]
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile.api
+    command: ["uvicorn", "launchcheck.canary.app:app", "--host", "0.0.0.0", "--port", "8090",
+              "--proxy-headers", "--forwarded-allow-ips", "*", "--no-access-log"]
+    restart: unless-stopped
+    <<: *backend-env
+    depends_on:
+      redis: { condition: service_healthy }
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 128m }
+
   postgres:
     logging: *default-logging
     image: postgres:16-alpine
@@ -157,6 +180,7 @@ services:
       # Örnek rapor için kasıtlı hatalı demo site (deploy/demo-site). DNS kaydı yoksa sadece bu
       # adresin sertifikası alınamaz; ana site etkilenmez.
       DEMO_DOMAIN: ${DEMO_DOMAIN:-demo.localhost}
+      CANARY_DOMAIN: ${LC_PHASE3_CANARY_DOMAIN:-oob.localhost}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./deploy/demo-site:/srv/demo:ro

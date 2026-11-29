@@ -129,3 +129,20 @@ active.generic.jwt_weaknesses:
     - "Keep access token lifetimes short (minutes/hours) and use refresh tokens."
   fix_prompt: |
     My app's JWT verification is weak. Please restrict verification to a fixed algorithm list (reject alg=none), verify the signature on every request, reduce access token lifetime to under an hour and add a refresh token flow.
+
+active.generic.ssrf:
+  title: "Your server fetches addresses supplied from outside (SSRF)"
+  description: "We gave an address under our control to an address parameter on your site, and your server actually sent a request to it."
+  why_it_matters: "If your server can fetch an external address, it can fetch internal ones too: the cloud provider's secret key service (metadata), the database, admin panels. An attacker reads them through your server."
+  escalation: "As proof we only saw your server reach our harmless listener; we never pointed it at internal addresses. But someone who puts the cloud metadata address into the same parameter can get the secret keys of your cloud account and take over your whole infrastructure. A server that fetches outside, fetches inside."
+  fix_steps:
+    - "Validate user-supplied addresses against an allow-list of domains before fetching."
+    - "Resolve the address and reject requests to internal/private IPs (10.x, 172.16-31.x, 192.168.x, 169.254.169.254, localhost)."
+    - "If you use Next.js, limit images.remotePatterns to your own image domains."
+    - "If possible, restrict the server's outbound traffic with a proxy/firewall."
+  fix_prompt: |
+    My app has an SSRF vulnerability: it fetches a user-supplied URL parameter on the server. Please:
+    1. Validate the target against an allow-list of domains everywhere a URL is fetched.
+    2. Check the IP after DNS resolution; reject private, loopback and link-local (including 169.254.169.254) addresses, and re-check at every redirect step.
+    3. In Next.js, limit next.config images.remotePatterns to my own domains only.
+    4. Write tests for these rules.

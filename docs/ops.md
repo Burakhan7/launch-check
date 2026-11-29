@@ -320,3 +320,19 @@ curl -s https://sonoyun.space/api/health      # queues.active.worker = "up" olma
 ```
 
 Kapatmak için `LC_PHASE3_ENABLED=false` yap, `docker compose stop worker-active` çalıştır ve `up -d` ile servisleri yeniden başlat.
+
+### SSRF kanaryası (Faz 3, A1.3)
+
+SSRF testi, hedef sunucunun bizim kontrolümüzdeki bir adrese istek atıp atmadığına bakar. Adres
+`<tarama>-<rastgele>.oob.sonoyun.space` biçimindedir ve ayrı, küçük bir dinleyiciye (`canary` servisi) gider.
+
+1. Cloudflare → **sonoyun.space** → DNS → **Add record**:
+   - Type: **A**, Name: `*.oob`, IPv4: `46.225.118.16`, Proxy: **DNS only** (gri bulut).
+2. `.env`: `LC_PHASE3_CANARY_DOMAIN=oob.sonoyun.space`
+3. `docker compose --profile phase3 -f docker-compose.yml -f docker-compose.small.yml up -d --build`
+
+Deneme: `curl -s http://test-1.oob.sonoyun.space/` → `ok` (geçersiz ad; kaydedilmez, yanıt aynı).
+
+Dinleyici dışarıya hiç istek atmaz, dakikada en fazla `LC_PHASE3_CANARY_RATE_PER_MIN` kayıt yazar.
+Kayıtlar (hedef sunucunun IP'si, yol, zaman) 7 gün sonra Redis'ten düşer. Kanarya yalnızca HTTP'dir
+(wildcard sertifika gerekmez). Faz 3 kapalıyken servis çalışmaz; Caddy bu adlara 502 döner.

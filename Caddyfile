@@ -48,3 +48,17 @@
 		}
 	}
 }
+
+# Faz 3 SSRF kanaryası (docs/PHASE3-ASAMA1.md §7): *.oob.<alan> → ayrı dinleyici (canary servisi).
+# Yalnızca HTTP (wildcard sertifika DNS-01 ister; Aşama 1'de gerek yok). Ana uygulamadan ayrı
+# origin ve port. Servis `phase3` profilinde; kapalıyken Caddy 502 döner, hedefe bir şey sızmaz.
+http://*.{$CANARY_DOMAIN:oob.localhost} {
+	reverse_proxy canary:8090
+	log {
+		format filter {
+			request>remote_ip delete
+			request>client_ip delete
+			request>headers>X-Forwarded-For delete
+		}
+	}
+}

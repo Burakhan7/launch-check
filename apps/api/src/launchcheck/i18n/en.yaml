@@ -106,6 +106,7 @@ phase3_reasons:
   baas_write_consent_missing: "Permission to write test records to the database (Supabase/Firebase) wasn't given."
   api_write_consent_missing: "Permission to write to your app's API wasn't given (risk of irreversible side effects)."
   backend_ownership_missing: "Ownership of this backend (e.g. the Supabase/Firebase project) wasn't proven separately."
+  canary_not_configured: "The SSRF canary (outbound request listener) isn't set up on this server; SSRF couldn't be tested."
   safety: "Not tested, for safety reasons."
   scan_stopped: "The scan stopped before reaching this test."
   tech_not_detected: "This technology wasn't detected on your site."

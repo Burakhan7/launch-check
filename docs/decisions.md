@@ -793,3 +793,26 @@ Burakhan'ın düzeltmeleri. Çelişkide bunlar geçerlidir; spec'in başına not
 - **İşaret edilmesi gereken sınırlar:**
   - GraphQL introspection yalnızca GET ile deneniyor; sadece POST kabul eden uç raporda `untested: graphql_post` olarak görünüyor.
   - JWT testi yalnızca ziyaretçiye verilen token'lara bakıyor; giriş sonrası token'lar Seviye B'de test edilecek.
+
+## 2026-11-29 — Faz 3 Aşama 1 / A1.3: SSRF kanaryası
+
+- **Dinleyici** (`launchcheck/canary/app.py`): Bilerek en küçük hâliyle bir ASGI uygulaması.
+  - API imajıyla ayrı `canary` servisi olarak çalışıyor (`phase3` profili, 128 MB, salt okunur FS).
+  - Caddy'de `http://*.{$CANARY_DOMAIN}` bloğu var: yalnızca HTTP, ana uygulamadan ayrı origin ve port.
+  - Yalnızca `<scan_uuid>-<12 hex>.<alan>` biçimindeki adların isabetini kaydediyor: kaynak IP, metot, 120 karaktere kısaltılmış yol, zaman. Gövde ve başlıklar saklanmıyor.
+  - Her isteğe aynı `200 ok` yanıtını veriyor; Redis hatasında da aynı yanıt. Hedef sunucu bir şey öğrenemiyor.
+  - **Dışarıya istek atmıyor:** AST testiyle doğrulanıyor (HTTP istemcisi ya da socket import etmiyor).
+  - Hız sınırı: dakikada `LC_PHASE3_CANARY_RATE_PER_MIN` (300) kayıt; ad başına en fazla 20 isabet.
+  - Kayıtlar Redis'te 7 gün TTL ile tutuluyor; tarama verisiyle aynı saklama süresi.
+  - Gerçek uvicorn ve Redis ile denendi: `--proxy-headers` ile kaynak IP doğru okunuyor.
+- **Kaynak IP:** Kaydedilen IP, adresi çeken **hedef sunucunun** IP'si; ziyaretçi ya da kişi değil. Spec'in istediği kanıt bu. Caddy'nin kendi erişim logunda IP yine silinmeye devam ediyor.
+- **`active.generic.ssrf`:**
+  - Yol başına **tek** GET atılıyor. URL kabul eden 21 yaygın parametrenin hepsine aynı kanarya adının farklı alt yolları veriliyor (`/p0`, `/p1`...); isabet yolu parametreyi belirliyor. Temiz sitede en fazla yaklaşık 20 istek.
+  - Next.js `/_next/image` için zorunlu `w` ve `q` parametreleri ekleniyor.
+  - Sonra `LC_PHASE3_CANARY_WAIT_S` (10 sn) boyunca saniyede bir isabete bakılıyor. Beklerken iptal ediliyor (testli).
+  - Kanaryaya biz hiçbir zaman istek atmıyoruz (testli). Başka taramanın etiketine düşen isabet sayılmıyor (testli).
+  - Kanarya yapılandırılmamışsa (alan adı ya da Redis yok) test `skipped: canary_not_configured` oluyor; "güvenli" sayılmıyor.
+  - İç adreslere (metadata vb.) **asla** yönlendirilmiyor. "Dışarıyı çeken içeriyi de çeker" çevirisi `escalation` metninde.
+- **Testler:** Next.js görsel optimizasyonu, Express link önizleme ve keşfedilmiş PHP içe aktarma ucu için pozitif senaryolar var. Yanlış pozitif senaryoları: adresi sayfaya yazıp çekmeyen sunucu, hiç çekmeyen sunucu, başka taramanın isabeti.
+- **Gelecek (spec §19):** DNS düzeyi kanarya (HTTP çıkışı kapalı ama DNS çözen sunucular) ve HTTPS wildcard sertifika (DNS-01). `checks.md`'ye yazıldı.
+- **Burakhan:** DNS'e `*.oob` A kaydı ekleyecek (`docs/ops.md`). Kod ve testler kayıt olmadan tamam; kayıt canlı doğrulama (A1.10) için gerekli.

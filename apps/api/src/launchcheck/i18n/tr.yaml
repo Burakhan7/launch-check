@@ -106,6 +106,7 @@ phase3_reasons:
   baas_write_consent_missing: "Veritabanına (Supabase/Firebase) test kaydı yazma onayı verilmedi."
   api_write_consent_missing: "Uygulama API'ne yazma onayı verilmedi (geri alınamaz yan etki riski)."
   backend_ownership_missing: "Bu backend'in (ör. Supabase/Firebase projesi) sana ait olduğu ayrıca kanıtlanmadı."
+  canary_not_configured: "SSRF kanaryası (dış istek dinleyicisi) bu sunucuda kurulu değil; SSRF test edilemedi."
   safety: "Güvenlik gereği test edilmedi."
   scan_stopped: "Tarama bu teste sıra gelmeden durdu."
   tech_not_detected: "Sitende bu teknoloji tespit edilmedi."

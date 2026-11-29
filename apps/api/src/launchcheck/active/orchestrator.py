@@ -29,6 +29,7 @@ from launchcheck.active.audit import AuditLog, AuditSink, AuditWriteError, DbAud
 from launchcheck.active.context import ActiveContext
 from launchcheck.active.discovery import discover
 from launchcheck.active.engine.budget import Budget
+from launchcheck.active.engine.canary import CanaryStore
 from launchcheck.active.engine.client import ActiveClient, Pacer, open_http
 from launchcheck.active.engine.health import TargetHealth
 from launchcheck.active.engine.killswitch import AbortRedis, KillSwitch
@@ -278,6 +279,11 @@ class ActiveOrchestrator:
                 mutations=guard,
                 events=events,
                 write_kinds=write_kinds,
+                canary=(
+                    CanaryStore(self._redis, s.phase3_canary_domain)  # type: ignore[arg-type]
+                    if s.phase3_canary_domain and self._redis is not None
+                    else None
+                ),
             )
             candidates = self._registry.all()
             state.results = {

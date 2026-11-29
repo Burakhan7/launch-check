@@ -455,3 +455,8 @@ Kaçırabilir: yalnızca POST gövdesiyle tetiklenen hatalar, hata ayrıntısın
 
 Yakalar: ziyaretçiye verilen (çerez ya da sayfa içi) JWT `alg=none` ile üretiliyorsa; kimliksiz 401/403 dönen bir uç, aynı token'ın imzasız (`alg=none`) hâlini kabul edip 2xx dönüyorsa; ömür `LC_PHASE3_JWT_MAX_LIFETIME_DAYS`'ı aşıyorsa. Supabase anon anahtarı hariç.
 Kaçırabilir: yalnızca girişten sonra verilen token'lar (Seviye B), zayıf HMAC anahtarı (kaba kuvvet denenmez), `kid`/`jku` başlık manipülasyonları.
+
+## active.generic.ssrf
+
+Yakalar: keşfedilen uçlar + sık "adres çeken" yollarda (`/_next/image`, `/api/preview`, `/api/og`, `/api/proxy`...) URL kabul eden yaygın parametrelere (`url`, `image`, `link`, `feed`, `webhook`...) verilen tahmin edilemez kanarya adresine sunucudan HTTP isteği gelirse (kör SSRF dahil). Yol başına tek istek; isabet yolu hangi parametre olduğunu söyler.
+Kaçırabilir: yalnızca POST gövdesiyle adres alan uçlar (yazma onayı gerekir), HTTPS'i zorunlu tutan çekiciler (kanarya Aşama 1'de yalnızca HTTP), **HTTP çıkışı kapalı ama DNS çözen** sunucular. Gelecek: yetkili DNS logu ile DNS düzeyi kanarya (Aşama 1 sonrası), HTTPS wildcard sertifika (DNS-01). Ayrıca `LC_PHASE3_CANARY_WAIT_S`'tan (10 sn) geç çeken kuyruklu sistemler.
