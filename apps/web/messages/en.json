@@ -139,7 +139,8 @@
     "sensitiveNote": "Your site collects sensitive (special category) personal data, which makes this finding even more important.",
     "sensitiveEscalated": "Your site collects sensitive (special category) personal data, so we raised this finding's severity by one level.",
     "conversionTitle": "Things affecting sales and growth",
-    "conversionHint": "Not security issues, but things that make it harder for visitors to sign up or buy."
+    "conversionHint": "Not security issues, but things that make it harder for visitors to sign up or buy.",
+    "escalation": "Why this isn’t harmless"
   },
   "CombinedPrompt": {
     "header": "A pre-launch scan of my project found the issues below (target: {target}{platforms}). Work through them in order; after finishing each one, briefly write what you changed. List the steps I need to do in dashboards separately.",
@@ -749,5 +750,93 @@
     "law": "These terms are governed by the laws of the Republic of Turkey.",
     "contactTitle": "Contact",
     "contact": "For questions and notices:"
+  },
+  "Phase3": {
+    "metaTitle": "Active security testing — Launch Check",
+    "reportMetaTitle": "Active security testing report — Launch Check",
+    "unavailable": "Active security testing isn't available yet.",
+    "setup": {
+      "title": "Active security testing",
+      "intro": "We send real requests to your site to find vulnerabilities. First you need to verify that the site is yours and consent to the tests.",
+      "step": "Step {n}",
+      "steps": {
+        "site": "Site ownership",
+        "backends": "Database / backend",
+        "consent": "Consent"
+      },
+      "originLabel": "Your site's address",
+      "originPlaceholder": "https://yoursite.com",
+      "start": "Start verification",
+      "dnsTitle": "Add this DNS record",
+      "dnsHelp": "Where you manage your domain (Cloudflare, GoDaddy, Namecheap...), add this TXT record. You have 24 hours; propagation can take a few minutes.",
+      "host": "Name / Host",
+      "type": "Type",
+      "value": "Value",
+      "check": "Check",
+      "checking": "Checking…",
+      "verified": "Site ownership verified.",
+      "next": "Continue",
+      "backendsIntro": "If your site uses Supabase or Firebase and you prove that project is yours too, we also test your database rules. Without proof these tests are 'skipped'. This step is optional.",
+      "supabase": "Add a Supabase project",
+      "firebase": "Add a Firebase project",
+      "supabaseRef": "Supabase project ref (the 20 characters in <ref>.supabase.co)",
+      "firebaseId": "Firebase project ID",
+      "addBackend": "Show proof steps",
+      "supabaseSql": "Run this once in Supabase → SQL Editor:",
+      "anonKey": "Your Supabase anon (publishable) key — used for the check, not stored",
+      "firebaseFile": "Publish a file on Firebase Hosting at this address whose content is exactly the value below:",
+      "firebaseHint": "E.g. create public/.well-known/launchcheck-verify.txt and run firebase deploy --only hosting.",
+      "backendVerified": "{kind} project verified: {ref}",
+      "skipBackends": "Skip",
+      "consentHelp": "Read the text; you can turn write tests off. Nothing else will be asked during the scan.",
+      "accept": "I agree",
+      "startScan": "Start testing",
+      "starting": "Starting…",
+      "errors": {
+        "txt_not_found": "TXT record not found. If you added it, wait a few minutes and try again.",
+        "token_mismatch": "A TXT record was found but its value differs. Make sure you copied it exactly.",
+        "dns_timeout": "DNS didn't respond. Try again shortly.",
+        "expired": "Time ran out; start the verification again.",
+        "anon_key_required": "The anon key is needed for the check.",
+        "backend_proof_missing": "Proof not found (no function or file).",
+        "backend_token_mismatch": "Proof found but its value differs.",
+        "backend_unreachable": "Couldn't reach the backend. Try again shortly."
+      },
+      "copy": "Copy",
+      "copied": "Copied"
+    },
+    "report": {
+      "title": "Active security testing report",
+      "target": "Target: {target}",
+      "running": "Testing in progress…",
+      "queued": "Waiting in queue…",
+      "abort": "Stop testing",
+      "aborting": "Stopping…",
+      "stopped": "Testing stopped: {reason}",
+      "failed": "Testing couldn't be completed.",
+      "headline": "{count, plural, =0 {No exploitable vulnerabilities found} one {# exploitable vulnerability found} other {# exploitable vulnerabilities found}}",
+      "headlineNote": "These aren't assumptions; each one was proven with real requests.",
+      "findings": "Vulnerabilities found",
+      "escalation": "Why this isn't harmless",
+      "groups": {
+        "safe": "Tested, secure",
+        "error": "Tests that couldn't complete",
+        "skipped": "Skipped tests",
+        "not_applicable": "Not applicable (technology not present)"
+      },
+      "skippedHint": "These tests could have run but were deliberately not run. You can enable them by giving consent or proof.",
+      "levelBTitle": "Untested doors",
+      "levelB": "You didn't give login access, so vulnerabilities like IDOR, privilege escalation and paywall bypass were not tested. Tests that need a login are coming soon.",
+      "auditTitle": "What did we do?",
+      "requests": "{count} requests sent",
+      "scope": "Requests went only to these addresses:",
+      "sentinels": "{created} test records created, {cleaned} deleted",
+      "orphansTitle": "Test records we couldn't delete",
+      "orphansHelp": "We created these records but couldn't delete them. Please delete them manually:",
+      "record": "Record ID",
+      "where": "Location",
+      "events": "Latest steps",
+      "untestedNotes": "Not tried, for safety"
+    }
   }
 }

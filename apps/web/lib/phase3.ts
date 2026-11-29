@@ -1,0 +1,176 @@
+/** Faz 3 (aktif güvenlik testi) API istemcisi ve saf yardımcılar. Uçlar `LC_PHASE3_ENABLED=false`
+ * iken 404 döner; arayüz bunu "henüz açık değil" olarak gösterir. */
+
+import { type Finding, request, type ScanStatus, type Severity, SEVERITY_ORDER } from "./api";
+
+export type CheckStatus = "safe" | "vulnerable" | "not_applicable" | "skipped" | "error";
+export type BackendKind = "supabase" | "firebase";
+
+export interface DnsRecord {
+  host: string;
+  type: string;
+  value: string;
+}
+
+export interface VerifyStarted {
+  verification_id: string;
+  origin: string;
+  dns_record: DnsRecord;
+  expires_at: string;
+}
+
+export interface CheckResult {
+  status: string;
+  error: string | null;
+}
+
+export interface BackendStarted {
+  backend_verification_id: string;
+  kind: BackendKind;
+  ref: string;
+  origin: string;
+  instructions: {
+    function: string | null;
+    sql: string | null;
+    proof_url: string | null;
+    proof_value: string | null;
+  };
+}
+
+export interface WriteOption {
+  key: "write_baas" | "write_api";
+  label: string;
+  description: string;
+  default: boolean;
+}
+
+export interface ConsentText {
+  version: string;
+  title: string;
+  body: string[];
+  accept: string;
+  write_options: WriteOption[];
+}
+
+export interface ActiveResult {
+  pack: string;
+  status: CheckStatus;
+  reason?: string | null;
+  findings?: number;
+  untested?: string[];
+  title: string;
+  status_text: string;
+  reason_text: string | null;
+  untested_texts: string[];
+}
+
+export interface Orphan {
+  sentinel: string;
+  target_ref: string;
+  record_id: string | null;
+  reason: string;
+}
+
+export interface ActiveScan {
+  scan_id: string;
+  status: ScanStatus;
+  target_label: string;
+  scope: { origins: string[]; paths?: [string, string][] } | null;
+  level: string | null;
+  abort_reason: string | null;
+  abort_reason_text: string | null;
+  audit_summary: {
+    total: number;
+    by_method: Record<string, number>;
+    by_status: Record<string, number>;
+  };
+  mutations: { created?: number; cleaned?: number; failed?: number };
+  results: Record<string, ActiveResult>;
+  summary: { findings?: number; by_severity?: Partial<Record<Severity, number>>; score?: number };
+  findings: (Finding & { pack: string | null })[];
+  orphans: Orphan[];
+  created_at: string;
+  finished_at: string | null;
+}
+
+const JSON_HEADERS = { "content-type": "application/json" };
+
+function post<T>(path: string, lang: string, body: unknown): Promise<T> {
+  return request(`/api/phase3${path}?lang=${lang}`, {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: JSON.stringify(body),
+  });
+}
+
+export const phase3 = {
+  verifyStart: (origin: string, lang: string) =>
+    post<VerifyStarted>("/verify/start", lang, { origin }),
+  verifyCheck: (id: string, lang: string) =>
+    post<CheckResult>("/verify/check", lang, { verification_id: id }),
+  backendStart: (verificationId: string, kind: BackendKind, ref: string, lang: string) =>
+    post<BackendStarted>("/backends/start", lang, { verification_id: verificationId, kind, ref }),
+  backendCheck: (id: string, anonKey: string | null, lang: string) =>
+    post<CheckResult>("/backends/check", lang, { backend_verification_id: id, anon_key: anonKey }),
+  consent: (lang: string) => request<ConsentText>(`/api/phase3/consent?lang=${lang}`),
+  createScan: (
+    body: {
+      verification_id: string;
+      consent: boolean;
+      consent_text_version: number;
+      write_baas: boolean;
+      write_api: boolean;
+    },
+    lang: string,
+  ) => post<{ scan_id: string }>("/scans", lang, body),
+  getScan: (id: string, lang: string) =>
+    request<ActiveScan>(`/api/phase3/scans/${encodeURIComponent(id)}?lang=${lang}`),
+  abort: (id: string, lang: string) =>
+    post<{ status: string }>(`/scans/${encodeURIComponent(id)}/abort`, lang, {}),
+};
+
+/** Rapor sırası: önce açıklar (bulgu kartları), sonra "güvenli", sonra bakılamayanlar. */
+export const STATUS_ORDER: CheckStatus[] = [
+  "vulnerable",
+  "error",
+  "skipped",
+  "not_applicable",
+  "safe",
+];
+
+export function groupResults(
+  results: Record<string, ActiveResult>,
+): Record<CheckStatus, [string, ActiveResult][]> {
+  const groups = Object.fromEntries(
+    STATUS_ORDER.map((s) => [s, [] as [string, ActiveResult][]]),
+  ) as Record<CheckStatus, [string, ActiveResult][]>;
+  for (const entry of Object.entries(results).sort(([a], [b]) => a.localeCompare(b))) {
+    (groups[entry[1].status] ?? groups.error).push(entry);
+  }
+  return groups;
+}
+
+/** Başlık sayıdır (§12): "N sömürülebilir açık" + önem dağılımı (sıfırlar gösterilmez). */
+export function headline(scan: Pick<ActiveScan, "summary" | "findings">): {
+  count: number;
+  bySeverity: [Severity, number][];
+} {
+  const counts = scan.summary.by_severity ?? {};
+  const count = scan.summary.findings ?? scan.findings.length;
+  return {
+    count,
+    bySeverity: SEVERITY_ORDER.map((s) => [s, counts[s] ?? 0] as [Severity, number]).filter(
+      ([, n]) => n > 0,
+    ),
+  };
+}
+
+export function isFinished(status: ScanStatus): boolean {
+  return status === "done" || status === "failed";
+}
+
+/** Kapsamdaki adresler (origin + yol önekli girdiler) okunur tek liste. */
+export function scopeList(scope: ActiveScan["scope"]): string[] {
+  if (!scope) return [];
+  return [...scope.origins, ...(scope.paths ?? []).map(([origin, prefix]) => `${origin}${prefix}`)];
+}

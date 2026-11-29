@@ -139,7 +139,8 @@
     "sensitiveNote": "Siten hassas (özel nitelikli) kişisel veri topluyor; bu bulgu bu yüzden daha da önemli.",
     "sensitiveEscalated": "Siten hassas (özel nitelikli) kişisel veri topluyor; bu yüzden bu bulgunun önemini bir seviye yükselttik.",
     "conversionTitle": "Satışı/büyümeyi etkileyenler",
-    "conversionHint": "Güvenlik açığı değil ama ziyaretçinin kayıt olmasını veya satın almasını zorlaştıran şeyler."
+    "conversionHint": "Güvenlik açığı değil ama ziyaretçinin kayıt olmasını veya satın almasını zorlaştıran şeyler.",
+    "escalation": "Neden zararsız değil"
   },
   "CombinedPrompt": {
     "header": "Projemde yayın öncesi taramada aşağıdaki sorunlar bulundu (hedef: {target}{platforms}). Sırayla ilerle; her birini bitirince kısaca ne değiştirdiğini yaz. Benim panelden yapmam gereken adımları ayrıca listele.",
@@ -749,5 +750,93 @@
     "law": "Bu şartlara Türkiye Cumhuriyeti hukuku uygulanır.",
     "contactTitle": "İletişim",
     "contact": "Soruların ve bildirimlerin için:"
+  },
+  "Phase3": {
+    "metaTitle": "Aktif güvenlik testi — Launch Check",
+    "reportMetaTitle": "Aktif güvenlik testi raporu — Launch Check",
+    "unavailable": "Aktif güvenlik testi henüz açık değil.",
+    "setup": {
+      "title": "Aktif güvenlik testi",
+      "intro": "Sitene, açıkları bulmak için gerçek istekler gönderiyoruz. Bunun için önce sitenin sana ait olduğunu doğrulaman ve testlere onay vermen gerekiyor.",
+      "step": "Adım {n}",
+      "steps": {
+        "site": "Site sahipliği",
+        "backends": "Veritabanı / backend",
+        "consent": "Onay"
+      },
+      "originLabel": "Sitenin adresi",
+      "originPlaceholder": "https://siten.com",
+      "start": "Doğrulamayı başlat",
+      "dnsTitle": "Bu DNS kaydını ekle",
+      "dnsHelp": "Alan adını yönettiğin yerde (Cloudflare, GoDaddy, Natro...) şu TXT kaydını ekle. Eklemek için 24 saatin var; kaydın yayılması birkaç dakika sürebilir.",
+      "host": "Ad (Name / Host)",
+      "type": "Tür",
+      "value": "Değer",
+      "check": "Kontrol et",
+      "checking": "Kontrol ediliyor…",
+      "verified": "Site sahipliği doğrulandı.",
+      "next": "Devam",
+      "backendsIntro": "Siten Supabase veya Firebase kullanıyorsa, o projenin de sana ait olduğunu ayrıca kanıtlarsan veritabanı kurallarını da test ederiz. Kanıt vermezsen bu testler 'atlandı' olur. Bu adım isteğe bağlı.",
+      "supabase": "Supabase projesi ekle",
+      "firebase": "Firebase projesi ekle",
+      "supabaseRef": "Supabase proje ref'i (adresindeki 20 karakter: <ref>.supabase.co)",
+      "firebaseId": "Firebase proje kimliği",
+      "addBackend": "Kanıt adımlarını göster",
+      "supabaseSql": "Supabase → SQL Editor'de bu komutu bir kez çalıştır:",
+      "anonKey": "Supabase anon (publishable) anahtarın — kontrol için kullanılır, saklanmaz",
+      "firebaseFile": "Firebase Hosting'e şu adreste, içeriği tam olarak aşağıdaki değer olan bir dosya yayınla:",
+      "firebaseHint": "Örn. public/.well-known/launchcheck-verify.txt dosyasını oluştur ve firebase deploy --only hosting çalıştır.",
+      "backendVerified": "{kind} projesi doğrulandı: {ref}",
+      "skipBackends": "Atla",
+      "consentHelp": "Metni oku; yazma testlerini istersen kapatabilirsin. Tarama sırasında sana başka bir şey sorulmaz.",
+      "accept": "Onaylıyorum",
+      "startScan": "Testi başlat",
+      "starting": "Başlatılıyor…",
+      "errors": {
+        "txt_not_found": "TXT kaydı bulunamadı. Kaydı eklediysen birkaç dakika bekleyip tekrar dene.",
+        "token_mismatch": "TXT kaydı bulundu ama değeri farklı. Değeri birebir kopyaladığından emin ol.",
+        "dns_timeout": "DNS yanıt vermedi. Birazdan tekrar dene.",
+        "expired": "Süre doldu; doğrulamayı yeniden başlat.",
+        "anon_key_required": "Kontrol için anon anahtarı gerekli.",
+        "backend_proof_missing": "Kanıt bulunamadı (fonksiyon ya da dosya yok).",
+        "backend_token_mismatch": "Kanıt bulundu ama değeri farklı.",
+        "backend_unreachable": "Backend'e ulaşılamadı. Birazdan tekrar dene."
+      },
+      "copy": "Kopyala",
+      "copied": "Kopyalandı"
+    },
+    "report": {
+      "title": "Aktif güvenlik testi raporu",
+      "target": "Hedef: {target}",
+      "running": "Test sürüyor…",
+      "queued": "Sırada bekliyor…",
+      "abort": "Testi durdur",
+      "aborting": "Durduruluyor…",
+      "stopped": "Test durduruldu: {reason}",
+      "failed": "Test tamamlanamadı.",
+      "headline": "{count, plural, =0 {Sömürülebilir açık bulunmadı} other {# sömürülebilir açık bulundu}}",
+      "headlineNote": "Bu sayılar varsayım değil, gerçek isteklerle kanıtlanmış açıklardır.",
+      "findings": "Bulunan açıklar",
+      "escalation": "Neden zararsız değil",
+      "groups": {
+        "safe": "Test edildi, güvenli",
+        "error": "Tamamlanamayan testler",
+        "skipped": "Atlanan testler",
+        "not_applicable": "Uygulanamaz (ilgili teknoloji yok)"
+      },
+      "skippedHint": "Bu testler çalışabilirdi ama bilinçli olarak çalıştırılmadı. Onay veya kanıt vererek açabilirsin.",
+      "levelBTitle": "Test edilmemiş kapılar",
+      "levelB": "IDOR, yetki yükseltme, ücretli özellik atlatma gibi açıklar için giriş erişimi vermedin; bunlar test edilmedi. Giriş gerektiren testler yakında açılacak.",
+      "auditTitle": "Ne yaptık?",
+      "requests": "{count} istek gönderildi",
+      "scope": "Yalnızca şu adreslere istek atıldı:",
+      "sentinels": "{created} test kaydı oluşturuldu, {cleaned} tanesi silindi",
+      "orphansTitle": "Silemediğimiz test kayıtları",
+      "orphansHelp": "Bu kayıtları biz oluşturduk ama silemedik. Lütfen elle sil:",
+      "record": "Kayıt kimliği",
+      "where": "Yer",
+      "events": "Son adımlar",
+      "untestedNotes": "Güvenlik gereği denenmeyenler"
+    }
   }
 }

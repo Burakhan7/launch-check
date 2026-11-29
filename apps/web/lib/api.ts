@@ -31,6 +31,8 @@ export interface Finding {
   fix_steps: string[];
   fix_prompt: string;
   evidence: Record<string, unknown>;
+  // Faz 3: zararsız görünen kanıtın gerçekte ne anlama geldiği
+  escalation?: string;
   // Faz 2
   source_phase?: number;
   verification?: Verification | null;
@@ -148,7 +150,7 @@ export async function parseError(res: Response): Promise<ApiError> {
   return new ApiError("internal_error", "", res.status);
 }
 
-async function request<T>(input: string, init?: RequestInit): Promise<T> {
+export async function request<T>(input: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
     res = await fetch(input, { ...init, cache: "no-store" });

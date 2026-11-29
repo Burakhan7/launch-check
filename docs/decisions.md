@@ -934,3 +934,24 @@ Burakhan'ın düzeltmeleri. Çelişkide bunlar geçerlidir; spec'in başına not
   - Düzeltme 5 bunu yalnızca **izin veriyor**, zorunlu tutmuyor. Raporda `untested: post_injection` görünmeye devam ediyor.
   - Seviye B'de (oturum, iki hesap) uçların gövde şeması gözlemlenebildiğinde yeniden değerlendirilecek.
 - **Onay ekranının arayüzü:** API hazır; ekran A1.9'da (rapor) frontend ile birlikte gelecek.
+
+## 2026-11-29 — Faz 3 Aşama 1 / A1.9: rapor ve kurulum arayüzü
+
+- **Sayfalar:** `/[locale]/phase3` (kurulum) ve `/[locale]/phase3/report/[id]` (rapor). İkisi de `noindex`, site haritasında yok, ana sayfadan link verilmiyor.
+  - Faz 3 kapalıyken (`LC_PHASE3_ENABLED=false`) API 404 dönüyor ve sayfalar "henüz açık değil" yazıyor. Ayrı bir frontend anahtarı yok: tek gerçek kaynak API.
+- **Kurulum (§10.2, tek akış):**
+  1. Site adresi → DNS TXT kaydı (kopyalanabilir ad/tür/değer) → kontrol.
+  2. İsteğe bağlı backend kanıtı: Supabase (SQL + anon key ile kontrol) ya da Firebase (Hosting dosya adresi + değer). Atlanabilir.
+  3. Onay ekranı: sürümlü metin, iki yazma seçeneği varsayılanlarıyla ve "onaylıyorum" kutusu.
+
+  Tarama ortasında hiçbir şey sorulmuyor.
+- **Rapor (§13):**
+  - **Başlık:** "N sömürülebilir açık" (ICU çoğullaması TR/EN) ve sıfır olmayan önem dağılımı.
+  - **Durum:** Durdurma/hata nedeni okunur metinle. Sürerken durdurma düğmesi; yoklama `ReportView` ile aynı kalıpta (iptalli `setTimeout` zinciri).
+  - **Bulgu kartları:** Mevcut `FindingCard`'a "Neden zararsız değil" (escalation) bölümü eklendi; yalnızca Faz 3 bulgularında görünüyor.
+  - **Gruplar:** "Tamamlanamayan / Atlanan / Uygulanamaz / Test edildi, güvenli" ayrı bölümler. Her satırda testin başlığı, nedeni ve "güvenlik gereği denenmedi" notları var. Açık bulunan testlerin notları (ör. POST injection) bulguların altında ayrıca listeleniyor.
+  - **Seviye B köprüsü:** IDOR, yetki yükseltme ve paywall için giriş erişimi verilmediği, bunların test edilmediği yazıyor.
+  - **"Ne yaptık?":** İstek sayısı, isteklerin gittiği adreslerin tam listesi (yol önekli girdiler dahil), oluşturulan/silinen test kaydı sayısı ve silinemeyen kayıtların tam tanımlayıcıları (sentinel, yer, kayıt kimliği).
+- **API:** Rapor yanıtında her sonuç başlığını ve durum/neden/"denenmedi" metinlerini seçilen dilde taşıyor; frontend metin kopyası tutmuyor. Yeni alanlar: `target_label`, `mutations` (created/cleaned/failed), `abort_reason_text`.
+- **Doğrulama:** Web lint, tip kontrolü ve testler (52) temiz, derleme başarılı. Rapor ve kurulum sayfaları sahte bir Faz 3 API'siyle gerçek tarayıcıda (Playwright) açılıp ekran görüntüsüyle kontrol edildi.
+- **Henüz olmayan:** Canlı olay akışı (`/events`) raporda gösterilmiyor; sürerken yalnızca durum yazıyor. Tarama birkaç dakika sürdüğü için yeterli; A1.10 canlı doğrulamasında gerekirse eklenecek.

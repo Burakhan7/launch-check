@@ -72,6 +72,14 @@ export function FindingCard({ finding, defaultOpen }: { finding: Finding; defaul
         <Section title={t("why")}>
           <p>{finding.why_it_matters}</p>
         </Section>
+        {finding.escalation && (
+          <div className="flex flex-col gap-1.5 rounded-xl border border-sev-critical/30 bg-sev-critical-soft p-4">
+            <h4 className="text-xs font-semibold tracking-wide text-sev-critical uppercase">
+              {t("escalation")}
+            </h4>
+            <p>{finding.escalation}</p>
+          </div>
+        )}
         {finding.fix_steps.length > 0 && (
           <Section title={t("fixSteps")}>
             <ol className="flex list-decimal flex-col gap-1.5 pl-5 marker:font-semibold marker:text-brand">

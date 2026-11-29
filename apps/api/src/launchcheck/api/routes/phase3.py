@@ -467,6 +467,41 @@ async def _findings(session: AsyncSession, scan_id: uuid.UUID, lang: str) -> lis
     return out
 
 
+def _localized_results(raw: dict[str, Any], lang: str) -> dict[str, Any]:
+    """Her test sonucuna başlık ve durum/neden/"test edilmedi" metinleri (seçilen dilde)."""
+    catalog = load_catalog(lang)
+    statuses = catalog.get("phase3_status") or {}
+    reasons = catalog.get("phase3_reasons") or {}
+    untested = catalog.get("phase3_untested") or {}
+    out: dict[str, Any] = {}
+    for check_id, result in raw.items():
+        reason = result.get("reason")
+        out[check_id] = {
+            **result,
+            "title": finding_text(check_id, lang).title,
+            "status_text": str(statuses.get(result.get("status"), result.get("status"))),
+            "reason_text": str(reasons.get(reason, "")) if reason else None,
+            "untested_texts": [str(untested.get(u, u)) for u in result.get("untested") or []],
+        }
+    return out
+
+
+async def _mutation_counts(session: AsyncSession, scan_id: uuid.UUID) -> dict[str, int]:
+    rows = (
+        await session.execute(
+            select(MutationLog.cleanup_status, func.count())
+            .where(MutationLog.scan_id == scan_id)
+            .group_by(MutationLog.cleanup_status)
+        )
+    ).all()
+    counts = {status: int(n) for status, n in rows}
+    return {
+        "created": sum(counts.values()),
+        "cleaned": counts.get("done", 0),
+        "failed": counts.get("failed", 0),
+    }
+
+
 @router.get("/scans/{scan_id}", response_model=ActiveScanOut)
 async def get_scan(
     scan_id: str,
@@ -485,7 +520,18 @@ async def get_scan(
         audit_summary=await _audit_summary(session, scan.id),
         checks=phase3.get("groups") or {},
         orphans=await _orphans(session, scan),
-        results=phase3.get("results") or {},
+        abort_reason_text=(
+            str(
+                (load_catalog(normalize_lang(lang)).get("phase3_abort_reasons") or {}).get(
+                    scan.abort_reason, scan.abort_reason
+                )
+            )
+            if scan.abort_reason
+            else None
+        ),
+        target_label=scan.target_label,
+        mutations=await _mutation_counts(session, scan.id),
+        results=_localized_results(phase3.get("results") or {}, normalize_lang(lang)),
         summary=phase3.get("summary") or {},
         findings=await _findings(session, scan.id, normalize_lang(lang)),
         created_at=scan.created_at,

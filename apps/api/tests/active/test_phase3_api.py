@@ -306,7 +306,11 @@ async def test_scan_report_lists_results_summary_and_findings(
     )
     data = (await p3.get(f"/api/phase3/scans/{scan_id}?lang=en")).json()
     assert data["summary"] == {"findings": 2, "score": 20}
-    assert data["results"]["active.fake.x"]["status"] == "vulnerable"
+    result = data["results"]["active.fake.x"]
+    assert result["status"] == "vulnerable" and result["title"] == "en:t"
+    assert result["status_text"] == "Tested, vulnerability found"
+    assert data["mutations"] == {"created": 0, "cleaned": 0, "failed": 0}
+    assert data["target_label"] == "https://siten.com"
     assert data["checks"] == {"vulnerable": ["active.fake.x"]}
     assert [f["severity"] for f in data["findings"]] == ["critical", "high"]  # önem sırası
     assert data["findings"][0]["escalation"] == "en:esc"

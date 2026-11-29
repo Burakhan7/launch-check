@@ -176,11 +176,15 @@ class ActiveScanOut(BaseModel):
     scope: dict[str, Any] | None
     level: str | None
     abort_reason: str | None
+    abort_reason_text: str | None = None
     progress: dict[str, Any] | None
     audit_summary: dict[str, Any]
     checks: dict[str, Any]
     orphans: list[dict[str, Any]]
     # Aşama 1: test bazında durum, gruplar, Faz 3 özeti ve bulgular (seçilen dilde)
+    target_label: str = ""
+    # Sentinel test kayıtları: oluşturulan / temizlenen (müşteriye "ne yaptık" şeffaflığı)
+    mutations: dict[str, int] = Field(default_factory=dict)
     results: dict[str, Any] = Field(default_factory=dict)
     summary: dict[str, Any] = Field(default_factory=dict)
     findings: list[dict[str, Any]] = Field(default_factory=list)
