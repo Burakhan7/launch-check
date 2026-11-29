@@ -841,3 +841,23 @@ Burakhan'ın düzeltmeleri. Çelişkide bunlar geçerlidir; spec'in başına not
 - **Yaklaşık istek sayısı** (temiz site, 8 hedef): SQL ~80, komut ~32, SSTI ~32, NoSQL ~16, taban 8 → ~170.
   - Jenerik paket (~150) ve SSRF (~20) ile birlikte ~340 istek ediyor; 2 istek/sn ile ~3 dk. Tarama başına 1500 istek bütçesinin içinde.
 - **Testler** (23): Her test için 3 farklı yapı (Express+MySQL tırnaklı, PHP+Postgres sayısal, Laravel+MSSQL kör zaman; Mongo operatörü 3 uç; PHP/Python/Node komut ayırıcıları; Jinja2/FreeMarker/ERB). Yanlış pozitif senaryoları: arama sayfası yansıması, her şeyi yavaş sunucu, değişken içerikli sayfa, girdiyi olduğu gibi gösteren sayfa, sayfada doğal olarak 49 ve 56 geçmesi.
+
+## 2026-11-29 — Faz 3 Aşama 1 / A1.5: rate-limit
+
+- **Guard'a dar bir "kimlik denemesi probu" yolu eklendi** (`mutation/probe.py`, `MutationGuard.probe`).
+  - Gerekçe: Login ve OTP uçları POST ister; istemci POST'u yalnızca guard üzerinden gönderiyor, `create` yolu ise kayıt oluşturmayan bu istekler için uygun değil.
+  - Kurallar koda gömülü ve testli:
+    - yalnızca POST ve kapsam içi;
+    - gövde guard'ın ürettiği sahte kimliği (`nonexistent-<nonce>@test.invalid`, rastgele parola) taşımak **zorunda**;
+    - sahte kimlik dışında bir e-posta ya da telefon numarasına benzeyen değer varsa istek **gönderilmez** (gerçek hesap kilitlenemez, gerçek kişiye e-posta/SMS gidemez);
+    - amaç başına uç başına tavan guard'da: `auth_attempt` ≤ 20, `otp_request` ≤ 5;
+    - kuru modda istek gitmez, plana yazılır.
+  - Probun yazma onayı gerektirmemesi bilinçli: kayıt oluşturmuyor, kimlik sahte ve spec rate-limit testlerini `mutates=hayır` sayıyor.
+- **Yanlış pozitif yakalandı:** Telefon kontrolü, sahte kullanıcı adındaki rastgele hex'in içindeki rakam dizisini telefon sandı. Kontrol artık sahte kimliğin tüm parçaları çıkarıldıktan sonra yapılıyor.
+- **`ratelimit_login`:** Keşfedilen ve yaygın login uçlarından ilk "gerçek kimlik ucu" seçiliyor: sahte kimliğe JSON ya da 4xx dönen uç. SPA'nın HTML'i, 404/405 ve 5xx sayılmıyor. Sonra 20 deneme yapılıyor.
+- **Durma koşulu:** 429, `RateLimit-*` / `Retry-After` başlığı ya da kilit/captcha mesajı görülünce **hemen** durulur ("sınır var", güvenli).
+- **`ratelimit_otp_reset`:**
+  - Yalnızca e-posta ile, 5 deneme.
+  - SMS/telefon kalıbına uyan uçlar aday listesinde görünüyor ama **hiç çağrılmıyor** (testli) ve raporda `untested: sms_otp` olarak çıkıyor. Yalnızca SMS ucu varsa test "atlandı: güvenlik" oluyor.
+  - Önem spec'teki gibi high. Kanıtta deneme penceresi (5) yazıyor; daha yüksek eşikli bir sınır varsa bu bilinemiyor ve eşik tüketilmiyor (spec §8).
+- **Testler** (20): Prob kuralları; login için Express, Laravel ve Django REST yapıları; OTP için üç farklı uç. Yanlış pozitif senaryoları: 429, RateLimit başlığı, kilit mesajı, SPA sayfası. Ayrıca SMS ucuna sıfır istek gittiği ve her POST'un yalnızca `@test.invalid` taşıdığı doğrulanıyor.

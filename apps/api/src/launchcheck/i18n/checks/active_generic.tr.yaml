@@ -202,3 +202,27 @@ active.generic.inj_ssti:
     - "Kullanıcıdan şablon alman gerekiyorsa sandbox modlu bir motor kullan."
   fix_prompt: |
     Uygulamamda sunucu tarafı şablon enjeksiyonu (SSTI) var: kullanıcı girdisi şablon metnine ekleniyor. Lütfen girdiyi şablon kaynağına eklemek yerine render değişkeni olarak geçir, autoescape'i aç ve bu ucun {{7*7}} gibi ifadeleri hesaplamadığını gösteren bir test ekle.
+
+active.generic.ratelimit_login:
+  title: "Giriş formun sınırsız şifre denemesine izin veriyor"
+  description: "Giriş adresine art arda yapılan denemelerin hiçbiri yavaşlatılmadı, engellenmedi veya doğrulama (captcha) istemedi."
+  why_it_matters: "Saldırganlar sızdırılmış şifre listeleriyle kullanıcılarının hesaplarını otomatik olarak dener; sınırsız denemede zayıf şifreli her hesap düşer."
+  escalation: "Biz yalnızca var olmayan sahte bir hesapla birkaç deneme yaptık; hiçbir gerçek hesap etkilenmedi. Ama aynı uç gerçek bir e-postayla dakikada binlerce şifreyi kabul eder. İnternette milyarlarca sızmış şifre var; kullanıcılarının bir kısmı mutlaka aynı şifreyi kullanıyor."
+  fix_steps:
+    - "Giriş ucuna IP ve hesap başına deneme sınırı koy (ör. 15 dakikada 5 deneme)."
+    - "Sınır aşılınca 429 dön ve artan bekleme süresi uygula."
+    - "Şüpheli denemelerde captcha veya ek doğrulama iste."
+  fix_prompt: |
+    Uygulamamın giriş ucunda deneme sınırı yok. Lütfen giriş ucuna IP ve e-posta başına rate limit ekle (ör. 15 dakikada 5 başarısız deneme), sınır aşılınca 429 ve Retry-After dön, art arda hatalarda bekleme süresini artır ve şüpheli trafikte captcha iste. Sınırın çalıştığını gösteren bir test yaz.
+
+active.generic.ratelimit_otp_reset:
+  title: "Şifre sıfırlama / kod gönderme ucu sınırsız"
+  description: "Şifre sıfırlama veya tek kullanımlık kod (OTP) isteyen uca yapılan art arda isteklerin hiçbiri sınırlanmadı."
+  why_it_matters: "Biri bu ucu otomatik olarak çağırıp senin adına binlerce e-posta gönderttirebilir: e-posta sağlayıcı faturan şişer, alan adın spam listesine girer, kullanıcıların gelen kutusu dolar. Kodlu girişte kod tahmin denemesi de kolaylaşır."
+  escalation: "Yalnızca birkaç deneme yaptık ve hiçbir zaman teslim edilmeyen sahte bir adres (@test.invalid) kullandık; kimseye e-posta gitmedi. Ama sınır olmayan bu uç bir betikle dakikada binlerce gerçek e-postaya çevrilebilir; e-posta sağlayıcın hesabını askıya alabilir ve kullanıcıların sana ulaşan gerçek e-postaları bile spama düşebilir."
+  fix_steps:
+    - "Bu uca IP ve e-posta başına sıkı bir sınır koy (ör. saatte 3 istek)."
+    - "Sınır aşılınca 429 dön; yanıt, adresin kayıtlı olup olmadığını ele vermesin."
+    - "Kod doğrulama ucuna da deneme sınırı koy ve kodu kısa ömürlü tut."
+  fix_prompt: |
+    Uygulamamın şifre sıfırlama / OTP gönderme ucunda rate limit yok. Lütfen bu uca IP ve e-posta başına sıkı bir sınır ekle (ör. saatte 3), sınır aşılınca 429 dön, yanıtı adresin kayıtlı olup olmamasından bağımsız tut, kod doğrulama ucuna da deneme sınırı ekle ve kodların ömrünü 10 dakikanın altında tut.

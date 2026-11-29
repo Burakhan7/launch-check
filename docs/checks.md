@@ -480,3 +480,13 @@ Kaçırabilir: çıktıyı arka planda/kuyrukta çalıştıran sistemler (gecikm
 
 Yakalar: `{{7*7}}` (Jinja2/Twig/Nunjucks), `${7*7}` (FreeMarker/JS şablonları), `<%= 7*7 %>` (ERB/EJS), `#{7*7}` (Pug/Ruby) ifadelerinin benzersiz işaretler arasında 49 olarak hesaplanması ve ikinci ifadeyle (56) doğrulanması.
 Kaçırabilir: yalnızca istemci tarafında (tarayıcıda) çalışan şablonlar (sunucu açığı değil), çıktısı sayfaya yansımayan şablonlar (e-posta), farklı sözdizimli motorlar (Smarty `{7*7}` vb.).
+
+## active.generic.ratelimit_login
+
+Yakalar: keşfedilen ya da yaygın login uçlarından (`/api/auth/login`, `/login`, `/auth/token`...) sahte kimliğe JSON/4xx dönen ilkine, var olmayan sahte hesapla (`nonexistent-<nonce>@test.invalid`) 20 deneme; hiçbirinde 429, `RateLimit`/`Retry-After` başlığı ya da kilit/captcha mesajı yoksa.
+Kaçırabilir: yalnızca gerçek (var olan) hesaplarda devreye giren hesap kilidi, 20'den yüksek eşikli sınırlar, HTML form + CSRF token isteyen login'ler (JSON gönderilir), WAF'ın sessizce yavaşlattığı ama reddetmediği durumlar.
+
+## active.generic.ratelimit_otp_reset
+
+Yakalar: e-posta ile kod/sıfırlama linki gönderen uçlarda (`forgot`, `reset`, `otp`, `magic-link`...) hiç teslim edilmeyen `@test.invalid` adresiyle 5 denemede sınır görülmüyorsa. SMS/telefon içeren uçlar HİÇ çağrılmaz (`untested: sms_otp`; yalnızca SMS ucu varsa test "atlandı: güvenlik").
+Kaçırabilir: 5'ten yüksek eşikli sınırlar ("test penceremizde sınır görülmedi" olarak raporlanır), yalnızca SMS ile çalışan akışlar, adres doğrulaması yapıp `.invalid`'i baştan reddeden uçlar (bu durumda sınır test edilemez).

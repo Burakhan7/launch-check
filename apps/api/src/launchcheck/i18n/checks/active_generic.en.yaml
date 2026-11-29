@@ -201,3 +201,27 @@ active.generic.inj_ssti:
     - "If you must accept templates from users, use an engine in sandbox mode."
   fix_prompt: |
     My app has server-side template injection (SSTI): user input is added to template text. Please pass input as a render variable instead of adding it to the template source, enable autoescape and add a test showing this endpoint doesn't evaluate expressions like {{7*7}}.
+
+active.generic.ratelimit_login:
+  title: "Your login form allows unlimited password attempts"
+  description: "None of the repeated attempts against the login address were slowed down, blocked or asked for a captcha."
+  why_it_matters: "Attackers automatically try your users' accounts with leaked password lists; with unlimited attempts every weak-password account falls."
+  escalation: "We only made a few attempts with a fake account that doesn't exist; no real account was affected. But the same endpoint accepts thousands of passwords per minute for a real email. Billions of leaked passwords are online, and some of your users certainly reuse one."
+  fix_steps:
+    - "Add per-IP and per-account attempt limits to the login endpoint (e.g. 5 attempts per 15 minutes)."
+    - "Return 429 when exceeded and apply increasing delays."
+    - "Ask for a captcha or extra verification on suspicious attempts."
+  fix_prompt: |
+    My app's login endpoint has no attempt limit. Please add per-IP and per-email rate limiting (e.g. 5 failed attempts per 15 minutes), return 429 with Retry-After when exceeded, increase the delay after repeated failures and require a captcha on suspicious traffic. Write a test showing the limit works.
+
+active.generic.ratelimit_otp_reset:
+  title: "Password reset / code sending endpoint is unlimited"
+  description: "None of the repeated requests to the endpoint that sends password reset links or one-time codes (OTP) were limited."
+  why_it_matters: "Someone can call this endpoint automatically and make you send thousands of emails: your email provider bill grows, your domain lands on spam lists and users' inboxes fill up. With code login, guessing codes also gets easier."
+  escalation: "We made only a few attempts using a fake address that is never delivered (@test.invalid); no email reached anyone. But a script can turn this unlimited endpoint into thousands of real emails per minute; your email provider may suspend your account and even your genuine emails to users may land in spam."
+  fix_steps:
+    - "Put a strict per-IP and per-email limit on this endpoint (e.g. 3 requests per hour)."
+    - "Return 429 when exceeded; the response shouldn't reveal whether the address is registered."
+    - "Also limit attempts on the code verification endpoint and keep codes short-lived."
+  fix_prompt: |
+    My app's password reset / OTP sending endpoint has no rate limit. Please add a strict per-IP and per-email limit (e.g. 3 per hour), return 429 when exceeded, keep the response independent of whether the address is registered, add attempt limits to the code verification endpoint and keep code lifetimes under 10 minutes.

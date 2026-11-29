@@ -28,6 +28,7 @@ from launchcheck.active.audit import url_template
 from launchcheck.active.engine.client import ActiveClient, ActiveResponse
 from launchcheck.active.errors import MutationError
 from launchcheck.active.mutation.dryrun import DryRunPlan, PlannedWrite
+from launchcheck.active.mutation.probe import FakeIdentity, ProbeLimiter, ProbeSpec, send_probe
 from launchcheck.active.mutation.sentinel import new_sentinel, payload_contains
 from launchcheck.db.models import MutationLog, utcnow
 
@@ -172,6 +173,14 @@ class MutationGuard:
         self.dry_run = dry_run
         self.plan = DryRunPlan()
         self.pending: list[PendingUndo] = []
+        self._probes = ProbeLimiter()
+
+    async def probe(self, spec: ProbeSpec) -> tuple[ActiveResponse | None, FakeIdentity]:
+        """Kimlik denemesi probu (login / e-posta OTP): sahte kimlikle, tavanlı, kayıt oluşturmaz.
+        Kurallar `mutation/probe.py`'de. Kuru modda yanıt None."""
+        return await send_probe(
+            self._client, self._permit, self._probes, self.plan, spec, self.dry_run
+        )
 
     async def create(self, spec: CreateSpec) -> CreatedRecord | None:
         """İşaretli yeni bir kayıt oluşturur. Kuru modda ya da oluşturma başarısızsa None."""
