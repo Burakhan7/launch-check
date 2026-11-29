@@ -956,6 +956,14 @@ class Settings(BaseSettings):
             "/image",
         ]
     )
+    # Backend sahiplik kanıtı (düzeltme 1). Supabase: kullanıcının tek SQL ile oluşturduğu, token
+    # döndüren fonksiyon (GET ile, salt okunur çağrılır). Firebase: Hosting'deki dosya yolu (A1.7).
+    phase3_supabase_verify_function: str = "launchcheck_verify"
+    phase3_firebase_proof_path: str = "/.well-known/launchcheck-verify.txt"
+    phase3_backend_check_timeout_s: float = 10.0
+    # Supabase paketi (A1.6): incelenen en fazla tablo / RPC / bucket
+    phase3_supabase_max_tables: int = 15
+    phase3_supabase_max_rpcs: int = 10
     # Faz 3 skoru (§12): bulgu başına ceza; en az bir critical varsa skor en fazla bu değer
     phase3_score_penalties: dict[str, int] = Field(
         default_factory=lambda: {"critical": 40, "high": 20, "medium": 8, "low": 3, "info": 0}

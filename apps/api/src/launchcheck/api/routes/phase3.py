@@ -13,6 +13,13 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from launchcheck.active.backends import (
+    BackendError,
+    Getter,
+    check_supabase,
+    new_backend_verification,
+    supabase_sql,
+)
 from launchcheck.active.consent import (
     LEVEL_A,
     ConsentUnavailableError,
@@ -22,6 +29,7 @@ from launchcheck.active.consent import (
 from launchcheck.active.engine.killswitch import request_abort
 from launchcheck.active.ownership.challenge import (
     ChallengeError,
+    aware,
     dns_record,
     new_verification,
     normalized_origin,
@@ -34,6 +42,11 @@ from launchcheck.api.schemas import (
     AbortResult,
     ActiveScanOut,
     ActiveScanRequest,
+    BackendCheckRequest,
+    BackendCheckResult,
+    BackendInstructions,
+    BackendStarted,
+    BackendStartRequest,
     ConsentTextOut,
     DnsRecordOut,
     EventOut,
@@ -47,6 +60,7 @@ from launchcheck.checks.base import TargetType
 from launchcheck.config import get_settings
 from launchcheck.db.models import (
     ActiveAudit,
+    BackendVerification,
     FindingRow,
     MutationLog,
     OwnershipStatus,
@@ -140,6 +154,88 @@ async def verify_check(
     )
 
 
+# --- vendor backend sahipliği (Aşama 1, düzeltme 1)
+
+
+def get_backend_getter(request: Request) -> Getter:
+    getter: Getter = request.app.state.phase3_backend_get
+    return getter
+
+
+GetterDep = Annotated[Getter, Depends(get_backend_getter)]
+
+
+async def _verified_site(
+    session: AsyncSession, verification_id: uuid.UUID
+) -> OwnershipVerification:
+    site = await session.get(OwnershipVerification, verification_id)
+    if site is None or site.status != OwnershipStatus.VERIFIED:
+        raise ApiError("ownership_required", 403)
+    if not is_ownership_valid(site, get_settings().phase3_ownership_ttl_h):
+        raise ApiError("ownership_expired", 403)
+    return site
+
+
+@router.post("/backends/start", status_code=201, response_model=BackendStarted)
+async def backend_start(
+    body: BackendStartRequest, request: Request, session: SessionDep
+) -> BackendStarted:
+    """Önce site sahipliği; backend kanıtı ona bağlanır. Aşama 1'de Supabase (Firebase A1.7)."""
+    settings = get_settings()
+    site = await _verified_site(session, body.verification_id)
+    if body.kind != "supabase":
+        raise ApiError("invalid_backend_kind", 400)
+    await enforce_rate_limit(
+        request, "p3verify", settings.rate_limit_phase3_verify_per_day, DAY_S, "rate_limited"
+    )
+    try:
+        backend = new_backend_verification(
+            site.id, body.kind, body.ref.strip().lower(), settings.phase3_ownership_ttl_h
+        )
+    except BackendError as exc:
+        raise ApiError(exc.code, 400) from exc
+    session.add(backend)
+    await session.commit()
+    function = settings.phase3_supabase_verify_function
+    return BackendStarted(
+        backend_verification_id=backend.id,
+        kind=backend.kind,
+        ref=backend.ref,
+        origin=backend.origin,
+        instructions=BackendInstructions(
+            function=function, sql=supabase_sql(backend.token, function)
+        ),
+        expires_at=backend.expires_at,
+    )
+
+
+@router.post("/backends/check", response_model=BackendCheckResult)
+async def backend_check(
+    body: BackendCheckRequest, request: Request, session: SessionDep, get: GetterDep
+) -> BackendCheckResult:
+    settings = get_settings()
+    backend = await session.get(BackendVerification, body.backend_verification_id)
+    if backend is None:
+        raise ApiError("not_found", 404)
+    await enforce_rate_limit(
+        request, "p3check", settings.rate_limit_phase3_check_per_hour, HOUR_S, "rate_limited"
+    )
+    if backend.status == OwnershipStatus.VERIFIED:
+        return BackendCheckResult(status=backend.status)
+    if aware(backend.expires_at) < utcnow():
+        backend.status = OwnershipStatus.EXPIRED
+        await session.commit()
+        return BackendCheckResult(status=backend.status, error="expired")
+    error = await check_supabase(
+        get, backend.origin, body.anon_key, settings.phase3_supabase_verify_function, backend.token
+    )
+    if error is None:
+        backend.status = OwnershipStatus.VERIFIED
+        backend.verified_at = utcnow()
+        await session.commit()
+    return BackendCheckResult(status=backend.status, error=error)
+
+
 # --- onay
 
 
@@ -193,9 +289,18 @@ async def create_scan(
     )
     write_baas = settings.phase3_write_baas_default if body.write_baas is None else body.write_baas
     write_api = settings.phase3_write_api_default if body.write_api is None else body.write_api
+    rows = (
+        await session.scalars(
+            select(BackendVerification).where(
+                BackendVerification.ownership_id == verification.id,
+                BackendVerification.status == OwnershipStatus.VERIFIED,
+            )
+        )
+    ).all()
+    backends = [b for b in rows if aware(b.expires_at) > utcnow()]
     try:
         consent = new_consent_record(
-            [verification.origin],
+            [verification.origin, *(b.origin for b in backends)],
             body.level,
             version,
             write_baas,
@@ -217,7 +322,15 @@ async def create_scan(
         ownership_id=verification.id,
         consent_id=consent.id,
         level=body.level,
-        options={"write_baas": write_baas, "write_api": write_api},
+        options={
+            "write_baas": write_baas,
+            "write_api": write_api,
+            # Sahipliği ayrıca kanıtlanmış vendor backend'leri (kapsamda; her tarama başında tekrar)
+            "backends": [
+                {"id": str(b.id), "kind": b.kind, "ref": b.ref, "origin": b.origin}
+                for b in backends
+            ],
+        },
     )
     session.add(scan)
     await session.commit()

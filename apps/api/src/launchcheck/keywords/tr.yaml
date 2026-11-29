@@ -189,3 +189,7 @@ phase3:
   sensitive_fields: [eposta, "e_posta", telefon, cep, sifre, parola, "tc", tckn, "kimlik*", "adres*", "dogum*", iban, "kart*", maas, "hasta*", "tani*", "recete*"]
   # Tek başına yeterli olanlar (diğerleri en az iki farklı alan birlikteyse sayılır)
   sensitive_fields_strong: [sifre, parola, tckn, "kimlik*", iban, "kart*", "hasta*", "tani*"]
+  # Supabase/Firebase: hassas veri tutan tablo/koleksiyon adları (kelimelere bölünür)
+  sensitive_tables: ["kullanici*", "uye*", "musteri*", "profil*", "siparis*", "odeme*", "fatura*", "mesaj*", "hasta*", "randevu*", "adres*", "cuzdan*"]
+  # Herkesin yazabilmesi TASARIM gereği olan tablolar (iletişim formu, bülten): yazma testi denenmez
+  submission_tables: ["iletisim*", "abone*", "bulten*", "geri bildirim*", "basvuru*", "talep*", "bekleme listesi*"]

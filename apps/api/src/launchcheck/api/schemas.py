@@ -181,3 +181,37 @@ class ActiveScanOut(BaseModel):
 
 class AbortResult(BaseModel):
     status: str  # aborting | aborted
+
+
+class BackendStartRequest(BaseModel):
+    verification_id: uuid.UUID
+    kind: str = Field(max_length=16)
+    ref: str = Field(min_length=4, max_length=64)
+
+
+class BackendInstructions(BaseModel):
+    function: str | None = None
+    sql: str | None = None
+    proof_url: str | None = None
+    proof_value: str | None = None
+
+
+class BackendStarted(BaseModel):
+    backend_verification_id: uuid.UUID
+    kind: str
+    ref: str
+    origin: str
+    instructions: BackendInstructions
+    expires_at: datetime
+
+
+class BackendCheckRequest(BaseModel):
+    backend_verification_id: uuid.UUID
+    # Supabase anon/publishable anahtarı: herkese açık; yalnızca bu kontrolde bellekte kullanılır,
+    # saklanmaz ve loglanmaz
+    anon_key: str | None = Field(default=None, max_length=2048)
+
+
+class BackendCheckResult(BaseModel):
+    status: str
+    error: str | None = None

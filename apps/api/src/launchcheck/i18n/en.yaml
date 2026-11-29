@@ -52,6 +52,8 @@ errors:
   phase3_unavailable: "Active security testing isn't available right now. Please try again later."
   scan_not_running: "This scan has already finished; there's nothing to stop."
   abort_unavailable: "We couldn't deliver the stop request right now. Please try again in a few seconds."
+  invalid_backend_kind: "This backend type isn't supported yet."
+  invalid_backend_ref: "The backend identifier is invalid. For Supabase enter the project ref (20 characters)."
 
 # Phase 2 live progress events (scan_events.key → text). Parameters are filled in with {name}.
 deep_events:
@@ -107,12 +109,17 @@ phase3_reasons:
   api_write_consent_missing: "Permission to write to your app's API wasn't given (risk of irreversible side effects)."
   backend_ownership_missing: "Ownership of this backend (e.g. the Supabase/Firebase project) wasn't proven separately."
   canary_not_configured: "The SSRF canary (outbound request listener) isn't set up on this server; SSRF couldn't be tested."
+  backend_proof_failed: "The backend ownership proof didn't hold at scan start (the function may have been removed or changed)."
+  backend_key_not_found: "This backend's public key wasn't found on your site; it couldn't be tested."
   safety: "Not tested, for safety reasons."
   scan_stopped: "The scan stopped before reaching this test."
   tech_not_detected: "This technology wasn't detected on your site."
   applies_when_error: "Technology detection couldn't be completed."
   no_target: "No endpoint to test was found."
 phase3_untested:
+  storage_list_post: "Listing files inside buckets requires a POST request, so it wasn't tried."
+  submission_tables: "Writes weren't tried on tables meant to be writable by anyone (contact forms, newsletters)."
+  supabase_schema_hidden: "The Supabase schema isn't visible to anon, so the write test couldn't run (table structure unknown)."
   volatile_rpc: "RPC functions that can change data (volatile) were not called, to avoid side effects."
   sms_otp: "Endpoints that send SMS weren't tested, so that no real person receives an SMS."
   post_injection: "Injection in POST bodies and login bypass weren't tried; this version tests only address (GET) parameters."

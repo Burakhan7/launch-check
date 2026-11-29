@@ -49,6 +49,12 @@ class SupabaseProject:
     ref: str
     url: str  # https://<ref>.supabase.co
     anon_key: str | None = field(default=None, repr=False)  # sadece bellekte
+    # Koddaki çağrılardan: .from("tablo"), .rpc("fn"), .storage.from("bucket")
+    tables: list[str] = field(default_factory=list)
+    rpcs: list[str] = field(default_factory=list)
+    buckets: list[str] = field(default_factory=list)
+    # Kodda `/storage/v1/object/public/<bucket>/` adresi geçen (yani herkese açık) bucket'lar
+    public_buckets: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -128,6 +134,25 @@ def extract_params(texts: list[str], origin: str) -> dict[str, list[str]]:
     return {k: v for k, v in out.items() if v}
 
 
+SB_FROM_RE = re.compile(r"""(storage\s*)?\.from\(\s*["'`]([A-Za-z_][\w-]{0,62})["'`]\s*\)""")
+SB_RPC_RE = re.compile(r"""\.rpc\(\s*["'`]([A-Za-z_]\w{0,62})["'`]""")
+SB_PUBLIC_OBJECT_RE = re.compile(r"/storage/v1/object/public/([\w-]{1,63})/")
+
+
+def supabase_names(text: str) -> tuple[list[str], list[str], list[str], list[str]]:
+    """(tablolar, RPC'ler, bucket'lar, herkese açık bucket'lar) — koddan, sırası korunarak."""
+    tables: list[str] = []
+    buckets: list[str] = []
+    for m in SB_FROM_RE.finditer(text):
+        target = buckets if m.group(1) else tables
+        if m.group(2) not in target:
+            target.append(m.group(2))
+    public = list(dict.fromkeys(SB_PUBLIC_OBJECT_RE.findall(text)))
+    buckets += [b for b in public if b not in buckets]
+    rpcs = list(dict.fromkeys(SB_RPC_RE.findall(text)))
+    return tables, rpcs, buckets, public
+
+
 def extract_supabase(texts: list[str]) -> list[SupabaseProject]:
     joined = "\n".join(texts)
     projects: dict[str, SupabaseProject] = {}
@@ -146,6 +171,11 @@ def extract_supabase(texts: list[str]) -> list[SupabaseProject]:
     elif anon and len(projects) == 1:  # ref'siz anon JWT (eski projeler) tek projeye aittir
         only = next(iter(projects.values()))
         only.anon_key = only.anon_key or anon[0].value
+    if projects:
+        tables, rpcs, buckets, public = supabase_names(joined)
+        for project in projects.values():  # çok projeli sitelerde adlar ayrıştırılamaz: hepsine
+            project.tables, project.rpcs = list(tables), list(rpcs)
+            project.buckets, project.public_buckets = list(buckets), list(public)
     return list(projects.values())
 
 

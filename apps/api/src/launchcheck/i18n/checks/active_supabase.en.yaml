@@ -1,0 +1,88 @@
+# Phase 3 Supabase pack. Tests run only on a Supabase project whose ownership was proven separately.
+
+active.supabase.rls_read_open:
+  title: "Your database tables are public (Supabase RLS)"
+  description: "With the anon key anyone can see on your site, rows can be read from tables holding personal data. Row Level Security is off or a policy is too broad."
+  why_it_matters: "The anon key sits openly in the browser; anyone who takes it can download these tables in full, page by page. This is a direct data leak."
+  escalation: "As proof we asked for just one row per table and didn't look at values; we only recorded column names. But someone who leaves out 'limit=1' gets the whole table in a second: every user, their emails, their phone numbers."
+  fix_steps:
+    - "Enable RLS for these tables in the Supabase dashboard (Table Editor → table → RLS)."
+    - "Add a policy to each table so users see only their own rows (e.g. auth.uid() = user_id)."
+    - "Use a separate view without sensitive columns for data that must be public."
+  fix_prompt: |
+    In my Supabase project some tables can be read with the anon key (RLS off or policy too broad). Please:
+    1. Write SQL enabling RLS on all public schema tables.
+    2. Write policies for each table so users can only read and write their own rows (using auth.uid()).
+    3. Suggest views without sensitive columns for data that must be public.
+    4. Show me how to test that these tables return nothing with the anon key afterwards.
+
+active.supabase.column_exposure:
+  title: "A column that should stay secret is returned from a public table"
+  description: "In a table that's normally public (products, posts) a column like a password hash, token or secret key is also readable with the anon key."
+  why_it_matters: "Even if the table is public, this column's value is visible to everyone; password hashes can be cracked and tokens give direct account access."
+  escalation: "We only saw the column's name, not its value. But the token or hash in the same row is in the hands of anyone who finds the anon key on your site; a single token is enough to take over an account."
+  fix_steps:
+    - "Move this column to a separate, RLS-protected table."
+    - "Or serve the public part of the table through a view without sensitive columns."
+    - "Invalidate any tokens returned while the column was exposed."
+  fix_prompt: |
+    In Supabase a sensitive column (password hash/token) in a public table is readable with anon. Please write a migration moving this column to a separate RLS-protected table, create a view without sensitive columns for public access and update the frontend code to use that view.
+
+active.supabase.rpc_unauth:
+  title: "Your database functions can be called without login"
+  description: "Some Supabase RPC (database function) calls run with the anon key without login and return data."
+  why_it_matters: "Functions often run with privileges that bypass RLS (security definer); an unprotected function can leak data even from closed tables."
+  escalation: "We only called functions that can't change data (read-only), without parameters, and saw data returned. For safety we never called functions that can change data; if those are open the same way, someone can delete or change data with them."
+  fix_steps:
+    - "Revoke the anon role's execute permission on these functions (revoke execute ... from anon)."
+    - "Check the caller with auth.uid() inside the function."
+    - "Pin search_path in security definer functions and switch to security invoker where possible."
+  fix_prompt: |
+    My Supabase RPC functions can be called with anon. Please write SQL revoking execute from anon for each function, add auth.uid() checks where needed, pin search_path in security definer functions and list which functions really need to be public.
+
+active.supabase.storage_listable:
+  title: "The list of your storage buckets is public"
+  description: "The names and settings of your Supabase Storage buckets can be listed with the anon key without login."
+  why_it_matters: "Bucket names show an attacker what kinds of files you store and where to look; they make finding an open bucket easier."
+  escalation: "We only saw bucket names. Listing the files inside requires a separate request that we didn't try for safety; but if one bucket is set to public, every file in it can be found by this name."
+  fix_steps:
+    - "Remove the select policy for anon on storage.buckets."
+    - "Review each bucket's public setting; keep only truly public ones open."
+  fix_prompt: |
+    My Supabase Storage bucket list is visible to anon. Please write policies restricting anon access to storage.buckets and storage.objects and help me decide whether each bucket should be public.
+
+active.supabase.storage_public_bucket:
+  title: "A bucket meant for sensitive files is public"
+  description: "A Supabase bucket whose name suggests invoices, documents, IDs or private files is set to public."
+  why_it_matters: "Every file in a public bucket can be downloaded without login by anyone who knows its address; addresses are often guessable or visible on pages."
+  escalation: "We saw from its settings that the bucket is public and didn't open any file in it. But the ID photos, invoices or contracts in this bucket are in the hands of anyone who gets the address, and such addresses spread easily via shared links."
+  fix_steps:
+    - "Make the bucket private."
+    - "Give files to users via short-lived signed URLs (createSignedUrl)."
+    - "Add a storage.objects policy so users can access only their own files."
+  fix_prompt: |
+    In Supabase a bucket holding sensitive files is public. Please write the steps to make it private, storage.objects policies so users can access only their own folder, and frontend code that uses createSignedUrl instead of public URLs.
+
+active.supabase.auth_signup_open:
+  title: "Anyone can instantly open a verified account"
+  description: "In your Supabase Auth settings sign-up is open and email confirmation is off: anyone can open an account that logs in instantly with any email address, without owning it."
+  why_it_matters: "Fake accounts make spam, abuse and access to 'signed-in users only' data easy; accounts can be opened with someone else's email."
+  escalation: "We read this from the public settings endpoint and created no account. But with these settings a script opens hundreds of verified accounts per minute; if your RLS rules say 'any signed-in user', all of them reach your data."
+  fix_steps:
+    - "Supabase → Authentication → Providers → Email: turn on 'Confirm email'."
+    - "If sign-up isn't needed, turn off 'Allow new users to sign up'."
+    - "Use per-user rules in RLS instead of broad permissions for the 'authenticated' role."
+  fix_prompt: |
+    In my Supabase project sign-up is open and email confirmation is off. Please write the steps to enable email confirmation and, if needed, disable sign-up, then find RLS policies granting broad access to 'authenticated' and convert them to per-user (auth.uid()) policies.
+
+active.supabase.rls_write_open:
+  title: "Anyone can add records to your database tables (Supabase RLS)"
+  description: "With the anon key anyone can see on your site, new rows can be inserted into your tables. We verified this by inserting our own marked test row and deleting it immediately."
+  why_it_matters: "Anyone can write fake data, malicious content or fake order/role records to your tables; if the rule also allows deleting, your data can be deleted."
+  escalation: "As proof we inserted a single row marked 'launchcheck-test', deleted it immediately and verified it was gone; we didn't touch your data. But by the same route someone can insert thousands of fake records, give themselves an admin role or, if the rule allows, delete your real records."
+  fix_steps:
+    - "Enable RLS on these tables and remove the insert policy for anon."
+    - "If inserts are needed, allow them only for signed-in users and their own row (with check (auth.uid() = user_id))."
+    - "If any row couldn't be deleted during the test, delete the rows in the report's orphan list manually."
+  fix_prompt: |
+    In my Supabase project some tables accept inserts with the anon key. Please prepare SQL that enables RLS on these tables, removes the anon insert and writes policies so only signed-in users can insert their own row (with check (auth.uid() = user_id)).

@@ -20,8 +20,10 @@ _CAMEL = re.compile(r"([a-z0-9])([A-Z])")
 
 
 def root(ctx: ActiveContext) -> str:
-    """Doğrulanmış origin (kapsamdaki ilk origin; Aşama 0'da tek origin)."""
-    return str(sorted(ctx.scope.origins)[0])
+    """Doğrulanmış SİTE origin'i (kapsamda vendor backend'leri de olabilir; onlar buraya girmez)."""
+    if ctx.site_origin:
+        return ctx.site_origin
+    return str(sorted(ctx.scope.origins)[0])  # yalnızca tek origin'li test bağlamları
 
 
 def nonce_host() -> str:

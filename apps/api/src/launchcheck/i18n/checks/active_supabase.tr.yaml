@@ -1,0 +1,88 @@
+# Faz 3 Supabase paketi. Testler yalnızca sahipliği ayrıca kanıtlanmış Supabase projesinde çalışır.
+
+active.supabase.rls_read_open:
+  title: "Veritabanı tabloların herkese açık (Supabase RLS)"
+  description: "Sitende herkesin görebildiği anon anahtarla, kişisel veri tutan tablolarından satır okunabiliyor. Row Level Security (satır düzeyi güvenlik) kapalı ya da çok geniş bir kural var."
+  why_it_matters: "Anon anahtar tarayıcıda açıkça durur; onu alan herkes bu tabloların tamamını, sayfa sayfa indirebilir. Bu doğrudan bir veri sızıntısıdır."
+  escalation: "Kanıt olarak her tablodan yalnızca bir satır istedik ve değerlere bakmadık; sadece sütun adlarını kaydettik. Ama aynı istekte 'limit=1' yerine hiçbir şey yazmayan biri tablonun tamamını bir saniyede alır: tüm kullanıcılar, e-postaları, telefonları."
+  fix_steps:
+    - "Supabase panelinde bu tablolar için RLS'i aç (Table Editor → tablo → RLS)."
+    - "Her tabloya, kullanıcının yalnızca kendi satırlarını görmesini sağlayan policy ekle (ör. auth.uid() = user_id)."
+    - "Herkese açık olması gereken veriler için ayrı, hassas sütun içermeyen bir view kullan."
+  fix_prompt: |
+    Supabase projemde bazı tablolar anon anahtarla okunabiliyor (RLS kapalı veya policy çok geniş). Lütfen:
+    1. Tüm public şema tablolarında RLS'i etkinleştiren SQL'i yaz.
+    2. Her tablo için kullanıcının yalnızca kendi satırlarını okuyup yazabildiği policy'leri yaz (auth.uid() ile).
+    3. Herkese açık olması gereken veriler için hassas sütun içermeyen view'lar öner.
+    4. Değişiklikten sonra anon anahtarla bu tabloların boş döndüğünü nasıl test edeceğimi göster.
+
+active.supabase.column_exposure:
+  title: "Herkese açık tablonda gizli kalması gereken bir sütun dönüyor"
+  description: "Herkese açık olması normal görünen bir tabloda (ürün, yazı gibi) parola özeti, token veya gizli anahtar gibi bir sütun da anon anahtarla okunuyor."
+  why_it_matters: "Tablo açık olsa bile bu sütunun değeri herkese görünür; parola özetleri kırılabilir, token'lar doğrudan hesaba erişim sağlar."
+  escalation: "Yalnızca sütunun adını gördük, değerine bakmadık. Ama aynı satırdaki token ya da özet değeri, sitende anon anahtarı bulan herkesin elindedir; bir token tek başına hesabı ele geçirmeye yeter."
+  fix_steps:
+    - "Bu sütunu herkese açık tablodan ayrı, RLS korumalı bir tabloya taşı."
+    - "Ya da tablonun herkese açık kısmını, hassas sütunları içermeyen bir view ile sun."
+    - "Sütun açıkta kaldığı süre boyunca dönen token'ları geçersiz kıl."
+  fix_prompt: |
+    Supabase'te herkese açık bir tabloda parola özeti/token gibi hassas bir sütun anon ile okunabiliyor. Lütfen bu sütunu RLS korumalı ayrı bir tabloya taşıyan migration'ı yaz, herkese açık erişim için hassas sütun içermeyen bir view oluştur ve frontend kodunu bu view'ı kullanacak şekilde güncelle.
+
+active.supabase.rpc_unauth:
+  title: "Veritabanı fonksiyonların giriş yapmadan çağrılabiliyor"
+  description: "Supabase'teki bazı RPC (veritabanı fonksiyonu) çağrıları, giriş yapılmadan anon anahtarla çalışıp veri döndürüyor."
+  why_it_matters: "Fonksiyonlar çoğu zaman RLS'i atlayan yetkilerle (security definer) çalışır; korumasız bir fonksiyon, kapalı tablolardaki veriyi de dışarı verebilir."
+  escalation: "Yalnızca veri değiştiremeyen (salt okunur) fonksiyonları, parametresiz olarak çağırdık ve veri döndüğünü gördük. Veri değiştirebilen fonksiyonları güvenlik gereği hiç çağırmadık; onlar da aynı şekilde açıksa biri onlarla veri silebilir ya da değiştirebilir."
+  fix_steps:
+    - "Bu fonksiyonlardan anon rolünün çalıştırma yetkisini kaldır (revoke execute ... from anon)."
+    - "Fonksiyonun içinde auth.uid() ile çağıranı kontrol et."
+    - "security definer kullanan fonksiyonlarda search_path'i sabitle ve gereksizse security invoker'a çevir."
+  fix_prompt: |
+    Supabase RPC fonksiyonlarım anon ile çağrılabiliyor. Lütfen her fonksiyon için anon'dan execute yetkisini kaldıran SQL'i yaz, gerekli olanlarda auth.uid() kontrolü ekle, security definer fonksiyonlarda search_path'i sabitle ve hangi fonksiyonların gerçekten herkese açık olması gerektiğini listele.
+
+active.supabase.storage_listable:
+  title: "Dosya depolarının (bucket) listesi herkese açık"
+  description: "Supabase Storage'daki bucket'larının adları ve ayarları, giriş yapmadan anon anahtarla listelenebiliyor."
+  why_it_matters: "Bucket adları saldırganın hangi dosya türlerini sakladığını ve nereye bakacağını gösterir; açık bir bucket'ı bulmayı kolaylaştırır."
+  escalation: "Yalnızca bucket adlarını gördük. Bucket içindeki dosyaları listelemek ayrı bir istek gerektirir ve güvenlik gereği denemedik; ama bucket'lardan biri açık ayarlanmışsa içindeki her dosya bu adla bulunabilir."
+  fix_steps:
+    - "storage.buckets tablosunda anon için select policy'sini kaldır."
+    - "Her bucket'ın public ayarını gözden geçir; yalnızca gerçekten herkese açık olması gerekenleri açık bırak."
+  fix_prompt: |
+    Supabase Storage bucket listem anon ile görünüyor. Lütfen storage.buckets ve storage.objects için anon erişimini kısıtlayan policy'leri yaz ve her bucket'ın public olup olmaması gerektiğini değerlendirmeme yardım et.
+
+active.supabase.storage_public_bucket:
+  title: "Hassas dosyalar için olan bir depo (bucket) herkese açık"
+  description: "Adı fatura, belge, kimlik veya özel dosya tuttuğunu düşündüren bir Supabase bucket'ı herkese açık (public) ayarlanmış."
+  why_it_matters: "Herkese açık bucket'taki her dosya, adresini bilen herkes tarafından giriş yapmadan indirilebilir; adresler genelde tahmin edilebilir ya da sayfalarda görünür."
+  escalation: "Bucket'ın açık olduğunu ayarlarından gördük, içindeki hiçbir dosyayı açmadık. Ama bu bucket'taki kimlik fotoğrafları, faturalar ya da sözleşmeler, adresi ele geçiren herkesin elindedir ve bu adresler paylaşılan linklerle kolayca yayılır."
+  fix_steps:
+    - "Bucket'ı private yap."
+    - "Dosyaları kullanıcıya kısa ömürlü imzalı linklerle (createSignedUrl) ver."
+    - "storage.objects için kullanıcının yalnızca kendi dosyalarına erişebildiği policy ekle."
+  fix_prompt: |
+    Supabase'te hassas dosyalar tutan bir bucket public. Lütfen bucket'ı private yapacak adımları, storage.objects için kullanıcının yalnızca kendi klasörüne erişebildiği policy'leri ve frontend'de public URL yerine createSignedUrl kullanan kodu yaz.
+
+active.supabase.auth_signup_open:
+  title: "Herkes anında doğrulanmış hesap açabiliyor"
+  description: "Supabase Auth ayarlarında yeni kayıt açık ve e-posta onayı kapalı: biri herhangi bir e-posta adresiyle, adresin sahibi olmadan, anında giriş yapabilen bir hesap açabilir."
+  why_it_matters: "Sahte hesaplarla spam, kötüye kullanım ve 'giriş yapmış kullanıcıya açık' verilere erişim kolaylaşır; başkasının e-postasıyla hesap açılabilir."
+  escalation: "Bunu herkese açık ayar ucundan okuduk; hiç hesap oluşturmadık. Ama aynı ayarla bir betik dakikada yüzlerce doğrulanmış hesap açar; RLS kuralların 'giriş yapmış herkes' diyorsa o hesapların hepsi verilerine erişir."
+  fix_steps:
+    - "Supabase → Authentication → Providers → Email: 'Confirm email' seçeneğini aç."
+    - "Kayıt gerekmiyorsa 'Allow new users to sign up' seçeneğini kapat."
+    - "RLS kurallarında 'authenticated' rolüne geniş izin vermek yerine kullanıcıya özgü kurallar kullan."
+  fix_prompt: |
+    Supabase projemde kayıt açık ve e-posta onayı kapalı. Lütfen e-posta onayını açmamın ve gerekirse kaydı kapatmamın adımlarını yaz, 'authenticated' rolüne geniş izin veren RLS policy'lerimi bulup kullanıcıya özgü (auth.uid()) policy'lere çevir.
+
+active.supabase.rls_write_open:
+  title: "Veritabanı tablolarına herkes kayıt ekleyebiliyor (Supabase RLS)"
+  description: "Sitende herkesin görebildiği anon anahtarla tablolarına yeni satır eklenebiliyor. Bunu kendi işaretli test satırımızı ekleyip hemen silerek doğruladık."
+  why_it_matters: "Herkes tablolarına sahte veri, zararlı içerik ya da sahte sipariş/rol kaydı yazabilir; kural silmeye de izin veriyorsa verilerin silinebilir."
+  escalation: "Kanıt olarak 'launchcheck-test' imzalı tek bir satır ekledik ve hemen silip silindiğini doğruladık; senin verine dokunmadık. Ama aynı yolla biri binlerce sahte kayıt ekleyebilir, kendine yönetici rolü yazabilir ya da kural izin veriyorsa gerçek kayıtlarını silebilir."
+  fix_steps:
+    - "Bu tablolarda RLS'i aç ve anon için insert policy'sini kaldır."
+    - "Ekleme gerekiyorsa yalnızca giriş yapmış kullanıcıya ve kendi satırına izin ver (with check (auth.uid() = user_id))."
+    - "Test sırasında silemediğimiz satır varsa raporun yetim listesindeki satırları elle sil."
+  fix_prompt: |
+    Supabase projemde bazı tablolara anon anahtarla insert yapılabiliyor. Lütfen bu tablolarda RLS'i açan, anon insert'ini kaldıran ve yalnızca giriş yapmış kullanıcının kendi satırını ekleyebildiği (with check (auth.uid() = user_id)) policy'leri yazan SQL'i hazırla.

@@ -289,3 +289,28 @@ class ActiveAudit(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, server_default=func.now()
     )
+
+
+class BackendVerification(Base):
+    """Vendor backend'inin (Supabase projesi, Firebase projesi) sahiplik kanıtı (düzeltme 1).
+    Site doğrulamasına bağlıdır; "sitenin kodunda geçiyor" tek başına yetmez. Token sır değil
+    (kullanıcının kendi projesine koyduğu değer), tahmin edilemez olması yeterli."""
+
+    __tablename__ = "backend_verifications"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    ownership_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("ownership_verifications.id", ondelete="CASCADE"), index=True
+    )
+    kind: Mapped[str] = mapped_column(Text)  # "supabase" | "firebase"
+    ref: Mapped[str] = mapped_column(Text)  # Supabase proje ref'i / Firebase proje kimliği
+    origin: Mapped[str] = mapped_column(
+        Text
+    )  # kapsama eklenecek origin (https://<ref>.supabase.co)
+    token: Mapped[str] = mapped_column(Text, unique=True)
+    status: Mapped[str] = mapped_column(Text, default=OwnershipStatus.PENDING)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, server_default=func.now(), index=True
+    )
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

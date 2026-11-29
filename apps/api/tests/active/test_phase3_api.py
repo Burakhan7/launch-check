@@ -172,7 +172,7 @@ async def test_scan_created_with_immutable_consent_record(
         assert consent.consent_text_version == "1"
         # Varsayılan yazma onayları: BaaS açık, uygulama API'si kapalı (§10.1)
         assert consent.allow_baas_writes is True and consent.allow_api_writes is False
-        assert scan.options == {"write_baas": True, "write_api": False}
+        assert scan.options == {"write_baas": True, "write_api": False, "backends": []}
         # IP özeti: sistem geneli sabit tuzla HMAC; ham IP yok, aynı IP aynı özet
         expected = hmac.new(SALT.encode(), b"127.0.0.1", hashlib.sha256).hexdigest()
         assert consent.ip_hash == expected and "127.0.0.1" not in str(consent.__dict__)
@@ -321,7 +321,8 @@ async def test_api_write_consent_is_opt_in(p3: AsyncClient, sessionmaker: SM) ->
     )
     async with sessionmaker() as session:
         scan = await session.get(Scan, uuid.UUID(response.json()["scan_id"]))
-        assert scan is not None and scan.options == {"write_baas": False, "write_api": True}
+        assert scan is not None
+        assert scan.options == {"write_baas": False, "write_api": True, "backends": []}
         consent = await session.get(ConsentRecord, scan.consent_id)
         assert consent is not None
         assert (consent.allow_baas_writes, consent.allow_api_writes) == (False, True)

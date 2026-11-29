@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 from typing import Any
 
-from launchcheck.active.discovery import Discovery
+from launchcheck.active.discovery import Discovery, SupabaseProject
 from launchcheck.active.engine.canary import CanaryStore
 from launchcheck.active.engine.client import ActiveClient
 from launchcheck.active.mutation.guard import MutationGuard
@@ -26,10 +26,17 @@ class ActiveContext:
     discovery: Discovery = field(default_factory=Discovery)
     # Sahipliği ayrıca kanıtlanmış vendor backend'leri (A1.6/A1.7): "supabase", "firebase"
     verified_backends: frozenset[str] = frozenset()
+    # Backend türü → tarama başı kanıt sonucu ("verified" ya da hata kodu); atlama nedeni için
+    backend_status: dict[str, str] = field(default_factory=dict)
+    # Kanıtı tutan Supabase projeleri (anahtar yalnızca bellekte)
+    supabase: list[SupabaseProject] = field(default_factory=list)
     # Onay verilen yazma türleri: "baas", "api"
     write_kinds: frozenset[str] = frozenset()
     # SSRF kanaryası (LC_PHASE3_CANARY_DOMAIN + Redis); yoksa SSRF testi "atlandı"
     canary: CanaryStore | None = None
+    # Doğrulanmış SİTE origin'i. Kapsamda vendor backend'leri de olabilir; sitenin kendi istekleri
+    # (keşif, jenerik paket) her zaman buraya gider
+    site_origin: str = ""
     cache: dict[str, Any] = field(default_factory=dict)
     current_check: str | None = None
     untested_parts: dict[str, list[str]] = field(default_factory=dict)

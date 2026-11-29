@@ -52,6 +52,8 @@ errors:
   phase3_unavailable: "Aktif güvenlik testi şu an kullanılamıyor. Lütfen daha sonra tekrar dene."
   scan_not_running: "Bu tarama zaten bitmiş, durdurulacak bir şey yok."
   abort_unavailable: "Durdurma isteği şu an iletilemedi. Lütfen birkaç saniye sonra tekrar dene."
+  invalid_backend_kind: "Bu backend türü henüz desteklenmiyor."
+  invalid_backend_ref: "Backend kimliği geçersiz. Supabase için proje ref'ini (20 karakter) gir."
 
 # Faz 2 canlı ilerleme olayları (scan_events.key → metin). Parametreler {ad} ile doldurulur.
 deep_events:
@@ -107,6 +109,8 @@ phase3_reasons:
   api_write_consent_missing: "Uygulama API'ne yazma onayı verilmedi (geri alınamaz yan etki riski)."
   backend_ownership_missing: "Bu backend'in (ör. Supabase/Firebase projesi) sana ait olduğu ayrıca kanıtlanmadı."
   canary_not_configured: "SSRF kanaryası (dış istek dinleyicisi) bu sunucuda kurulu değil; SSRF test edilemedi."
+  backend_proof_failed: "Backend sahiplik kanıtı tarama başında tutmadı (fonksiyon kaldırılmış ya da değişmiş olabilir)."
+  backend_key_not_found: "Sitende bu backend'in herkese açık anahtarı bulunamadı; test edilemedi."
   safety: "Güvenlik gereği test edilmedi."
   scan_stopped: "Tarama bu teste sıra gelmeden durdu."
   tech_not_detected: "Sitende bu teknoloji tespit edilmedi."
@@ -114,6 +118,9 @@ phase3_reasons:
   no_target: "Test edilecek bir uç bulunamadı."
 # Testlerin güvenlik gereği bilinçli olarak denemediği alt kısımlar
 phase3_untested:
+  storage_list_post: "Bucket içindeki dosyaları listelemek POST isteği gerektirdiği için denenmedi."
+  submission_tables: "İletişim formu, bülten gibi herkesin yazabilmesi tasarım gereği olan tablolara yazma denenmedi."
+  supabase_schema_hidden: "Supabase şeması anon ile görünmediği için yazma testi yapılamadı (tablo yapısı bilinmiyor)."
   volatile_rpc: "Veri değiştirebilen (volatile) RPC fonksiyonları, yan etki yaratmamak için çağrılmadı."
   sms_otp: "SMS gönderen uçlar, gerçek bir kişiye SMS gitmesin diye test edilmedi."
   post_injection: "POST gövdesine injection ve giriş atlatma denenmedi; bu sürüm yalnızca adres (GET) parametrelerini test ediyor."

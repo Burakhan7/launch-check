@@ -861,3 +861,32 @@ Burakhan'ın düzeltmeleri. Çelişkide bunlar geçerlidir; spec'in başına not
   - SMS/telefon kalıbına uyan uçlar aday listesinde görünüyor ama **hiç çağrılmıyor** (testli) ve raporda `untested: sms_otp` olarak çıkıyor. Yalnızca SMS ucu varsa test "atlandı: güvenlik" oluyor.
   - Önem spec'teki gibi high. Kanıtta deneme penceresi (5) yazıyor; daha yüksek eşikli bir sınır varsa bu bilinemiyor ve eşik tüketilmiyor (spec §8).
 - **Testler** (20): Prob kuralları; login için Express, Laravel ve Django REST yapıları; OTP için üç farklı uç. Yanlış pozitif senaryoları: 429, RateLimit başlığı, kilit mesajı, SPA sayfası. Ayrıca SMS ucuna sıfır istek gittiği ve her POST'un yalnızca `@test.invalid` taşıdığı doğrulanıyor.
+
+## 2026-11-29 — Faz 3 Aşama 1 / A1.6: Supabase paketi + backend sahiplik kanıtı
+
+- **Backend sahiplik kanıtı (düzeltme 1)** — `active/backends.py`, `backend_verifications` tablosu (migration 0005, Postgres'te denendi).
+  - **API:** `POST /api/phase3/backends/start` (önce site doğrulanmış olmalı) → kullanıcıya tek SQL veriliyor:
+    - `create or replace function public.launchcheck_verify() returns text language sql stable security invoker as $$ select '<token>'::text $$; grant execute ... to anon;`
+    - Token yalnızca `[A-Za-z0-9_-]` içeriyor; SQL literali güvenli (testli). Fonksiyon veri okumuyor.
+  - **Kontrol:** `POST /api/phase3/backends/check` fonksiyonu GET ile çağırıyor; SSRF korumalı taşıma, yönlendirmesiz, yanıtın en fazla 4 KB'ı okunuyor.
+    - Anon/publishable anahtar istekte kullanıcıdan alınıyor (herkese açık bir değer; Supabase panelinde SQL'i çalıştırdığı sayfada duruyor). Yalnızca bu kontrolde bellekte kullanılıyor; saklanmıyor, loglanmıyor.
+    - API sürecinde siteyi yeniden keşfetmek (proxy, bütçe, denetim) bu adım için ağır.
+  - **Kapsam:** Tarama oluşturulurken site doğrulamasına bağlı, geçerli backend kanıtları kapsama ve onay kaydının kapsamına ekleniyor (`options.backends`).
+  - **Tarama başı:**
+    - Kapsam yalnızca site + onay anındaki backend'ler olabilir; başka bir origin varsa tarama `ownership_revoked` ile duruyor (testli).
+    - Kanıtı o an artık geçerli olmayan backend kapsamdan **çıkarılıyor**; ona istek hiç gidemez.
+    - Keşiften sonra kanıt, bellekteki anahtarla **yeniden** kontrol ediliyor. Tutmazsa vendor testleri `skipped` oluyor; nedenler ayrı ayrı: `backend_ownership_missing` (kanıt yok), `backend_proof_failed` (fonksiyon kaldırılmış/değişmiş), `backend_key_not_found` (sitede anahtar yok).
+- **Testin yakaladığı gerçek bir hata:**
+  - Kapsamda artık iki origin vardı. Keşif ve jenerik paketin `root()`'u "kapsamdaki ilk origin"i site sayıyordu; sıralamada `https://abc….supabase.co` siteden önce geldiği için site istekleri Supabase'e gidecekti.
+  - `ActiveContext.site_origin` eklendi; orkestratör doğrulanmış site origin'ini veriyor (regresyon testi var).
+- **Testler:** `rls_read_open`, `column_exposure`, `rpc_unauth`, `storage_listable`, `storage_public_bucket`, `auth_signup_open`, `rls_write_open`. Ayrıntılı "yakalar / kaçırabilir" notları `checks.md`'de.
+- **Spec'ten bilinçli sapmalar:**
+  - **`storage.listable`:** Supabase'te nesne listeleme POST. Bu yüzden "bucket listesi açık" olarak uygulandı; nesne listeleme `untested: storage_list_post`.
+  - **`storage.public_bucket`:** Bucket'ların çoğunun (avatar, logo) herkese açık olması tasarım gereği. Yalnızca adı hassas içerik çağrıştıranlar bulgu oluyor; yoksa her Lovable sitesi yanlış pozitif verirdi.
+  - **`rls.read_open`:** Herkese açık katalog tabloları (ürünler, yazılar) bulgu değil. Bulgu yalnızca hassas adlı tablolar ya da hassas alan taşıyan satırlar için.
+  - **`rls.write_open`:**
+    - Yalnızca şeması anon'a açık projelerde ve birincil anahtarı varsayılanlı, zorunlu sütunları metin olan tablolarda deneniyor. Değer uydurmak veri kirletir; birincil anahtarı biz üretemeyiz.
+    - İletişim/bülten tablolarına dokunulmuyor: herkesin yazabilmesi orada tasarım gereği ve silme izni olmadığı için yetim satır bırakırdı.
+    - Ekleme var ama silme yoksa (insert-only) bulgu yine critical; yetim satır, tam tanımlayıcısıyla raporda.
+  - **`auth.signup_open`:** Bulgu ancak kayıt açık **ve** e-posta onayı kapalıysa. Yalnızca "kayıt açık" tüketici uygulamalarında normal.
+- **Kelime listeleri:** Hassas ve "başvuru" tablo adları TR/EN olarak `keywords/{tr,en}.yaml`'da (`phase3.sensitive_tables`, `phase3.submission_tables`).

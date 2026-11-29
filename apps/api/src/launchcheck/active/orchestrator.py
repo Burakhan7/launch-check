@@ -26,6 +26,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from launchcheck.active.audit import AuditLog, AuditSink, AuditWriteError, DbAuditSink
+from launchcheck.active.backends import (
+    KEY_REQUIRED,
+    PROOF_MISSING,
+    TOKEN_MISMATCH,
+    UNREACHABLE,
+    check_supabase,
+)
 from launchcheck.active.context import ActiveContext
 from launchcheck.active.discovery import discover
 from launchcheck.active.engine.budget import Budget
@@ -37,6 +44,7 @@ from launchcheck.active.errors import AbortReason, ScanAborted
 from launchcheck.active.model import ActiveCheck, ActiveRegistry
 from launchcheck.active.mutation.cleanup import Orphan, run_cleanup
 from launchcheck.active.mutation.guard import DbMutationLog, MutationGuard, MutationLogSink
+from launchcheck.active.ownership.challenge import aware
 from launchcheck.active.ownership.scope import Scope
 from launchcheck.active.ownership.verify import reverify
 from launchcheck.active.results import (
@@ -51,7 +59,9 @@ from launchcheck.active.scoring import summarize
 from launchcheck.checks.base import Finding, TargetType
 from launchcheck.config import Settings
 from launchcheck.db.models import (
+    BackendVerification,
     FindingRow,
+    OwnershipStatus,
     OwnershipVerification,
     Scan,
     ScanStatus,
@@ -69,6 +79,12 @@ WATCHDOG_TICK_S = 1.0
 HttpFactory = Callable[[Scope], AbstractAsyncContextManager[httpx.AsyncClient]]
 
 
+BACKEND_SKIP = {
+    KEY_REQUIRED: SkipReason.BACKEND_KEY_NOT_FOUND,
+    PROOF_MISSING: SkipReason.BACKEND_PROOF_FAILED,
+    TOKEN_MISMATCH: SkipReason.BACKEND_PROOF_FAILED,
+    UNREACHABLE: SkipReason.BACKEND_PROOF_FAILED,
+}
 WRITE_SKIP = {
     "baas": SkipReason.BAAS_WRITE_CONSENT_MISSING,
     "api": SkipReason.API_WRITE_CONSENT_MISSING,
@@ -106,9 +122,11 @@ def select_checks(
                 check.pack, CheckStatus.NOT_APPLICABLE, NotApplicableReason.TECH_NOT_DETECTED
             )
         elif check.requires_backend and check.requires_backend not in ctx.verified_backends:
-            results[check.id] = CheckResult(
-                check.pack, CheckStatus.SKIPPED, SkipReason.BACKEND_OWNERSHIP_MISSING
+            reason = BACKEND_SKIP.get(
+                ctx.backend_status.get(check.requires_backend, ""),
+                SkipReason.BACKEND_OWNERSHIP_MISSING,
             )
+            results[check.id] = CheckResult(check.pack, CheckStatus.SKIPPED, reason)
         elif check.write_kind is not None and check.write_kind not in ctx.write_kinds:
             results[check.id] = CheckResult(
                 check.pack, CheckStatus.SKIPPED, WRITE_SKIP[check.write_kind]
@@ -176,6 +194,7 @@ class ActiveOrchestrator:
         self._mutation_log = mutation_log or (lambda sid: DbMutationLog(sessionmaker, sid))
         self._events = events or (lambda sid: DbEventSink(sessionmaker, sid))
         self._dry_run = dry_run
+        self._backends: list[BackendVerification] = []
 
     async def run(self, scan_id: uuid.UUID) -> ScanStatus | None:
         scan, verification, fingerprint = await self._start(scan_id)
@@ -220,6 +239,22 @@ class ActiveOrchestrator:
                 else None
             )
             fingerprint = await _fingerprint(session, scan.target_label)
+            ids = [uuid.UUID(b["id"]) for b in (scan.options or {}).get("backends") or []]
+            rows = (
+                (
+                    await session.scalars(
+                        select(BackendVerification).where(BackendVerification.id.in_(ids))
+                    )
+                ).all()
+                if ids
+                else []
+            )
+            # Tarama başında hâlâ geçerli olan kanıtlar (kayıt silinmiş/süresi dolmuş olanlar düşer)
+            self._backends = [
+                b
+                for b in rows
+                if b.status == OwnershipStatus.VERIFIED and aware(b.expires_at) > utcnow()
+            ]
             return scan, verification, fingerprint
 
     async def _execute(
@@ -238,9 +273,16 @@ class ActiveOrchestrator:
         if reason is not None:
             raise ScanAborted(reason)
         scope = Scope.from_json(scan.scope)
-        if verification is None or {str(o) for o in scope.origins} != {verification.origin}:
-            # Kapsam, doğrulanan origin'den başka bir şey içeremez
+        listed = {verification.origin} if verification else set()
+        listed |= {str(b.get("origin")) for b in (scan.options or {}).get("backends") or []}
+        current = {str(o) for o in scope.origins}
+        if verification is None or verification.origin not in current or not current <= listed:
+            # Kapsam yalnızca doğrulanmış site + onay anında kanıtlı backend'ler olabilir
             raise ScanAborted(AbortReason.OWNERSHIP_REVOKED)
+        allowed = {verification.origin} | {b.origin for b in self._backends}
+        # Kapsam yalnızca doğrulanmış site + tarama başında hâlâ geçerli backend kanıtları; kanıtı
+        # düşen backend kapsamdan da çıkar (istek hiç gidemez)
+        scope = Scope(sorted(o for o in (str(x) for x in scope.origins) if o in allowed))
         await events.emit(MODULE, "active.event.ownership_ok")
 
         budget = Budget(s.phase3_max_requests, s.phase3_max_total_bytes, s.phase3_scan_timeout_s)
@@ -279,6 +321,7 @@ class ActiveOrchestrator:
                 mutations=guard,
                 events=events,
                 write_kinds=write_kinds,
+                site_origin=verification.origin,
                 canary=(
                     CanaryStore(self._redis, s.phase3_canary_domain)  # type: ignore[arg-type]
                     if s.phase3_canary_domain and self._redis is not None
@@ -296,11 +339,15 @@ class ActiveOrchestrator:
                     if needs_discovery(candidates, ctx.level):
                         ctx.discovery = await discover(
                             client,
-                            str(next(iter(scope.origins))),
+                            ctx.site_origin,
                             s.phase3_discovery_max_scripts,
                             s.phase3_discovery_max_endpoints,
                         )
-                        state.discovery = ctx.discovery.summary()
+                        await self._verify_backends(ctx)
+                        state.discovery = {
+                            **ctx.discovery.summary(),
+                            "backends": dict(ctx.backend_status),
+                        }
                     to_run, decided = select_checks(candidates, ctx)
                     state.results.update(decided)
                     await self._run_checks(to_run, ctx, killswitch, events, state)
@@ -315,6 +362,30 @@ class ActiveOrchestrator:
                 state.plan = guard.plan.to_json()
                 if state.orphans:
                     await events.emit(MODULE, "active.event.orphans", count=len(state.orphans))
+
+    async def _verify_backends(self, ctx: ActiveContext) -> None:
+        """Vendor backend kanıtını tarama başında yeniden kontrol eder (anahtar keşiften, bellekte).
+        Tutmayan backend'in testleri "atlandı" olur."""
+        function = self._s.phase3_supabase_verify_function
+
+        async def get(url: str, headers: dict[str, str]) -> tuple[int, str]:
+            response = await ctx.client.get(url, headers=headers)
+            return response.status, response.text()
+
+        verified: set[str] = set()
+        for backend in self._backends:
+            if backend.kind != "supabase":
+                continue
+            project = next((p for p in ctx.discovery.supabase if p.ref == backend.ref), None)
+            key = project.anon_key if project else None
+            error = await check_supabase(get, backend.origin, key, function, backend.token)
+            if error is None and project is not None:
+                verified.add("supabase")
+                ctx.supabase.append(project)
+                ctx.backend_status["supabase"] = "verified"
+            elif ctx.backend_status.get("supabase") != "verified":
+                ctx.backend_status["supabase"] = error or KEY_REQUIRED
+        ctx.verified_backends = frozenset(verified)
 
     async def _run_checks(
         self,

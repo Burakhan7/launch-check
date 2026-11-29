@@ -161,3 +161,5 @@ benchmark:
 phase3:
   sensitive_fields: [email, "e-mail", phone, mobile, password, passwd, "pwd", "hash", token, secret, ssn, "address*", "birth*", dob, iban, "card*", salary, "patient*", "diagnos*", "prescription*", "role", "is_admin", "admin"]
   sensitive_fields_strong: [password, passwd, pwd, "hash", token, secret, ssn, iban, "card*", "patient*", "diagnos*"]
+  sensitive_tables: ["user*", "profile*", "account*", "customer*", "member*", "order*", "payment*", "invoice*", "message*", "patient*", "appointment*", "address*", "wallet*", "subscription*", "session*", "token*"]
+  submission_tables: ["contact*", "feedback*", "newsletter*", "subscriber*", "waitlist*", "lead*", "inquir*", "signup request*", "enquir*"]

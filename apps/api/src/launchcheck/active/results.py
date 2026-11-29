@@ -26,7 +26,9 @@ class SkipReason(StrEnum):
     LEVEL_B_NOT_ALLOWED = "level_b_not_allowed"
     BAAS_WRITE_CONSENT_MISSING = "baas_write_consent_missing"
     API_WRITE_CONSENT_MISSING = "api_write_consent_missing"
-    BACKEND_OWNERSHIP_MISSING = "backend_ownership_missing"
+    BACKEND_OWNERSHIP_MISSING = "backend_ownership_missing"  # kanıt hiç verilmedi
+    BACKEND_PROOF_FAILED = "backend_proof_failed"  # kanıt tarama başında tutmadı
+    BACKEND_KEY_NOT_FOUND = "backend_key_not_found"  # sitede anon/publishable anahtar bulunamadı
     CANARY_NOT_CONFIGURED = "canary_not_configured"  # SSRF kanaryası kurulmamış
     SAFETY = "safety"  # güvenlik gereği atlandı (ör. SMS OTP, emin olunamayan numara)
     SCAN_STOPPED = "scan_stopped"  # tarama durduruldu, sıra gelmedi

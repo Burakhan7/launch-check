@@ -490,3 +490,43 @@ Kaçırabilir: yalnızca gerçek (var olan) hesaplarda devreye giren hesap kilid
 
 Yakalar: e-posta ile kod/sıfırlama linki gönderen uçlarda (`forgot`, `reset`, `otp`, `magic-link`...) hiç teslim edilmeyen `@test.invalid` adresiyle 5 denemede sınır görülmüyorsa. SMS/telefon içeren uçlar HİÇ çağrılmaz (`untested: sms_otp`; yalnızca SMS ucu varsa test "atlandı: güvenlik").
 Kaçırabilir: 5'ten yüksek eşikli sınırlar ("test penceremizde sınır görülmedi" olarak raporlanır), yalnızca SMS ile çalışan akışlar, adres doğrulaması yapıp `.invalid`'i baştan reddeden uçlar (bu durumda sınır test edilemez).
+
+## Supabase paketi — ortak not
+
+Bütün testler yalnızca sahipliği ayrıca kanıtlanmış Supabase projesine istek atar. Kanıt şöyle alınır: kullanıcı tek bir SQL ile token döndüren `launchcheck_verify()` fonksiyonunu oluşturur, biz onu GET ile çağırırız. Kanıt her tarama başında yeniden kontrol edilir. Anon/publishable anahtar tarama başında siteden alınır ve yalnızca bellekte tutulur.
+Kaçırabilir: birden fazla Supabase projesi kullanan sitelerde koddan çıkarılan tablo/RPC adları hangi projeye ait olduğu ayrıştırılamadığı için her projede denenir; servis rolüyle (backend'den) erişilen tablolar anon testinin konusu değildir.
+
+## active.supabase.rls_read_open
+
+Yakalar: koddaki `.from("tablo")` çağrıları ve (anon'a açıksa) PostgREST şemasındaki tablolardan en fazla 15'ine `select=*&limit=1`. Satır dönen ve adı hassas (users, profiles, orders, kullanicilar...) ya da satırında hassas alan bulunan tablolar. Kanıtta yalnızca sütun adları var.
+Kaçırabilir: koddan ve şemadan adı çıkarılamayan tablolar, yalnızca belirli filtreyle açık olan policy'ler (ör. `status = 'public'`), boş tablolar (satır yokken açık olduğu kanıtlanamaz).
+
+## active.supabase.column_exposure
+
+Yakalar: adı hassas olmayan, herkese açık olması normal tabloların okunan satırında "güçlü" hassas bir sütun (parola, hash, token, secret, kart, sağlık...) bulunması.
+Kaçırabilir: anlamsız adlı hassas sütunlar, yalnızca bazı satırlarda dolu olan sütunlar (ilk satır boşsa ad yine görünür ama değer kanıtlanmaz).
+
+## active.supabase.rpc_unauth
+
+Yakalar: koddaki `.rpc("fn")` ve şemadaki `/rpc/` fonksiyonlarından en fazla 10'unu **yalnızca GET** ile, parametresiz çağırıp boş olmayan veri dönenler. Volatile (veri değiştirebilen) fonksiyonlar 405 döner ve hiç çalışmaz (`untested: volatile_rpc`). `launchcheck_verify` hiç test edilmez.
+Kaçırabilir: parametre isteyen fonksiyonlar, volatile fonksiyonlar (bilinçli, düzeltme 3), boş dönen ama yan etkili fonksiyonlar.
+
+## active.supabase.storage_listable
+
+Yakalar: `GET /storage/v1/bucket` anon ile bucket listesi döndürüyorsa. Nesne listeleme POST ister; hiç denenmez (`untested: storage_list_post`).
+Kaçırabilir: bucket listesi kapalı ama nesne listelemesi açık olan yapılandırmalar.
+
+## active.supabase.storage_public_bucket
+
+Yakalar: adı hassas içerik çağrıştıran (invoice, document, private, kyc, kimlik, fatura, belge, sözleşme...) bucket'ın bilgisinde `public: true` olması ya da kodda `/object/public/<bucket>/` adresinin geçmesi. Avatar/logo gibi bucket'ların açık olması bulgu değildir.
+Kaçırabilir: anlamsız adlı hassas bucket'lar, public olmayan ama geniş `storage.objects` policy'si olan bucket'lar (dosya yolu bilinmeden kanıtlanamaz).
+
+## active.supabase.auth_signup_open
+
+Yakalar: herkese açık `/auth/v1/settings`'te `disable_signup=false` ve `mailer_autoconfirm=true` (herkes anında doğrulanmış hesap açabilir). Salt okunur, hesap oluşturulmaz (düzeltme 2).
+Kaçırabilir: telefonla kayıt (`phone_autoconfirm`), sosyal giriş sağlayıcılarının açık kayıtları, captcha ayarı (settings'te görünmez).
+
+## active.supabase.rls_write_open
+
+Yakalar: şemada birincil anahtarı varsayılanlı ve zorunlu sütunlarının hepsi metin olan tablolara (en fazla 5) guard üzerinden sentinel satır ekleme (`Prefer: return=representation`). Satır hemen silinir ve silindiği doğrulanır. Ekleme var ama silme yoksa (insert-only policy) satır yetim olarak tam tanımlayıcıyla raporlanır. İletişim/bülten gibi herkesin yazması tasarım gereği olan tablolara dokunulmaz (`untested: submission_tables`).
+Kaçırabilir: şeması anon'a gizli projeler (`untested: supabase_schema_hidden`), metin dışı zorunlu sütunu olan tablolar (değer uydurmak veri kirletir), birincil anahtarı istemcinin üretmesi gereken tablolar.
