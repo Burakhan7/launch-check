@@ -58,6 +58,7 @@ from launchcheck.api.schemas import (
     VerifyCheckResult,
     VerifyStarted,
     VerifyStartRequest,
+    WriteOptionOut,
 )
 from launchcheck.checks.base import TargetType
 from launchcheck.config import get_settings
@@ -75,7 +76,7 @@ from launchcheck.db.models import (
 )
 from launchcheck.db.session import get_session
 from launchcheck.deep.external.dns import DnsClient
-from launchcheck.i18n import event_text, finding_text, normalize_lang
+from launchcheck.i18n import event_text, finding_text, load_catalog, normalize_lang
 from launchcheck.security.ssrf import UrlGuard
 
 logger = logging.getLogger(__name__)
@@ -264,8 +265,27 @@ async def get_consent(lang: Annotated[str | None, Query(max_length=16)] = None) 
         text = consent_text(get_settings().phase3_consent_text_version, normalize_lang(lang))
     except ConsentUnavailableError as exc:
         raise ApiError("phase3_unavailable", 503) from exc
+    settings = get_settings()
+    catalog = load_catalog(normalize_lang(lang)).get("phase3_write_options") or {}
+    defaults = {
+        "write_baas": settings.phase3_write_baas_default,
+        "write_api": settings.phase3_write_api_default,
+    }
+    options = [
+        WriteOptionOut(
+            key=key,
+            label=str((catalog.get(key) or {}).get("label", key)),
+            description=str((catalog.get(key) or {}).get("description", "")),
+            default=default,
+        )
+        for key, default in defaults.items()
+    ]
     return ConsentTextOut(
-        version=text.version, title=text.title, body=text.body, accept=text.accept
+        version=text.version,
+        title=text.title,
+        body=text.body,
+        accept=text.accept,
+        write_options=options,
     )
 
 

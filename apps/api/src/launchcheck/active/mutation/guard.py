@@ -157,6 +157,8 @@ def _references(request: WriteRequest, value: str) -> bool:
     return (
         value in segments
         or value in stripped
+        or request.url.split("?", 1)[0] == value  # yüklenen dosyanın tam adresi
+        or (value.startswith("/") and path == value)
         or (value.count("/") >= 3 and path.endswith("/" + value))
         or value in query
         or value in _json_scalars(body)

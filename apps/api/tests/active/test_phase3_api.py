@@ -326,3 +326,12 @@ async def test_api_write_consent_is_opt_in(p3: AsyncClient, sessionmaker: SM) ->
         consent = await session.get(ConsentRecord, scan.consent_id)
         assert consent is not None
         assert (consent.allow_baas_writes, consent.allow_api_writes) == (False, True)
+
+
+async def test_consent_lists_write_options_with_defaults(p3: AsyncClient) -> None:
+    data = (await p3.get("/api/phase3/consent?lang=tr")).json()
+    options = {o["key"]: o for o in data["write_options"]}
+    assert options["write_baas"]["default"] is True and options["write_api"]["default"] is False
+    assert "geri alınamaz" in options["write_api"]["description"]
+    en = (await p3.get("/api/phase3/consent?lang=en")).json()
+    assert en["write_options"][1]["label"].startswith("Test writing to my app")

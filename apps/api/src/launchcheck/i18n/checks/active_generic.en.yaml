@@ -225,3 +225,38 @@ active.generic.ratelimit_otp_reset:
     - "Also limit attempts on the code verification endpoint and keep codes short-lived."
   fix_prompt: |
     My app's password reset / OTP sending endpoint has no rate limit. Please add a strict per-IP and per-email limit (e.g. 3 per hour), return 429 when exceeded, keep the response independent of whether the address is registered, add attempt limits to the code verification endpoint and keep code lifetimes under 10 minutes.
+
+active.generic.webhook_no_signature:
+  title: "Your webhook accepts unsigned requests"
+  description: "An address that looks like a payment or integration webhook processed an unsigned request successfully instead of rejecting it."
+  why_it_matters: "Without signature verification anyone can send a fake event like 'payment succeeded' to this address and get free membership, order confirmation or balance."
+  escalation: "We deliberately sent an empty test event that means nothing; we didn't send a fake payment. But someone who sends 'payment completed' to the same address in the provider's real format can unlock your paid features without paying."
+  fix_steps:
+    - "Verify the provider's signature before processing the webhook (Stripe: stripe.webhooks.constructEvent with the signature header + secret)."
+    - "If the signature is missing or invalid, return 400 and do nothing."
+    - "Before acting, confirm the event is real via the provider's API (e.g. look up the payment ID)."
+  fix_prompt: |
+    My webhook endpoint accepts unsigned requests. Please verify the webhook signature with my payment provider's official library (raw body + signature header + webhook secret), return 400 when invalid, prevent the same event from being processed twice and write a test for it.
+
+active.generic.mass_assignment_unauth:
+  title: "Your API accepts privilege fields (admin, role) on new records"
+  description: "When fields like 'isAdmin: true' or 'role: admin' were added to an address that creates records without login, they were written to the record as-is."
+  why_it_matters: "Someone can give themselves an admin role or a verified flag; this often means control of the whole system."
+  escalation: "We created a marked test record, saw the privilege field accepted and deleted the record. But by the same route an attacker creates their own account as 'admin' and reaches the admin panel."
+  fix_steps:
+    - "Take only allowed fields from incoming data (allow-list / DTO / schema)."
+    - "Never set role, permission or verification fields from client data."
+  fix_prompt: |
+    My API has a mass assignment vulnerability: client fields like isAdmin/role are written to records. Please validate request bodies with a schema in create and update endpoints, take only allowed fields, set privilege fields server-side and test it.
+
+active.generic.upload_abuse:
+  title: "Uploaded HTML files open as pages on your site"
+  description: "The file upload address accepts HTML files and the file opens as a web page in the browser on your domain."
+  why_it_matters: "Someone can upload a file with a script and share a link under your domain: visitors' sessions can be stolen or a fake login page shown."
+  escalation: "We uploaded a file containing only marker text, no script, and deleted it. But a script uploaded the same way runs on your domain; while the user thinks they're visiting your site, their session is taken over."
+  fix_steps:
+    - "Accept only allowed types on upload (e.g. jpg, png, pdf) and check the content too."
+    - "Serve files from a separate domain or with 'Content-Disposition: attachment'."
+    - "Regenerate file names on the server; don't use the name the user gave."
+  fix_prompt: |
+    My upload endpoint accepts HTML files and serves them as pages on the same domain. Please accept only allowed MIME types (by content signature), generate file names server-side and serve files from a separate storage domain or with Content-Disposition: attachment and X-Content-Type-Options: nosniff.

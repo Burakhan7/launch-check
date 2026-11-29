@@ -29,7 +29,34 @@ from launchcheck.active.mutation.dryrun import DryRunPlan, PlannedWrite
 from launchcheck.active.mutation.sentinel import payload_contains
 from launchcheck.config import get_settings
 
-Purpose = Literal["auth_attempt", "otp_request"]
+Purpose = Literal["auth_attempt", "otp_request", "webhook_unsigned"]
+# Webhook probu (A1.8, §10.3): sahte "ödeme başarılı" GÖNDERİLEMEZ. Gövde yalnızca bu anahtarları
+# taşıyabilir, `type` bizim önekimizle başlamalı ve aşağıdaki kelimelerden hiçbiri geçmemeli.
+WEBHOOK_KEYS = frozenset({"id", "type", "object", "data"})
+WEBHOOK_TYPE_PREFIX = "launchcheck."
+WEBHOOK_FORBIDDEN = (
+    "paid",
+    "succeed",
+    "success",
+    "complete",
+    "amount",
+    "price",
+    "total",
+    "status",
+    "approv",
+    "subscri",
+    "invoice",
+    "charge",
+    "payment",
+    "checkout",
+    "order",
+    "refund",
+    "credit",
+    "plan",
+    "upgrade",
+    "premium",
+    "balance",
+)
 FAKE_DOMAIN = "test.invalid"
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
 PHONE_RE = re.compile(r"\+?\d[\d\s().-]{6,}\d")
@@ -71,6 +98,19 @@ def _body_text(request: ProbeRequest) -> str:
     return json.dumps(request.json, ensure_ascii=False)
 
 
+def validate_webhook(request: ProbeRequest) -> None:
+    body = request.json
+    if request.form is not None or not isinstance(body, dict):
+        raise MutationError("webhook probu JSON nesnesi olmalı")
+    if not set(body) <= WEBHOOK_KEYS or not str(body.get("type", "")).startswith(
+        WEBHOOK_TYPE_PREFIX
+    ):
+        raise MutationError("webhook probu yalnızca launchcheck.* türünde boş bir olay olabilir")
+    text = json.dumps(body).lower().replace(WEBHOOK_TYPE_PREFIX, "")
+    if any(word in text for word in WEBHOOK_FORBIDDEN):
+        raise MutationError("webhook probu ödeme/başarı anlamı taşıyamaz")
+
+
 def validate(request: ProbeRequest, identity: FakeIdentity) -> None:
     body = _body_text(request)
     if not payload_contains(body, identity.email) and not payload_contains(body, identity.username):
@@ -91,11 +131,10 @@ class ProbeLimiter:
 
     def take(self, purpose: Purpose, url: str) -> None:
         settings = get_settings()
-        limit = (
-            settings.phase3_ratelimit_cost_attempts
-            if purpose == "otp_request"
-            else settings.phase3_ratelimit_free_attempts
-        )
+        limit = {
+            "otp_request": settings.phase3_ratelimit_cost_attempts,
+            "webhook_unsigned": settings.phase3_webhook_attempts,
+        }.get(purpose, settings.phase3_ratelimit_free_attempts)
         key = (purpose, url_template(url))
         if self.counts[key] >= limit:
             raise MutationError(f"{purpose} deneme tavanı ({limit}) aşılamaz")
@@ -114,7 +153,10 @@ async def send_probe(
     request = spec.build(identity)
     if not client.scope.is_in_scope(request.url):
         raise MutationError("kapsam dışı prob")
-    validate(request, identity)
+    if spec.purpose == "webhook_unsigned":
+        validate_webhook(request)
+    else:
+        validate(request, identity)
     limiter.take(spec.purpose, request.url)
     if dry_run:
         plan.add(PlannedWrite(spec.label, "POST", url_template(request.url)))

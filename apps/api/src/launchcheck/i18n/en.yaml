@@ -117,6 +117,7 @@ phase3_reasons:
   applies_when_error: "Technology detection couldn't be completed."
   no_target: "No endpoint to test was found."
 phase3_untested:
+  upload_path_traversal: "Path traversal in file names (../) wasn't tried; it risks writing to an unintended place on the server."
   rtdb_other_instance: "The Realtime Database address in the config doesn't start with the project ID (custom instance or another project), so it wasn't tested."
   storage_list_post: "Listing files inside buckets requires a POST request, so it wasn't tried."
   submission_tables: "Writes weren't tried on tables meant to be writable by anyone (contact forms, newsletters)."
@@ -125,6 +126,15 @@ phase3_untested:
   sms_otp: "Endpoints that send SMS weren't tested, so that no real person receives an SMS."
   post_injection: "Injection in POST bodies and login bypass weren't tried; this version tests only address (GET) parameters."
   graphql_post: "The GraphQL endpoint only accepts POST queries; introspection wasn't tried to avoid using a write method."
+
+# Write consent options on the Phase 3 scan setup screen (single screen)
+phase3_write_options:
+  write_baas:
+    label: "Test writing to the database (Supabase/Firebase)"
+    description: "We add our own marked test record, delete it immediately and verify it's gone. Low risk of side effects. (Recommended)"
+  write_api:
+    label: "Test writing to my app's API"
+    description: "Sends a marked test record to your app's own API. Your business logic may trigger irreversible actions like emails or notifications; I accept this risk."
 
 deep_modules:
   render: "Real visitor view"

@@ -908,6 +908,8 @@ class Settings(BaseSettings):
         ]
     )
     phase3_jwt_max_lifetime_days: int = 30
+    # Webhook imza testi (A1.8): uç başına en fazla bu kadar imzasız boş olay
+    phase3_webhook_attempts: int = 2
     # Injection (A1.4, §9): en fazla bu kadar (uç, parametre) çifti; zaman temelli testlerde
     # beklenen gecikme (sn). Parametre bulunamayan uçlarda denenen yaygın adlar.
     phase3_injection_max_targets: int = 8

@@ -565,3 +565,18 @@ Kaçırabilir: listeleme kapalı ama bilinen yol üzerinden okuma açık olan ku
 
 Yakalar: yapılandırmadaki API anahtarı, referrer'sız bir istekte ücretsiz ve yan etkisiz `getProjectConfig`'e 200 + bizim proje kimliğimizle yanıt veriyorsa (referrer kısıtlaması yok).
 Kaçırabilir: IP veya uygulama kısıtlamalı anahtarlar (bizim sunucudan zaten çalışmaz), anahtarın hangi ücretli API'lere açık olduğu (ücretli API çağrılmaz; düzeltme 4).
+
+## active.generic.webhook_no_signature
+
+Yakalar: keşfedilen (`webhook`, `stripe`, `iyzico`, `ipn`, `callback`...) ve yaygın webhook yollarına imzasız, boş bir `launchcheck.test` olayı gönderildiğinde 2xx ile işlenmesi. 400/401/403/422 güvenli sayılır; 404/405 ve SPA sayfası "uç yok" demektir. Uç başına en fazla 2 deneme. Gövde guard'da denetlenir: yalnızca `id/type/object/data` anahtarları, `launchcheck.` türü; ödeme/başarı anlamı taşıyan tek bir kelime varsa istek gönderilmez (sahte başarı imkânsız).
+Kaçırabilir: imzayı yalnızca bilinen olay türlerinde doğrulayan uçlar (bilinmeyen türü sessizce 200'le geçer: yanlış pozitif riski var, kanıtta yanıt görünür), adı tahmin edilemeyen webhook yolları.
+
+## active.generic.mass_assignment_unauth
+
+Yakalar: yalnızca "uygulama API'sine yazma" onayıyla; keşfedilen, yan etkisi olmayan oluşturma uçlarına (hesap, ödeme, sipariş, e-posta, mesaj, davet, iletişim, yükleme, admin hariç) sentinel'li kayıt + `isAdmin/role/verified` alanları; yanıttaki kayıtta bu alanlar aynı değerle duruyorsa. Kayıt `DELETE <uç>/<id>` ile silinip doğrulanır, silinemezse yetim raporu.
+Kaçırabilir: kayıt/üye olma uçları (hesap oluşturur; bilinçli olarak dokunulmaz), yanıtta kaydı döndürmeyen API'ler, alan adı farklı yetki alanları.
+
+## active.generic.upload_abuse
+
+Yakalar: yalnızca "uygulama API'sine yazma" onayıyla; keşfedilen yükleme uçlarına betik içermeyen, sentinel metinli `.html` dosyası; dönen adres aynı sitede `text/html` olarak, `attachment` olmadan açılıyorsa (kalıcı XSS / oltalama zemini). Dosya silinip doğrulanır.
+Kaçırabilir: SVG/PDF içinde betik (denenmez), yol gezinme (`untested: upload_path_traversal`), dosyayı ayrı alan adında (CDN) sunan yapılar (kapsam dışı; orada risk zaten düşük), adresi yanıtta dönmeyen yüklemeler.

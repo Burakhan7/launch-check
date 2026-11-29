@@ -915,3 +915,22 @@ Burakhan'ın düzeltmeleri. Çelişkide bunlar geçerlidir; spec'in başına not
   - Bedeli: yalnızca belirli koleksiyonlara yazmaya izin veren kurallar kaçabilir (`checks.md`).
 - **Guard'ın silme isteği kuralı genişletildi:** RTDB'nin `/<id>.json` biçimi ve Firestore'un tam kaynak adı (`.../documents/<kol>/<id>`, en az 3 eğik çizgi ve yol sonu eşleşmesi). Birebir eşleşme ilkesi korunuyor.
 - **Testler** (40): Yol önekli kapsamdan kaçma denemeleri, Hosting kanıtı, sahte Firebase üzerinde 3 RTDB yapısı, Firestore ve Storage senaryoları. Başka projeye sıfır istek gittiği doğrulanıyor; API akışı ve tarama başı yeniden doğrulama da testli.
+
+## 2026-11-29 — Faz 3 Aşama 1 / A1.8: yazma onay modeli + webhook + koşullu yazma testleri
+
+- **Onay modeli (§10.2):**
+  - `GET /api/phase3/consent` artık onay metniyle birlikte tek kurulum ekranının yazma seçeneklerini de döndürüyor: `write_baas` (varsayılan açık, "önerilen") ve `write_api` (varsayılan kapalı, "geri alınamaz yan etki riskini kabul ediyorum"). TR/EN, testli.
+  - Varsayılanlar `LC_PHASE3_WRITE_*_DEFAULT`'tan geliyor. `POST /scans` aynı alanları alıyor (A1.1).
+  - Tarama ortasında ek onay yok. Onaysız `mutates` test "atlandı — <tür> yazma onayı verilmedi" oluyor (A1.1'den beri).
+- **Webhook (§10.3):**
+  - Guard'a `webhook_unsigned` prob amacı eklendi. Gövde yalnızca `id/type/object/data` taşıyabiliyor, `type` `launchcheck.` ile başlamalı.
+  - `paid`, `succeed`, `amount`, `status`, `invoice`, `checkout`, `subscription`, `plan`, `upgrade`... gibi tek bir kelime varsa istek **gönderilmiyor**. Sahte "ödeme başarılı" göndermek koda gömülü olarak imkânsız (testli).
+  - Uç başına en fazla 2 deneme (`LC_PHASE3_WEBHOOK_ATTEMPTS`).
+- **Koşullu yazma testleri** (`write_kind="api"`): `mass_assignment_unauth`, `upload_abuse`. Hesap, kayıt, ödeme, sipariş, e-posta, mesaj, bildirim, davet, iletişim ve admin uçlarına **hiç** yazılmıyor (testli: yalnızca yan etkisiz uca POST gitti).
+  - **Upload:** Dosya betik içermiyor (yalnızca sentinel metinli `<p>`). Yol gezinme denenmiyor (`untested: upload_path_traversal`).
+  - Silme isteğinin "oluşturulan kaydı gösteriyor" kuralı, yanıtın döndürdüğü tam dosya adresine de genişletildi (birebir eşleşme).
+- **POST gövdesine injection (A1.4'ten ertelenen):** Aşama 1'de **uygulanmadı**. Gerekçe:
+  - Gövde şeması bilinmeden genel POST injection düşük isabetli. Her deneme de, onay olsa bile, iş mantığını tetikleyebilir.
+  - Düzeltme 5 bunu yalnızca **izin veriyor**, zorunlu tutmuyor. Raporda `untested: post_injection` görünmeye devam ediyor.
+  - Seviye B'de (oturum, iki hesap) uçların gövde şeması gözlemlenebildiğinde yeniden değerlendirilecek.
+- **Onay ekranının arayüzü:** API hazır; ekran A1.9'da (rapor) frontend ile birlikte gelecek.

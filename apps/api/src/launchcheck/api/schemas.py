@@ -144,11 +144,20 @@ class VerifyCheckResult(BaseModel):
     ownership_expires_at: datetime | None = None
 
 
+class WriteOptionOut(BaseModel):
+    key: str  # write_baas | write_api (POST /phase3/scans alan adı)
+    label: str
+    description: str
+    default: bool
+
+
 class ConsentTextOut(BaseModel):
     version: str
     title: str
     body: list[str]
     accept: str
+    # Tek kurulum ekranındaki yazma onayı seçenekleri (§10.2)
+    write_options: list[WriteOptionOut] = Field(default_factory=list)
 
 
 class ActiveScanRequest(BaseModel):

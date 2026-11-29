@@ -118,6 +118,7 @@ phase3_reasons:
   no_target: "Test edilecek bir uç bulunamadı."
 # Testlerin güvenlik gereği bilinçli olarak denemediği alt kısımlar
 phase3_untested:
+  upload_path_traversal: "Dosya adında yol gezinme (../) denenmedi; sunucuda istenmeyen bir yere yazma riski taşır."
   rtdb_other_instance: "Yapılandırmadaki Realtime Database adresi proje kimliğiyle başlamadığı için (özel örnek ya da başka proje) test edilmedi."
   storage_list_post: "Bucket içindeki dosyaları listelemek POST isteği gerektirdiği için denenmedi."
   submission_tables: "İletişim formu, bülten gibi herkesin yazabilmesi tasarım gereği olan tablolara yazma denenmedi."
@@ -126,6 +127,15 @@ phase3_untested:
   sms_otp: "SMS gönderen uçlar, gerçek bir kişiye SMS gitmesin diye test edilmedi."
   post_injection: "POST gövdesine injection ve giriş atlatma denenmedi; bu sürüm yalnızca adres (GET) parametrelerini test ediyor."
   graphql_post: "GraphQL ucu sorguları yalnızca POST ile kabul ediyor; yazma metodu kullanmamak için introspection denenmedi."
+
+# Faz 3 tarama kurulumundaki yazma onayı seçenekleri (tek ekran, §10.2)
+phase3_write_options:
+  write_baas:
+    label: "Veritabanına (Supabase/Firebase) yazmayı test et"
+    description: "Kendi işaretli test kaydımızı ekler, hemen siler ve silindiğini doğrularız. Yan etki riski düşük. (Önerilen)"
+  write_api:
+    label: "Uygulama API'me yazmayı test et"
+    description: "Uygulamanın kendi API'sine işaretli test kaydı gönderir. İş mantığın e-posta, bildirim gibi geri alınamaz işlemler tetikleyebilir; bu riski kabul ediyorum."
 
 deep_modules:
   render: "Gerçek ziyaretçi görünümü"

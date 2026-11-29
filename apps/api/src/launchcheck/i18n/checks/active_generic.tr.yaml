@@ -226,3 +226,38 @@ active.generic.ratelimit_otp_reset:
     - "Kod doğrulama ucuna da deneme sınırı koy ve kodu kısa ömürlü tut."
   fix_prompt: |
     Uygulamamın şifre sıfırlama / OTP gönderme ucunda rate limit yok. Lütfen bu uca IP ve e-posta başına sıkı bir sınır ekle (ör. saatte 3), sınır aşılınca 429 dön, yanıtı adresin kayıtlı olup olmamasından bağımsız tut, kod doğrulama ucuna da deneme sınırı ekle ve kodların ömrünü 10 dakikanın altında tut.
+
+active.generic.webhook_no_signature:
+  title: "Webhook adresin imzasız istekleri kabul ediyor"
+  description: "Ödeme veya entegrasyon webhook'u gibi görünen bir adres, imzası olmayan bir istek aldığında onu reddetmek yerine başarıyla işledi."
+  why_it_matters: "İmza doğrulaması yoksa herkes bu adrese 'ödeme başarılı' gibi sahte bir olay gönderip ücretsiz üyelik, sipariş onayı ya da bakiye elde edebilir."
+  escalation: "Biz bilinçli olarak hiçbir anlam taşımayan, boş bir test olayı gönderdik; sahte ödeme göndermedik. Ama aynı adrese gerçek ödeme sağlayıcının biçiminde 'ödeme tamamlandı' gönderen biri, para ödemeden ücretli özelliklerini açabilir."
+  fix_steps:
+    - "Webhook'u işlemeden önce sağlayıcının imzasını doğrula (Stripe: stripe.webhooks.constructEvent, imza başlığı + gizli anahtar)."
+    - "İmza yoksa veya geçersizse 400 dön ve hiçbir işlem yapma."
+    - "Olayı işlemeden önce sağlayıcının API'sinden olayın gerçek olduğunu doğrula (ör. ödeme kimliğiyle sorgula)."
+  fix_prompt: |
+    Webhook ucum imzasız istekleri kabul ediyor. Lütfen ödeme sağlayıcımın resmi kütüphanesiyle webhook imzasını doğrula (ham gövde + imza başlığı + webhook gizli anahtarı), imza geçersizse 400 dön, aynı olayın iki kez işlenmesini engelle ve bunu test eden bir test yaz.
+
+active.generic.mass_assignment_unauth:
+  title: "API'n yeni kayıtta yetki alanlarını (admin, rol) kabul ediyor"
+  description: "Giriş yapmadan yeni kayıt oluşturan bir adrese 'isAdmin: true' veya 'role: admin' gibi alanlar eklendiğinde bunlar kayda olduğu gibi yazıldı."
+  why_it_matters: "Biri kendine yönetici rolü ya da doğrulanmış hesap işareti verebilir; bu çoğu zaman tüm sistemin kontrolü demektir."
+  escalation: "İşaretli bir test kaydı oluşturup yetki alanının kabul edildiğini gördük ve kaydı sildik. Ama aynı yolla bir saldırgan kendi hesabını 'admin' olarak oluşturur ve yönetim paneline erişir."
+  fix_steps:
+    - "Gelen veriden yalnızca izin verilen alanları al (izin listesi / DTO / şema)."
+    - "Rol, yetki ve doğrulama alanlarını asla istemciden gelen veriyle ayarlama."
+  fix_prompt: |
+    API'mde mass assignment açığı var: istemciden gelen isAdmin/role gibi alanlar kayda yazılıyor. Lütfen oluşturma ve güncelleme uçlarında gelen gövdeyi şema ile doğrulayıp yalnızca izinli alanları al, yetki alanlarını sunucu tarafında belirle ve bunu test et.
+
+active.generic.upload_abuse:
+  title: "Yüklenen HTML dosyaları sitende sayfa olarak açılıyor"
+  description: "Dosya yükleme adresi HTML dosyası kabul ediyor ve bu dosya senin alan adında, tarayıcıda bir web sayfası olarak açılıyor."
+  why_it_matters: "Biri betik içeren bir dosya yükleyip senin alan adınla bir link paylaşabilir: ziyaretçinin oturumu çalınabilir ya da sahte bir giriş sayfası gösterilebilir."
+  escalation: "Biz içinde hiçbir betik olmayan, yalnızca işaret metni taşıyan bir dosya yükledik ve sildik. Ama aynı yolla yüklenen bir betik, senin alan adında çalışır; kullanıcı senin siteni ziyaret ettiğini sanırken oturumu ele geçirilir."
+  fix_steps:
+    - "Yüklemelerde yalnızca izin verilen türleri (ör. jpg, png, pdf) kabul et; içeriği de kontrol et."
+    - "Dosyaları ayrı bir alan adından ya da 'Content-Disposition: attachment' ile sun."
+    - "Dosya adlarını sunucuda yeniden üret; kullanıcının verdiği adı kullanma."
+  fix_prompt: |
+    Dosya yükleme ucum HTML dosyalarını kabul edip aynı alan adında sayfa olarak sunuyor. Lütfen yalnızca izinli MIME türlerini (içerik imzasıyla) kabul et, dosya adlarını sunucuda üret, dosyaları ayrı bir depolama alan adından veya Content-Disposition: attachment ve X-Content-Type-Options: nosniff ile sun.
