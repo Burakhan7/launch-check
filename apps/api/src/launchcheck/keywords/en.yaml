@@ -156,3 +156,8 @@ benchmark:
   company_info: ["inc.", "ltd", "gmbh", "llc", "registered in"]
   discount: ["save*", "discount*", "%", "months free", "off"]
   highlight: ["most popular", "recommended", "best value", "popular"]
+
+# Phase 3 generic pack: sensitive data field names (JSON keys in API responses; split into words)
+phase3:
+  sensitive_fields: [email, "e-mail", phone, mobile, password, passwd, "pwd", "hash", token, secret, ssn, "address*", "birth*", dob, iban, "card*", salary, "patient*", "diagnos*", "prescription*", "role", "is_admin", "admin"]
+  sensitive_fields_strong: [password, passwd, pwd, "hash", token, secret, ssn, iban, "card*", "patient*", "diagnos*"]

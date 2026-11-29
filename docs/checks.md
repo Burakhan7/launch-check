@@ -405,3 +405,53 @@ Kaçırabilir: kapsamdaki sitenin kendi sunucusunun isteği başka bir yere ilet
 
 **Zarar vermeyen yazma.** Yakalar: guard dışından yazma, sentinel'siz kayıt, mevcut kaydı hedefleyen telafi, kapsam dışı yazma, telafi kaydı yazılamadan yazma; temizlik başarısızsa tam tanımlayıcılı yetim raporu üretir.
 Kaçırabilir: hedef API'nin oluşturma isteğine yan etkiyle başka kayıtlar da yazması (tetikleyici, webhook). Bu yüzden yazma testleri ayrı onay ister ve varsayılan olarak kuru modda planlanır.
+
+## active.generic.api_unauth_data
+
+Yakalar: keşifte bulunan kendi API uçlarından (en fazla 15) kimliksiz 200 + JSON dönüp hassas alan ADLARI taşıyanlar. Alan adları kelimelere bölünür (camelCase, snake_case, TR/EN listeler); bir "güçlü" alan (parola, token, T.C. kimlik, IBAN, kart...) tek başına, diğerleri (e-posta, telefon, adres...) en az iki farklı alan birlikteyse sayılır. Kanıtta değer yok.
+Kaçırabilir: koddan çıkarılamayan uçlar (çalışma anında üretilen yollar), sayfalanmış uçların ikinci sayfası, alan adı anlamsız kısaltma olan veriler; JSON olmayan (CSV/XML) yanıtlar.
+
+## active.generic.idor_unauth_object_read
+
+Yakalar: sıralı sayısal ID'li uçta kayıt ve tek bir komşusu kimliksiz, hassas alanlarla ve farklı içerikle dönüyorsa; liste ucu korumalı (401) ama `/<liste>/1`, `/2` açık olan Django/REST tarzı yapılar.
+Kaçırabilir: UUID/rastgele ID'li uçlar (komşu tahmin edilemez; bu Seviye B'de iki hesapla test edilir), yalnızca POST ile okunan kayıtlar, ID'si sorgu parametresinde olan uçlar.
+
+## active.generic.paths_sensitive
+
+Yakalar: Spring Actuator (env, heapdump: HEAD ile, gövde indirilmez), Apache server-status, Go pprof, Symfony profiler, Laravel Telescope/Horizon, Werkzeug konsolu, Django debug toolbar, phpMyAdmin, Adminer, ELMAH, trace.axd; yalnızca içerik imzası tutan ve SPA taban çizgisinden farklı 200 yanıtlar.
+Kaçırabilir: listede olmayan ya da özel yola taşınmış paneller, giriş ekranı arkasındaki paneller (bilinçli: kimliksiz erişim yok), imzası değiştirilmiş temalı sürümler.
+
+## active.generic.dir_listing
+
+Yakalar: Apache/nginx "Index of /", Python http.server, IIS "[To Parent Directory]" ve S3 uyumlu `ListBucketResult` listeleri; config'teki klasörler + keşfedilen script/uç klasörleri.
+Kaçırabilir: listede olmayan klasörler, JS ile çizilen özel dosya tarayıcıları, başka alan adındaki bucket'lar (kapsam dışı).
+
+## active.generic.graphql_introspection
+
+Yakalar: keşfedilen GraphQL yolları + yaygın yollar (`/graphql`, `/api/graphql`, `/v1/graphql`, `/query`) GET ile introspection'a `__schema` döndürüyorsa (Apollo için preflight başlığıyla). Kanıtta yalnızca tip sayısı.
+Kaçırabilir: yalnızca POST kabul eden uçlar (yazma metodu kullanılmaz; raporda `untested: graphql_post`), introspection kapalı ama alan önerileri ("Did you mean...") açık şemalar.
+
+## active.generic.cors_reflect_credentials
+
+Yakalar: GET veya OPTIONS (preflight) yanıtında sahte Origin'i ya da `null`'u yansıtan ve `Access-Control-Allow-Credentials: true` veren ana sayfa + ilk 5 API ucu.
+Kaçırabilir: yalnızca belirli alt yollarda açık CORS, sonek/önek eşleşmesiyle (ör. `*.siten.com.evil`) gevşek izin listesi (aynı alan adına benzer sahte origin denenmez), çerez yerine token kullanan uçlar (orada risk düşük).
+
+## active.generic.redirect_open
+
+Yakalar: config'teki yollarda (`/`, `/login`, `/logout`...) yaygın yönlendirme parametreleri (`next`, `redirect_uri`, `returnTo`...) `//sahte` veya `https://sahte` değeriyle 3xx + dış `Location` veriyorsa. Yol başına tüm parametreler tek istekte denenir; isabette parametre o yolda tek tek bulunur.
+Kaçırabilir: JS ile (istemci tarafı) yapılan yönlendirmeler, listede olmayan parametre adları, `@`/`\` gibi atlatma biçimleri gerektiren kısmi doğrulamalar.
+
+## active.generic.host_header_injection
+
+Yakalar: sahte `X-Forwarded-Host` veya `Host` değeri `Location` başlığına ya da sayfadaki bir linke (`//sahte`, tırnaklı mutlak adres) yansıyorsa; ana sayfa ve şifre sıfırlama sayfaları.
+Kaçırabilir: yansımanın yalnızca gönderilen e-postada olduğu durumlar (e-posta tetiklenmez; bilinçli), CDN'in sahte host'u reddettiği ama başka bir başlıkla atlatılabilen yapılandırmalar.
+
+## active.generic.verbose_errors
+
+Yakalar: bozuk girdiyle (tırnak, `%00`, `%`) tetiklenen 4xx/5xx yanıtlarında Python/Node/Java/PHP/.NET yığın izi, SQL hata metinleri, Werkzeug/Whitelabel/Ignition hata sayfaları, sunucu dosya yolları.
+Kaçırabilir: yalnızca POST gövdesiyle tetiklenen hatalar, hata ayrıntısının yalnızca bir JSON alanında kodlanmış olarak dönmesi, 200 ile dönen hata sayfaları (bilinçli: yanlış pozitif riski).
+
+## active.generic.jwt_weaknesses
+
+Yakalar: ziyaretçiye verilen (çerez ya da sayfa içi) JWT `alg=none` ile üretiliyorsa; kimliksiz 401/403 dönen bir uç, aynı token'ın imzasız (`alg=none`) hâlini kabul edip 2xx dönüyorsa; ömür `LC_PHASE3_JWT_MAX_LIFETIME_DAYS`'ı aşıyorsa. Supabase anon anahtarı hariç.
+Kaçırabilir: yalnızca girişten sonra verilen token'lar (Seviye B), zayıf HMAC anahtarı (kaba kuvvet denenmez), `kid`/`jku` başlık manipülasyonları.

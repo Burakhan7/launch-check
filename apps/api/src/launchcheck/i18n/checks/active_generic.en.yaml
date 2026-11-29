@@ -1,0 +1,131 @@
+# Phase 3 generic pack (active tests). `escalation` is required for every finding.
+
+active.generic.api_unauth_data:
+  title: "Your API returns personal data without login"
+  description: "Some endpoints of your own API return records with sensitive fields such as email, phone or password hash without any login."
+  why_it_matters: "Anyone who knows these addresses (they're visible in your site's code) can bulk-download your users' details. Under data protection law this is a data breach."
+  escalation: "As proof we only recorded field names and the record count; we didn't look at values. Someone sending the same request sees the values too, and by paging through can download your whole user list in minutes."
+  fix_steps:
+    - "Add authentication to these API endpoints; return 401 without a session."
+    - "Even for signed-in users, return only their own records."
+    - "Remove unnecessary fields (password hashes, tokens, internal notes) from responses."
+  fix_prompt: |
+    My app's API returns personal data without login. Please:
+    1. Add authentication to every endpoint that returns user data; return 401 without a session.
+    2. In every endpoint return only the signed-in user's own records (never anyone else's).
+    3. Remove password hashes, tokens and unneeded personal fields from responses; select only what the UI needs.
+    4. Write simple tests for these rules.
+
+active.generic.idor_unauth_object_read:
+  title: "Changing the number in the address shows someone else's record"
+  description: "Changing the number in a record's address by one opens another person's record (with personal fields) without login."
+  why_it_matters: "Because numbers are sequential, someone can start at 1 and walk through every record. This is the most common and easiest data leak to exploit (IDOR)."
+  escalation: "We opened just one neighbouring record and didn't keep its values. An attacker does the same automatically for thousands of records in seconds; anything with a number (orders, invoices, profiles) is exposed."
+  fix_steps:
+    - "Before returning a record, check that the requester owns it."
+    - "Return 401 when not signed in."
+    - "Use random IDs (UUIDs) instead of sequential numbers; but the real fix is the ownership check."
+  fix_prompt: |
+    In my API, records can be read by changing the ID (IDOR). Please:
+    1. In every endpoint that returns a record by ID, check server-side that it belongs to the signed-in user; otherwise return 404.
+    2. Return 401 without a session.
+    3. Use UUIDs instead of sequential numeric IDs for new records.
+    4. Add a test that a request with another user's ID returns 404.
+
+active.generic.paths_sensitive:
+  title: "An admin or debugging panel is publicly accessible"
+  description: "One of the server's admin, monitoring or debugging pages opens without login."
+  why_it_matters: "These pages can show environment variables, secret keys, recent requests or a memory dump. Some even allow running commands on the server."
+  escalation: "We confirmed the page opens and didn't touch its contents. Such pages usually show the database password, API keys and user sessions on one screen; whoever takes them can take over the whole system."
+  fix_steps:
+    - "Disable this path in production or restrict it to the internal network / signed-in admins."
+    - "Turn off debug mode in production."
+    - "Rotate any keys that may have been exposed while the panel was visible."
+  fix_prompt: |
+    An admin/debugging path is publicly accessible on my live site. Please:
+    1. Disable this path (e.g. /actuator, /console, /_profiler, /telescope) in production or restrict it to authenticated admins.
+    2. Turn off debug mode in production.
+    3. List the keys from environment variables that may have been exposed so I can rotate them.
+
+active.generic.dir_listing:
+  title: "Your folders' contents are listed"
+  description: "The server shows a file list to everyone in some folders (an \"Index of /\" page)."
+  why_it_matters: "Anyone who sees the list can download uploaded documents, backups or forgotten files one by one."
+  escalation: "We only confirmed the list is visible. Invoices, ID photos uploaded by users or a backup file could be in it; all can be downloaded without knowing their names."
+  fix_steps:
+    - "Turn off directory listing on the web server (nginx: autoindex off; Apache: Options -Indexes)."
+    - "If you use a bucket, disable public listing."
+    - "Remove sensitive files that appear in the list."
+  fix_prompt: |
+    Directory listing is enabled on my server. Please:
+    1. Disable directory listing in the web server config (nginx autoindex off / Apache Options -Indexes / bucket public list off).
+    2. Serve uploads via signed, expiring links instead of direct folder access.
+
+active.generic.graphql_introspection:
+  title: "Your GraphQL schema is public"
+  description: "Your GraphQL endpoint returns the list of all queries and data types (introspection) without login."
+  why_it_matters: "The schema is the map of your API: in one query it shows which data and admin operations exist. It reduces an attacker's reconnaissance to zero."
+  escalation: "We only counted type names. The schema shows the names and fields of user, payment and admin operations; with this map an attacker doesn't need to guess to find the one query left unprotected."
+  fix_steps:
+    - "Disable introspection in production."
+    - "Enforce authorization in every resolver (even with the schema hidden)."
+  fix_prompt: |
+    Introspection is enabled on my GraphQL server in production. Please disable introspection in production, add authorization checks to every resolver and set query depth/complexity limits.
+
+active.generic.cors_reflect_credentials:
+  title: "Other sites can read your API with a visitor's session (CORS)"
+  description: "Your API answers \"allowed, with cookies\" no matter which site sends the request."
+  why_it_matters: "When your user opens a malicious page, that page can call your API with the user's session and read the response: profile, orders, messages."
+  escalation: "We tested with our own fake address and only looked at the permission headers. In a real attack all it takes is the user clicking a link; every signed-in user's data flows to that page."
+  fix_steps:
+    - "Don't reflect the incoming Origin in Access-Control-Allow-Origin; keep allowed origins in a fixed list."
+    - "Don't allow the \"null\" origin."
+    - "On cookie-authenticated endpoints allow credentials only for your own domains."
+  fix_prompt: |
+    My API's CORS setup reflects the incoming Origin and allows credentials. Please configure CORS with a fixed allow-list of my own domains, reject the "null" origin and enable Access-Control-Allow-Credentials only for that list.
+
+active.generic.redirect_open:
+  title: "Your site can redirect visitors to any site"
+  description: "With a parameter in the address (e.g. ?next=) your site sends the user to an arbitrary external site."
+  why_it_matters: "Scammers can send a trustworthy-looking link that starts with your domain and take users to a fake login page."
+  escalation: "We saw it redirect to an address that doesn't exist and didn't follow it. In reality the link leads to a page imitating your site that collects the user's password; since the link starts with your name, nobody suspects it."
+  fix_steps:
+    - "Limit redirect targets to paths within your own site (starting with \"/\" but not \"//\")."
+    - "If external redirects are needed, use an allow-list of domains."
+  fix_prompt: |
+    My site has an open redirect (parameters like ?next= or ?redirect= send users to external sites). Please validate redirect targets: allow only same-site paths starting with "/" (but not "//"), and send everything else to the home page.
+
+active.generic.host_header_injection:
+  title: "A fake domain gets into the links your site generates (Host header)"
+  description: "When the request's Host / X-Forwarded-Host header is changed, the site builds links or redirects in its response with that fake domain."
+  why_it_matters: "This way the reset link in a \"forgot password\" email can point to the attacker's site; when the user clicks it, the reset code reaches the attacker."
+  escalation: "We saw the reflection and didn't trigger any email. An attacker uses the same trick to request a password reset for a user; when the user clicks the link in the genuine email in their own inbox, the account is taken over."
+  fix_steps:
+    - "When generating links and redirects, use a fixed, configured site URL instead of the incoming Host header."
+    - "Have your reverse proxy accept only requests for your own domains."
+  fix_prompt: |
+    My app uses the incoming Host/X-Forwarded-Host header when generating links. Please build absolute URLs (especially password reset and email links) from a fixed site URL in an environment variable and define an allowed hosts list.
+
+active.generic.verbose_errors:
+  title: "Your error messages reveal internal details"
+  description: "When a malformed request is sent, the site shows a stack trace, SQL error, server file path or a debug page."
+  why_it_matters: "These details reveal your libraries, database type and folder layout, sharpening an attacker's aim."
+  escalation: "We only looked for markers in the error text. But if, for example, a SQL error message appears, input may be flowing straight into a query; that's the first sign of a hole (SQL injection) that can expose the entire database."
+  fix_steps:
+    - "In production show users only a generic error; write details to the server log."
+    - "Turn off debug mode."
+    - "Validate bad input and return a clean 400 response."
+  fix_prompt: |
+    My app shows stack traces / SQL errors / file paths on errors. Please add a global error handler in production: return a generic message with an error ID to users and log details only; turn off debug mode and add input validation.
+
+active.generic.jwt_weaknesses:
+  title: "Your session token (JWT) is weak"
+  description: "The JWT your site issues is either accepted unsigned (alg=none), issued unsigned, or valid for a very long time."
+  why_it_matters: "On a server that accepts unsigned tokens anyone can write themselves a token with any user or role. A very long-lived token can be used for months if stolen."
+  escalation: "We sent the unsigned token to one protected address only to see whether it's accepted. If it is, an attacker makes the token's user \"admin\" and gets every admin operation; no password needed."
+  fix_steps:
+    - "Pin the algorithm when verifying tokens (e.g. only RS256 or HS256) and reject \"none\"."
+    - "Verify the signature on every request."
+    - "Keep access token lifetimes short (minutes/hours) and use refresh tokens."
+  fix_prompt: |
+    My app's JWT verification is weak. Please restrict verification to a fixed algorithm list (reject alg=none), verify the signature on every request, reduce access token lifetime to under an hour and add a refresh token flow.

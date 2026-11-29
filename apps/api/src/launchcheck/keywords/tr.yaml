@@ -183,3 +183,9 @@ benchmark:
   company_info: [mersis, "vergi no*", "ticaret sicil*", "a.s.", "ltd. sti."]
   discount: ["indirim*", "%", "2 ay bedava", "tasarruf*", "avantajli"]
   highlight: ["en populer", "onerilen", "en cok tercih edilen*", "en iyi fiyat"]
+
+# Faz 3 jenerik paket: hassas veri alanı adları (API yanıtındaki JSON anahtarları; kelimelere bölünür)
+phase3:
+  sensitive_fields: [eposta, "e_posta", telefon, cep, sifre, parola, "tc", tckn, "kimlik*", "adres*", "dogum*", iban, "kart*", maas, "hasta*", "tani*", "recete*"]
+  # Tek başına yeterli olanlar (diğerleri en az iki farklı alan birlikteyse sayılır)
+  sensitive_fields_strong: [sifre, parola, tckn, "kimlik*", iban, "kart*", "hasta*", "tani*"]

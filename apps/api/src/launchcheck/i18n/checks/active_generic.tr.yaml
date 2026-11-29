@@ -1,0 +1,132 @@
+# Faz 3 jenerik paket (aktif testler). Her bulguda `escalation` zorunlu: zararsız görünen kanıtın
+# gerçekte ne anlama geldiği (docs/PHASE3-ASAMA1.md §11).
+
+active.generic.api_unauth_data:
+  title: "API'n giriş yapmadan kişisel veri veriyor"
+  description: "Sitenin kendi API'sindeki bazı adresler, hiç giriş yapılmadan e-posta, telefon, parola özeti gibi hassas alanlar içeren kayıtlar döndürüyor."
+  why_it_matters: "Bu adresleri bilen herkes (adresler sitenin kodunda açıkça görünüyor) kullanıcılarının bilgilerini toplu olarak indirebilir. KVKK kapsamında veri ihlali sayılır."
+  escalation: "Kanıt olarak yalnızca alan adlarını ve kayıt sayısını kaydettik, değerlere bakmadık. Ama aynı isteği atan biri değerleri de görür; sayfa sayfa ilerleyerek tüm kullanıcı listeni birkaç dakikada indirebilir."
+  fix_steps:
+    - "Bu API adreslerine giriş kontrolü (oturum/token doğrulaması) ekle; giriş yoksa 401 dönsün."
+    - "Giriş yapmış kullanıcıya bile yalnızca kendi kayıtlarını döndür."
+    - "Yanıttan gereksiz alanları (parola özeti, token, iç notlar) tamamen çıkar."
+  fix_prompt: |
+    Uygulamamın API'si giriş yapmadan kişisel veri döndürüyor. Lütfen:
+    1. Kullanıcı verisi döndüren tüm API uçlarına kimlik doğrulama ekle; oturum yoksa 401 dönsün.
+    2. Her uçta sadece oturumdaki kullanıcının kendi kayıtlarını döndür (başkasının kaydını asla).
+    3. Yanıtlardan parola özeti, token ve gereksiz kişisel alanları çıkar; sadece ekranda gereken alanları seç.
+    4. Bu kuralları test eden basit testler yaz.
+
+active.generic.idor_unauth_object_read:
+  title: "Adresteki numarayı değiştiren başkasının kaydını görebiliyor"
+  description: "Bir kaydın adresindeki numarayı bir artırıp azaltınca, giriş yapmadan başka bir kişiye ait kayıt (kişisel alanlarıyla) açılıyor."
+  why_it_matters: "Numaralar sıralı olduğu için biri 1'den başlayıp tüm kayıtları tek tek gezebilir. Bu, en sık görülen ve en kolay sömürülen veri sızıntısı türüdür (IDOR)."
+  escalation: "Yalnızca bir komşu kaydı açtık ve değerlerini kaydetmedik. Bir saldırgan aynı yöntemle saniyeler içinde binlerce kaydı otomatik olarak gezer; numarası olan her şey (sipariş, fatura, profil) açıktadır."
+  fix_steps:
+    - "Kaydı döndürmeden önce isteği yapanın o kaydın sahibi olduğunu kontrol et."
+    - "Giriş yapılmamışsa 401 dön."
+    - "Tahmin edilebilir sıralı numaralar yerine rastgele kimlikler (UUID) kullan; ama asıl çözüm sahiplik kontrolüdür."
+  fix_prompt: |
+    API'mde ID değiştirerek başkasının kaydı okunabiliyor (IDOR). Lütfen:
+    1. ID ile kayıt döndüren tüm uçlarda, kaydın oturumdaki kullanıcıya ait olduğunu sunucu tarafında kontrol et; değilse 404 dön.
+    2. Oturum yoksa 401 dön.
+    3. Yeni kayıtlarda sıralı sayısal ID yerine UUID kullan.
+    4. "Başka kullanıcının ID'siyle istek 404 döner" testini ekle.
+
+active.generic.paths_sensitive:
+  title: "Yönetim veya hata ayıklama paneli herkese açık"
+  description: "Sunucunun yönetim, izleme ya da hata ayıklama sayfalarından biri giriş istemeden açılıyor."
+  why_it_matters: "Bu sayfalar ortam değişkenlerini, gizli anahtarları, son istekleri veya bellek dökümünü gösterebilir. Bazıları sunucuda komut çalıştırmaya bile izin verir."
+  escalation: "Sayfanın açıldığını doğruladık, içindeki bilgilere dokunmadık. Bu sayfalar genelde veritabanı şifresini, API anahtarlarını ve kullanıcı oturumlarını tek ekranda gösterir; biri bunları alırsa sistemin tamamını ele geçirebilir."
+  fix_steps:
+    - "Bu yolu canlı sunucuda kapat ya da yalnızca iç ağdan/giriş yapmış yöneticiye aç."
+    - "Hata ayıklama modunu (debug) canlıda kapat."
+    - "Panelin göründüğü süre boyunca açığa çıkmış olabilecek anahtarları yenile."
+  fix_prompt: |
+    Canlı sitemde bir yönetim/hata ayıklama yolu herkese açık. Lütfen:
+    1. Bu yolu (ör. /actuator, /console, /_profiler, /telescope) production ortamında devre dışı bırak veya yalnızca kimliği doğrulanmış yöneticilere aç.
+    2. Production'da debug modunu kapat.
+    3. Ortam değişkenlerinde açığa çıkmış olabilecek anahtarları listele ki yenileyeyim.
+
+active.generic.dir_listing:
+  title: "Klasörlerinin içi listeleniyor"
+  description: "Sunucu bazı klasörlerde dosya listesini herkese gösteriyor (\"Index of /\" sayfası)."
+  why_it_matters: "Listeyi gören biri yüklenen belgeleri, yedekleri veya unutulmuş dosyaları tek tek indirebilir."
+  escalation: "Sadece listenin göründüğünü doğruladık. Kullanıcıların yüklediği faturalar, kimlik fotoğrafları veya bir yedek dosyası bu listede olabilir; adını bilmeye gerek kalmadan hepsi indirilebilir."
+  fix_steps:
+    - "Web sunucusunda dizin listelemeyi kapat (nginx: autoindex off; Apache: Options -Indexes)."
+    - "Bucket kullanıyorsan herkese açık listelemeyi kapat."
+    - "Listede görünen hassas dosyaları kaldır."
+  fix_prompt: |
+    Sunucumda dizin listeleme açık. Lütfen:
+    1. Web sunucusu yapılandırmasında dizin listelemeyi kapat (nginx autoindex off / Apache Options -Indexes / bucket public list kapalı).
+    2. Yükleme klasörlerine doğrudan erişim yerine imzalı, süreli linkler kullan.
+
+active.generic.graphql_introspection:
+  title: "GraphQL şeman herkese açık"
+  description: "GraphQL ucun, tüm sorgu ve veri tiplerinin listesini (introspection) giriş istemeden veriyor."
+  why_it_matters: "Şema, API'nin haritasıdır: hangi verilerin ve yönetim işlemlerinin olduğunu tek sorguda gösterir. Saldırganın keşif işini sıfıra indirir."
+  escalation: "Sadece tip adlarını saydık. Şema; kullanıcı, ödeme veya admin işlemlerinin adlarını ve alanlarını gösterir. Saldırgan bu harita ile korumasız kalmış tek bir sorguyu bulmak için deneme yapmak zorunda kalmaz."
+  fix_steps:
+    - "Production'da introspection'ı kapat."
+    - "Her resolver'da yetki kontrolü yap (şema gizli olsa bile)."
+  fix_prompt: |
+    GraphQL sunucumda introspection production'da açık. Lütfen production ortamında introspection'ı kapat, her resolver'a yetki kontrolü ekle ve sorgu derinliği/karmaşıklığı sınırı koy.
+
+active.generic.cors_reflect_credentials:
+  title: "Başka siteler, ziyaretçinin oturumuyla API'ni okuyabiliyor (CORS)"
+  description: "API'n, isteği hangi site gönderirse göndersin \"izin var, çerezlerle birlikte\" yanıtı veriyor."
+  why_it_matters: "Kullanıcın kötü niyetli bir sayfayı açtığında o sayfa, kullanıcının oturumuyla senin API'ne istek atıp yanıtı okuyabilir: profil, siparişler, mesajlar."
+  escalation: "Kendi sahte adresimizle denedik ve yalnızca izin başlıklarına baktık. Gerçek bir saldırıda tek gereken, kullanıcının bir linke tıklamasıdır; giriş yapmış her kullanıcının verisi o sayfaya akar."
+  fix_steps:
+    - "Access-Control-Allow-Origin'e gelen Origin'i yansıtma; izinli adresleri sabit bir listede tut."
+    - "\"null\" Origin'e izin verme."
+    - "Çerezle kimlik doğrulama yapan uçlarda credentials iznini sadece kendi alan adlarına ver."
+  fix_prompt: |
+    API'mdeki CORS ayarı gelen Origin'i yansıtıyor ve credentials'a izin veriyor. Lütfen CORS'u yalnızca kendi alan adlarımdan oluşan sabit bir izin listesiyle yapılandır, "null" origin'i reddet ve Access-Control-Allow-Credentials'ı sadece bu liste için aç.
+
+active.generic.redirect_open:
+  title: "Siten, ziyaretçiyi herhangi bir siteye yönlendirebiliyor"
+  description: "Adresteki bir parametreyle (ör. ?next=) siten, kullanıcıyı dışarıdaki rastgele bir siteye yönlendiriyor."
+  why_it_matters: "Dolandırıcılar senin alan adınla başlayan güvenilir görünen bir link gönderip kullanıcıyı sahte giriş sayfasına götürebilir."
+  escalation: "Hiç var olmayan bir adrese yönlendirdiğini gördük, takip etmedik. Gerçekte bu link, senin sitenin görünümünü taklit eden bir sayfaya gider ve kullanıcının şifresini toplar; link senin adınla başladığı için kimse şüphelenmez."
+  fix_steps:
+    - "Yönlendirme hedefini yalnızca kendi sitenin içindeki yollarla sınırla (\"/\" ile başlayan, \"//\" ile başlamayan)."
+    - "Dış adreslere yönlendirme gerekiyorsa izinli alan adları listesi kullan."
+  fix_prompt: |
+    Sitemde açık yönlendirme var (?next=, ?redirect= gibi parametreler dış siteye yönlendiriyor). Lütfen yönlendirme hedeflerini doğrula: yalnızca "/" ile başlayan (ama "//" ile başlamayan) site içi yollara izin ver, diğerlerini ana sayfaya yönlendir.
+
+active.generic.host_header_injection:
+  title: "Sahte alan adı, sitenin ürettiği linklere giriyor (Host başlığı)"
+  description: "İstekteki Host / X-Forwarded-Host başlığını değiştirince, site yanıtındaki linkleri veya yönlendirmeyi o sahte alan adıyla üretiyor."
+  why_it_matters: "\"Şifremi unuttum\" e-postasındaki sıfırlama linki bu şekilde saldırganın sitesine gidebilir; kullanıcı tıklayınca sıfırlama kodu saldırgana ulaşır."
+  escalation: "Yansımanın olduğunu gördük, hiçbir e-posta tetiklemedik. Saldırgan aynı yöntemle bir kullanıcı adına şifre sıfırlama ister; kullanıcı kendi gelen kutusundaki gerçek e-postadaki linke tıkladığında hesabı ele geçirilir."
+  fix_steps:
+    - "Link ve yönlendirme üretirken gelen Host başlığı yerine sabit, yapılandırılmış site adresini kullan."
+    - "Ters vekilde (proxy) yalnızca kendi alan adlarına gelen istekleri kabul et."
+  fix_prompt: |
+    Uygulamam link üretirken gelen Host/X-Forwarded-Host başlığını kullanıyor. Lütfen mutlak URL'leri (özellikle şifre sıfırlama ve e-posta linkleri) ortam değişkenindeki sabit site adresinden üret ve izin verilen host listesi tanımla.
+
+active.generic.verbose_errors:
+  title: "Hata mesajların sistemin iç ayrıntılarını gösteriyor"
+  description: "Bozuk bir istek gönderildiğinde site yığın izi, SQL hatası, sunucu dosya yolu veya hata ayıklama sayfası gösteriyor."
+  why_it_matters: "Bu ayrıntılar kullandığın kütüphaneleri, veritabanı türünü ve klasör yapısını açığa çıkarır; saldırının hedefini netleştirir."
+  escalation: "Sadece hata metnindeki işaretlere baktık. Ama örneğin bir SQL hata mesajı görünüyorsa, girdinin doğrudan sorguya karıştığı anlamına gelebilir; bu, veritabanının tamamının okunabileceği bir açığın (SQL injection) ilk işaretidir."
+  fix_steps:
+    - "Production'da kullanıcıya sadece genel bir hata mesajı göster; ayrıntıları sunucu loguna yaz."
+    - "Debug modunu kapat."
+    - "Hatalı girdileri doğrula ve 400 ile düzgün bir yanıt dön."
+  fix_prompt: |
+    Uygulamam hata durumunda yığın izi / SQL hatası / dosya yolu gösteriyor. Lütfen production'da global bir hata yakalayıcı ekle: kullanıcıya genel mesaj ve hata kimliği dönsün, ayrıntılar sadece loglansın; debug modunu kapat ve girdi doğrulaması ekle.
+
+active.generic.jwt_weaknesses:
+  title: "Oturum token'ın (JWT) zayıf"
+  description: "Sitenin verdiği JWT ya imzasız (alg=none) kabul ediliyor ya da imzasız üretiliyor veya çok uzun süre geçerli."
+  why_it_matters: "İmzasız token kabul eden sunucuda herkes kendine istediği kullanıcı veya rol bilgisiyle token yazabilir. Çok uzun ömürlü token çalınırsa aylarca kullanılabilir."
+  escalation: "İmzasız token'ı yalnızca bir korumalı adrese gönderip kabul edilip edilmediğine baktık. Kabul ediliyorsa saldırgan token'daki kullanıcıyı \"admin\" yapıp tüm yönetim işlemlerine erişir; hiçbir şifre gerekmez."
+  fix_steps:
+    - "Token doğrularken algoritmayı sabitle (ör. yalnızca RS256 veya HS256) ve \"none\"ı reddet."
+    - "İmzayı her istekte doğrula."
+    - "Erişim token'ı ömrünü kısa tut (dakikalar/saatler), yenileme token'ı kullan."
+  fix_prompt: |
+    Uygulamamın JWT doğrulaması zayıf. Lütfen JWT doğrulamada algoritmayı sabit bir listeyle sınırla (alg=none'ı reddet), imzayı her istekte doğrula, erişim token ömrünü 1 saatin altına indir ve yenileme token akışı ekle.

@@ -776,3 +776,20 @@ Burakhan'ın düzeltmeleri. Çelişkide bunlar geçerlidir; spec'in başına not
   - `FindingText.escalation`. Eksik-metin testi `active.*` check'lerinde `escalation`'ı zorunlu tutuyor; eksikse yakalandığı ayrıca testli.
   - Durum, neden ve "test edilmedi" metinleri TR/EN (`phase3_status`, `phase3_reasons`, `phase3_untested`), tamlık testli.
 - **API:** `GET /api/phase3/scans/{id}?lang=` artık `results`, `checks` (gruplar), `summary` ve önem sıralı `findings` (escalation dahil) döner.
+
+## 2026-11-29 — Faz 3 Aşama 1 / A1.2: jenerik paket, yazmayan testler
+
+- **10 test, `active/packs/generic/`:** `api_unauth_data`, `idor_unauth_object_read`, `paths_sensitive`, `dir_listing`, `graphql_introspection`, `cors_reflect_credentials`, `redirect_open`, `host_header_injection`, `verbose_errors`, `jwt_weaknesses`.
+- **Yalnızca güvenli metotlar:** Hepsi GET/HEAD/OPTIONS kullanıyor; testlerde her isteğin metodu kontrol ediliyor. AST testi, paket kodunun istemcinin yazma kapısına (`write`, izin) dokunmadığını doğruluyor.
+- **Kanıt asgari:** Alan **adları**, kayıt sayısı (üst sınır 100), yol. Değerler kanıta girmiyor (testli). IDOR'da yalnızca **bir** komşu kayıt okunuyor.
+- **Hassas alan kuralı:**
+  - Güçlü alanlar (parola, token, T.C. kimlik, IBAN, kart, sağlık) tek başına yetiyor; zayıflar (e-posta, telefon, adres, rol) en az iki farklı alan birlikteyse sayılıyor. Böylece yazar e-postası içeren herkese açık bir blog API'si tek başına bulgu üretmiyor (yanlış-pozitif testi).
+  - Listeler `keywords/{tr,en}.yaml`'da (`phase3.sensitive_fields[_strong]`).
+- **Sahte adresler `.invalid` (RFC 2606):** Hiçbir zaman çözülmüyor, yönlendirme takip edilmiyor. Bu testler SSRF kanaryasına ihtiyaç duymuyor; kanarya yalnızca sunucunun dışarıya istek attığını kanıtlamak için (A1.3).
+- **Verimlilik:**
+  - Açık yönlendirme ilk yazımda 6 yol × 15 parametre × 2 değer = 180 istek atıyordu; 2 istek/sn'de bu tek test için 90 sn demek. Artık yol başına tüm parametreler tek istekte gidiyor; temiz sitede 12 istek (testli).
+  - Paketin temiz bir sitede toplam isteği yaklaşık 150; varsayılan 2 istek/sn ile yaklaşık 75 sn.
+- **Testler:** Her check için en az 3 farklı yapıda pozitif ve en az 2 yanlış-pozitif senaryosu var; yapılar Express, Next.js, Laravel, Django, PHP, Spring, Apache, nginx, S3, Apollo, Hasura (63 test). Notlar `docs/checks.md`'de.
+- **İşaret edilmesi gereken sınırlar:**
+  - GraphQL introspection yalnızca GET ile deneniyor; sadece POST kabul eden uç raporda `untested: graphql_post` olarak görünüyor.
+  - JWT testi yalnızca ziyaretçiye verilen token'lara bakıyor; giriş sonrası token'lar Seviye B'de test edilecek.

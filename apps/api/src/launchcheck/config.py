@@ -848,6 +848,66 @@ class Settings(BaseSettings):
     # Keşif (§3): tarama başında doğrulanmış siteden yeniden çekilen sayfa ve script sınırları
     phase3_discovery_max_scripts: int = 25
     phase3_discovery_max_endpoints: int = 40
+    # Jenerik paket (A1.2). Listeler başlangıç noktasıdır; tespit yanıt içeriğiyle doğrulanır.
+    phase3_generic_max_endpoints: int = 15
+    phase3_redirect_params: list[str] = Field(
+        default_factory=lambda: [
+            "next",
+            "redirect",
+            "redirect_uri",
+            "redirect_url",
+            "url",
+            "return",
+            "return_to",
+            "returnTo",
+            "returnUrl",
+            "continue",
+            "dest",
+            "destination",
+            "goto",
+            "callback",
+            "to",
+        ]
+    )
+    phase3_redirect_paths: list[str] = Field(
+        default_factory=lambda: ["/", "/login", "/signin", "/auth/login", "/logout", "/redirect"]
+    )
+    # Kimliksiz erişilmemesi gereken yönetim/hata ayıklama yolları → önem. İçerik imzasıyla
+    # doğrulanır (packs/generic/exposure.py); Faz 1'in dosya ve API dokümanı yolları burada yok.
+    phase3_sensitive_paths: dict[str, str] = Field(
+        default_factory=lambda: {
+            "/actuator": "medium",
+            "/actuator/env": "high",
+            "/actuator/heapdump": "high",
+            "/server-status": "medium",
+            "/debug/pprof/": "medium",
+            "/_profiler/": "high",
+            "/telescope/requests": "high",
+            "/horizon/dashboard": "medium",
+            "/console": "high",
+            "/__debug__/": "medium",
+            "/phpmyadmin/": "medium",
+            "/adminer.php": "medium",
+            "/elmah.axd": "high",
+            "/trace.axd": "high",
+        }
+    )
+    phase3_graphql_paths: list[str] = Field(
+        default_factory=lambda: ["/graphql", "/api/graphql", "/v1/graphql", "/query"]
+    )
+    phase3_listing_dirs: list[str] = Field(
+        default_factory=lambda: [
+            "/uploads/",
+            "/files/",
+            "/static/",
+            "/assets/",
+            "/images/",
+            "/backup/",
+            "/media/",
+            "/public/",
+        ]
+    )
+    phase3_jwt_max_lifetime_days: int = 30
     # Faz 3 skoru (§12): bulgu başına ceza; en az bir critical varsa skor en fazla bu değer
     phase3_score_penalties: dict[str, int] = Field(
         default_factory=lambda: {"critical": 40, "high": 20, "medium": 8, "low": 3, "info": 0}

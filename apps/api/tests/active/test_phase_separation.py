@@ -87,11 +87,26 @@ def test_phase12_scans_contain_no_active_checks() -> None:
     assert not any(c.id.startswith("active.") for c in registry.all())
 
 
-def test_stage0_has_no_vulnerability_tests() -> None:
-    """§15: Aşama 0'da hiç zafiyet testi yazılmadı; `active/packs/` boş."""
-    assert len(load_active_packs()) == 0
-    modules = [p for p in (ACTIVE_DIR / "packs").rglob("*.py") if p.name != "__init__.py"]
-    assert modules == []
+def test_pack_code_never_writes_directly() -> None:
+    """Paketler istemcinin yazma kapısına (`client.write`, `issue_write_permit`) dokunamaz; yazma
+    yalnızca `ctx.mutations.create` (guard) üzerinden. Jenerik paketin A1.2 testleri hiç yazmaz."""
+    offenders = []
+    for path in (ACTIVE_DIR / "packs").rglob("*.py"):
+        tree = ast.parse(path.read_text("utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Attribute) and node.attr in (
+                "write",
+                "issue_write_permit",
+                "permit_holder",
+                "_permit",
+            ):
+                offenders.append(f"{path.name}:{node.lineno} .{node.attr}")
+    assert offenders == []
+    registry = load_active_packs()
+    assert all(c.id.startswith("active.") for c in registry.all())
+    generic = [c for c in registry.all() if c.pack == "generic"]
+    assert len(generic) >= 10
+    assert not any(c.mutates for c in generic if not c.write_kind)
 
 
 def _imports(path: Path) -> set[str]:
