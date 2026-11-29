@@ -116,7 +116,7 @@ phase3_reasons:
 phase3_untested:
   volatile_rpc: "Veri değiştirebilen (volatile) RPC fonksiyonları, yan etki yaratmamak için çağrılmadı."
   sms_otp: "SMS gönderen uçlar, gerçek bir kişiye SMS gitmesin diye test edilmedi."
-  post_injection: "POST gövdesine injection, uygulama API'ne yazma onayı olmadan denenmedi."
+  post_injection: "POST gövdesine injection ve giriş atlatma denenmedi; bu sürüm yalnızca adres (GET) parametrelerini test ediyor."
   graphql_post: "GraphQL ucu sorguları yalnızca POST ile kabul ediyor; yazma metodu kullanmamak için introspection denenmedi."
 
 deep_modules:

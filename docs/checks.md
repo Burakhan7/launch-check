@@ -460,3 +460,23 @@ Kaçırabilir: yalnızca girişten sonra verilen token'lar (Seviye B), zayıf HM
 
 Yakalar: keşfedilen uçlar + sık "adres çeken" yollarda (`/_next/image`, `/api/preview`, `/api/og`, `/api/proxy`...) URL kabul eden yaygın parametrelere (`url`, `image`, `link`, `feed`, `webhook`...) verilen tahmin edilemez kanarya adresine sunucudan HTTP isteği gelirse (kör SSRF dahil). Yol başına tek istek; isabet yolu hangi parametre olduğunu söyler.
 Kaçırabilir: yalnızca POST gövdesiyle adres alan uçlar (yazma onayı gerekir), HTTPS'i zorunlu tutan çekiciler (kanarya Aşama 1'de yalnızca HTTP), **HTTP çıkışı kapalı ama DNS çözen** sunucular. Gelecek: yetkili DNS logu ile DNS düzeyi kanarya (Aşama 1 sonrası), HTTPS wildcard sertifika (DNS-01). Ayrıca `LC_PHASE3_CANARY_WAIT_S`'tan (10 sn) geç çeken kuyruklu sistemler.
+
+## active.generic.inj_sql
+
+Yakalar: GET parametrelerinde (koddan bilinen parametreler, yoksa `id`/`q`; en fazla 8 çift) tırnaklı, çift tırnaklı ve sayısal bağlamda doğru/yanlış koşul farkı (doğru koşul taban yanıtıyla aynı, yanlış koşul farklı, doğru koşul tekrar aynı); MySQL `SLEEP`, PostgreSQL `pg_sleep`, MSSQL `WAITFOR` ile zaman temelli kör SQLi (iki kez + gecikmesiz kontrol). Zararsız metadata olarak veritabanı TÜRÜ (yerleşik ifadelerle doğru/yanlış).
+Kaçırabilir: POST gövdesindeki parametreler (bu sürüm GET; `untested: post_injection`), yalnızca hata mesajıyla sızan SQLi (verbose_errors bunu ayrıca yakalar), ikinci derece (saklanıp sonra çalışan) injection, WAF arkasında payload'ı engellenen ama başka kodlamayla geçen durumlar.
+
+## active.generic.inj_nosql
+
+Yakalar: GET sorgu dizesinde `param[$ne]=<eşleşmeyen>` operatörü, aynı değerin düz hâline göre daha fazla kayıt döndürüyorsa (Express `qs` + MongoDB). Kayıtlara bakılmaz; yalnızca sayı.
+Kaçırabilir: JSON gövdeli NoSQL injection ve login atlatma (bilinçli: birinin hesabına girmek olur; düzeltme 5), `$regex`/`$where` gibi diğer operatörler.
+
+## active.generic.inj_command
+
+Yakalar: GET parametresine `;`, `|`, `$()` ve ters tırnakla eklenen `sleep` komutunun yanıtı tam gecikme kadar uzatması (iki kez + `sleep 0` kontrolü).
+Kaçırabilir: çıktıyı arka planda/kuyrukta çalıştıran sistemler (gecikme yanıta yansımaz), Windows (`timeout`/`ping` gerekir), yalnızca POST'la tetiklenenler.
+
+## active.generic.inj_ssti
+
+Yakalar: `{{7*7}}` (Jinja2/Twig/Nunjucks), `${7*7}` (FreeMarker/JS şablonları), `<%= 7*7 %>` (ERB/EJS), `#{7*7}` (Pug/Ruby) ifadelerinin benzersiz işaretler arasında 49 olarak hesaplanması ve ikinci ifadeyle (56) doğrulanması.
+Kaçırabilir: yalnızca istemci tarafında (tarayıcıda) çalışan şablonlar (sunucu açığı değil), çıktısı sayfaya yansımayan şablonlar (e-posta), farklı sözdizimli motorlar (Smarty `{7*7}` vb.).

@@ -147,3 +147,58 @@ active.generic.ssrf:
     2. DNS çözümünden sonra IP'yi kontrol et; özel, loopback, link-local (169.254.169.254 dahil) adresleri reddet ve yönlendirmeleri takip ederken her adımda tekrar kontrol et.
     3. Next.js'te next.config images.remotePatterns'i sadece kendi alan adlarımla sınırla.
     4. Bu kuralları test eden testler yaz.
+
+active.generic.inj_sql:
+  title: "Veritabanına komut enjekte edilebiliyor (SQL injection)"
+  description: "Adresteki bir parametreye eklenen SQL koşulu, veritabanının verdiği yanıtı değiştirdi (ya da sorguyu bekletti). Yani girdi doğrudan veritabanı sorgusuna karışıyor."
+  why_it_matters: "SQL injection, tüm veritabanının okunabildiği, değiştirilebildiği ve silinebildiği en tehlikeli açıklardan biridir. Otomatik araçlarla dakikalar içinde sömürülür."
+  escalation: "Kanıt olarak yalnızca doğru/yanlış koşulun yanıtı değiştirdiğini ve veritabanının türünü gördük; hiçbir tabloya bakmadık. Ama bunu yapabilmemiz, aynı açıkla kullanıcı tablonu, parolaları ve siparişleri de okuyabileceğimiz anlamına gelir. Önemsiz bir bilgiyi çekebilmek, her bilgiyi çekebilmenin kapısıdır; biz kasıtlı olarak dokunmadık, kötü niyetli biri dokunurdu."
+  fix_steps:
+    - "Bu parametreyi kullanan sorguyu parametreli sorguya (prepared statement) çevir; girdiyi asla metin birleştirme ile sorguya ekleme."
+    - "ORM kullanıyorsan ham sorgu (raw query) yerlerini bul ve parametreli hâle getir."
+    - "Veritabanı kullanıcısının yetkilerini en aza indir."
+    - "Açık bir süredir varsa erişim loglarını kontrol et ve parolaları sıfırlatmayı düşün."
+  fix_prompt: |
+    Uygulamamda SQL injection açığı var (bir GET parametresi sorguya doğrudan ekleniyor). Lütfen:
+    1. Kullanıcı girdisini SQL'e metin birleştirme ile ekleyen tüm yerleri bul (raw query, template string).
+    2. Hepsini parametreli sorgulara / ORM sorgu oluşturucuya çevir.
+    3. Parametre türlerini doğrula (sayı beklenen yerde sayıya çevir).
+    4. Veritabanı kullanıcısının yetkilerini sadece gereken tablolara indir.
+    5. Bu uç için injection denemesinin başarısız olduğunu gösteren bir test ekle.
+
+active.generic.inj_nosql:
+  title: "Veritabanı sorgun dışarıdan değiştirilebiliyor (NoSQL injection)"
+  description: "Adresteki bir parametreye MongoDB tarzı bir operatör ([$ne]) eklenince sorgu 'eşleşmeyen her şeyi getir' anlamına geldi ve normalde boş dönmesi gereken istek kayıt döndürdü."
+  why_it_matters: "Aynı yöntemle filtreler atlatılır, başka kullanıcıların kayıtları listelenir; giriş formunda kullanılırsa şifresiz giriş yapılabilir."
+  escalation: "Yalnızca dönen kayıt sayısını gördük, kayıtlara bakmadık ve giriş denemesi yapmadık. Ama aynı operatör giriş formunda kullanılırsa saldırgan şifre bilmeden ilk kullanıcının (çoğu zaman yöneticinin) hesabına girer."
+  fix_steps:
+    - "Sorguya gelen değerlerin düz metin/sayı olduğunu doğrula; nesne veya $ ile başlayan anahtarları reddet."
+    - "Express'te query parser'ı basit moda al ya da mongo-sanitize benzeri bir temizleyici kullan."
+    - "Şemalı doğrulama (zod, joi) ile her parametrenin türünü sabitle."
+  fix_prompt: |
+    Uygulamamda NoSQL (MongoDB operatör) injection açığı var: sorgu parametreleri nesne olarak sorguya gidiyor. Lütfen tüm girişleri şema ile doğrula (string/number), $ ile başlayan anahtarları ve nesne değerleri reddet, Express query parser'ını güvenli moda al ve bu ucun [$ne] gibi operatörleri reddettiğini gösteren bir test ekle.
+
+active.generic.inj_command:
+  title: "Sunucunda komut çalıştırılabiliyor (komut enjeksiyonu)"
+  description: "Adresteki bir parametreye eklenen 'bekle' komutu sunucunun yanıtını tam o süre kadar geciktirdi. Yani girdi sunucuda bir komutun parçası olarak çalışıyor."
+  why_it_matters: "Bu, sunucunun tamamen ele geçirilmesi demektir: dosyalar, gizli anahtarlar, veritabanı ve aynı sunucudaki her şey."
+  escalation: "Kanıt olarak yalnızca zararsız bir 'bekle' komutu çalıştırdık; başka hiçbir komut çalıştırmadık, dosya okumadık. Ama 'bekle' çalışıyorsa 'tüm dosyaları gönder' ya da 'her şeyi sil' de çalışır. Bu açıkla saldırganın sunucunda yapamayacağı şey yoktur."
+  fix_steps:
+    - "Kullanıcı girdisini asla shell komutuna ekleme; komut çalıştırman gerekiyorsa argümanları liste olarak ver (shell=False)."
+    - "Mümkünse komut yerine dilin kendi kütüphanesini kullan."
+    - "Girdiyi sıkı bir izin listesiyle doğrula."
+    - "Sunucunun ele geçirilmiş olabileceğini varsay: anahtarları yenile, logları incele."
+  fix_prompt: |
+    Uygulamamda komut enjeksiyonu açığı var: bir parametre shell komutuna ekleniyor. Lütfen kullanıcı girdisinin shell'e ulaştığı tüm yerleri bul (exec, system, child_process, subprocess shell=True), bunları argüman listesiyle çalışan güvenli çağrılara ya da kütüphane fonksiyonlarına çevir, girdiyi izin listesiyle doğrula ve bu ucun ";sleep" gibi girdileri reddettiğini gösteren bir test ekle.
+
+active.generic.inj_ssti:
+  title: "Sayfa şablonuna kod enjekte edilebiliyor (SSTI)"
+  description: "Adresteki bir parametreye yazılan {{7*7}} gibi bir ifade sayfada 49 olarak hesaplandı. Yani girdi, sunucudaki şablon motorunda kod olarak çalışıyor."
+  why_it_matters: "Şablon enjeksiyonu çoğu motorda sunucuda istenen kodu çalıştırmaya kadar gider: dosyalar, anahtarlar, sunucunun tamamı."
+  escalation: "Kanıt olarak yalnızca bir çarpma işlemi hesaplattık. Ama çarpma yapan şablon motoru, aynı yoldan sunucuda komut çalıştırabilir; bu açık çoğu zaman sunucunun tamamen ele geçirilmesiyle sonuçlanır."
+  fix_steps:
+    - "Kullanıcı girdisini şablonun kendisine ekleme; sadece şablona değişken olarak ver."
+    - "Şablon motorunun otomatik kaçış (autoescape) özelliğini açık tut."
+    - "Kullanıcıdan şablon alman gerekiyorsa sandbox modlu bir motor kullan."
+  fix_prompt: |
+    Uygulamamda sunucu tarafı şablon enjeksiyonu (SSTI) var: kullanıcı girdisi şablon metnine ekleniyor. Lütfen girdiyi şablon kaynağına eklemek yerine render değişkeni olarak geçir, autoescape'i aç ve bu ucun {{7*7}} gibi ifadeleri hesaplamadığını gösteren bir test ekle.

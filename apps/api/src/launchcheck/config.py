@@ -908,6 +908,11 @@ class Settings(BaseSettings):
         ]
     )
     phase3_jwt_max_lifetime_days: int = 30
+    # Injection (A1.4, §9): en fazla bu kadar (uç, parametre) çifti; zaman temelli testlerde
+    # beklenen gecikme (sn). Parametre bulunamayan uçlarda denenen yaygın adlar.
+    phase3_injection_max_targets: int = 8
+    phase3_injection_sleep_s: float = 3.0
+    phase3_injection_default_params: list[str] = Field(default_factory=lambda: ["id", "q"])
     # SSRF kanaryası (A1.3): dinleyicinin dakikalık kayıt sınırı, isabet için bekleme süresi,
     # URL kabul eden parametre adları ve sık görülen "adres çeken" uçlar
     phase3_canary_rate_per_min: int = 300

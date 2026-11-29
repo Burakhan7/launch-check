@@ -146,3 +146,58 @@ active.generic.ssrf:
     2. Check the IP after DNS resolution; reject private, loopback and link-local (including 169.254.169.254) addresses, and re-check at every redirect step.
     3. In Next.js, limit next.config images.remotePatterns to my own domains only.
     4. Write tests for these rules.
+
+active.generic.inj_sql:
+  title: "Commands can be injected into your database (SQL injection)"
+  description: "A SQL condition added to a parameter in the address changed the database's answer (or delayed the query). So input flows straight into the database query."
+  why_it_matters: "SQL injection is one of the most dangerous holes: the entire database can be read, changed and deleted. Automated tools exploit it in minutes."
+  escalation: "As proof we only saw that a true/false condition changes the response, plus the database type; we didn't look at any table. But being able to do this means the same hole lets us read your user table, passwords and orders. Being able to pull a trivial fact is the door to pulling every fact; we deliberately didn't touch anything, a malicious actor would."
+  fix_steps:
+    - "Turn the query using this parameter into a parameterized query (prepared statement); never add input to a query by string concatenation."
+    - "If you use an ORM, find raw query spots and parameterize them."
+    - "Minimize the database user's privileges."
+    - "If the hole has existed for a while, check access logs and consider forcing password resets."
+  fix_prompt: |
+    My app has a SQL injection vulnerability (a GET parameter is added directly to a query). Please:
+    1. Find every place that adds user input to SQL by string concatenation (raw queries, template strings).
+    2. Convert them all to parameterized queries / the ORM query builder.
+    3. Validate parameter types (cast to number where a number is expected).
+    4. Restrict the database user's privileges to the tables it needs.
+    5. Add a test showing an injection attempt against this endpoint fails.
+
+active.generic.inj_nosql:
+  title: "Your database query can be altered from outside (NoSQL injection)"
+  description: "Adding a MongoDB-style operator ([$ne]) to a parameter turned the query into 'fetch everything that doesn't match', and a request that should return nothing returned records."
+  why_it_matters: "The same technique bypasses filters and lists other users' records; used on a login form it allows logging in without a password."
+  escalation: "We only saw the number of returned records; we didn't look at them and didn't try to log in. But the same operator on a login form lets an attacker into the first user's account (often the admin's) without knowing the password."
+  fix_steps:
+    - "Validate that query values are plain strings/numbers; reject objects and keys starting with $."
+    - "In Express set the query parser to simple mode or use a sanitizer like mongo-sanitize."
+    - "Pin every parameter's type with schema validation (zod, joi)."
+  fix_prompt: |
+    My app has a NoSQL (MongoDB operator) injection vulnerability: query parameters reach the query as objects. Please validate all input with a schema (string/number), reject keys starting with $ and object values, put Express's query parser in safe mode and add a test showing this endpoint rejects operators like [$ne].
+
+active.generic.inj_command:
+  title: "Commands can be run on your server (command injection)"
+  description: "A 'wait' command added to a parameter delayed your server's response by exactly that long. So input runs as part of a command on the server."
+  why_it_matters: "This means full server takeover: files, secret keys, the database and everything on the same server."
+  escalation: "As proof we only ran a harmless 'wait' command; we ran nothing else and read no files. But if 'wait' runs, 'send me all files' or 'delete everything' runs too. With this hole there's nothing an attacker can't do on your server."
+  fix_steps:
+    - "Never add user input to a shell command; if you must run a command pass arguments as a list (shell=False)."
+    - "Where possible use your language's library instead of a command."
+    - "Validate input against a strict allow-list."
+    - "Assume the server may be compromised: rotate keys and review logs."
+  fix_prompt: |
+    My app has a command injection vulnerability: a parameter is added to a shell command. Please find every place user input reaches a shell (exec, system, child_process, subprocess shell=True), convert them to safe calls with argument lists or library functions, validate input with an allow-list and add a test showing this endpoint rejects input like ";sleep".
+
+active.generic.inj_ssti:
+  title: "Code can be injected into your page templates (SSTI)"
+  description: "An expression like {{7*7}} written into a parameter was calculated as 49 on the page. So input runs as code in the server's template engine."
+  why_it_matters: "In most engines template injection leads all the way to running arbitrary code on the server: files, keys, the whole server."
+  escalation: "As proof we only had it calculate a multiplication. But a template engine that multiplies can run commands on the server by the same path; this hole usually ends in full server takeover."
+  fix_steps:
+    - "Don't add user input to the template itself; pass it to the template only as a variable."
+    - "Keep the template engine's autoescape on."
+    - "If you must accept templates from users, use an engine in sandbox mode."
+  fix_prompt: |
+    My app has server-side template injection (SSTI): user input is added to template text. Please pass input as a render variable instead of adding it to the template source, enable autoescape and add a test showing this endpoint doesn't evaluate expressions like {{7*7}}.

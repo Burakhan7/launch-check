@@ -816,3 +816,28 @@ Burakhan'ın düzeltmeleri. Çelişkide bunlar geçerlidir; spec'in başına not
 - **Testler:** Next.js görsel optimizasyonu, Express link önizleme ve keşfedilmiş PHP içe aktarma ucu için pozitif senaryolar var. Yanlış pozitif senaryoları: adresi sayfaya yazıp çekmeyen sunucu, hiç çekmeyen sunucu, başka taramanın isabeti.
 - **Gelecek (spec §19):** DNS düzeyi kanarya (HTTP çıkışı kapalı ama DNS çözen sunucular) ve HTTPS wildcard sertifika (DNS-01). `checks.md`'ye yazıldı.
 - **Burakhan:** DNS'e `*.oob` A kaydı ekleyecek (`docs/ops.md`). Kod ve testler kayıt olmadan tamam; kayıt canlı doğrulama (A1.10) için gerekli.
+
+## 2026-11-29 — Faz 3 Aşama 1 / A1.4: injection paketi
+
+- **Testler:** `active.generic.inj_sql`, `inj_nosql`, `inj_command`, `inj_ssti`. Hepsi critical, hepsi yalnızca GET.
+- **Hedefler:**
+  - Keşif artık koddaki uç adreslerinin sorgu parametresi ADLARINI da topluyor (`Discovery.params`).
+  - Önce bu parametreler kullanılıyor; yoksa yaygın adlar (`id`, `q`) ve ana sayfadaki `q`.
+  - En fazla `LC_PHASE3_INJECTION_MAX_TARGETS` (8) çift. Taban yanıtı 5xx olanlar eleniyor.
+  - Hedefler dört test arasında paylaşılıyor, taban istekleri tekrar atılmıyor.
+- **Zararsızlık, koda gömülü ve testli:**
+  - Payload'larda yalnızca koşul (`AND 7=7/7=8`), gecikme (`SLEEP`, `pg_sleep`, `WAITFOR`, `sleep`) ve aritmetik var. Her payload'da ve testlerde giden her isteğin sorgusunda `FORBIDDEN_TOKENS` (`union`, `insert`, `update`, `delete`, `drop`, `from`, `into`, `rm`, `cat`) ve tablo adı benzeri kelimelerin olmadığı doğrulanıyor.
+  - Gerçek satır okunmuyor.
+- **SQL'de "zararsız metadata"** (spec §9) = veritabanının **türü**. Yerleşik ifadeler doğru/yanlış olarak deneniyor: `version() LIKE 'PostgreSQL%'`, `@@version_comment`, `@@SERVERNAME`, `sqlite_version()`; en fazla 4 istek.
+  - Sürümü, veritabanı adını ya da kullanıcıyı kör yöntemle çıkarmak karakter karakter yüzlerce istek ister; hedefi yorar, "asgari prob" ilkesine de aykırı. Yapılmıyor.
+  - "Okuyabiliyoruz" kanıtı tür bilgisiyle sağlanıyor. `LC_PHASE3_INJECTION_READ_METADATA=false` ise bu adım da atlanıyor.
+- **Zaman temelli doğrulama:**
+  - Gecikme ≥ taban + %80 × `LC_PHASE3_INJECTION_SLEEP_S` (3 sn) olmalı.
+  - İki kez görülmeli ve gecikmesiz kontrol (`SLEEP(0)`) hızlı dönmeli. Her yanıtı yavaş olan sunucu yanlış pozitif üretmiyor (testli).
+- **POST gövdesi ve login atlatma:**
+  - Bu sürümde **hiç** denenmiyor. Her injection sonucunda `untested: post_injection` görünüyor.
+  - Düzeltme 5 bunlara "uygulama API'sine yazma onayıyla" izin veriyor. Ama mevcut mutation guard yalnızca sentinel'li **oluşturma** yazmalarına izin veriyor; injection POST'u bir "oluşturma" değil.
+  - Bunu açmak guard'a yeni, ayrıca kısıtlı bir "API probu" yolu eklemeyi gerektiriyor; yazma onay modeliyle birlikte A1.8'de ele alınacak. Şimdilik en güvenli seçenek: denememek ve bunu raporda açıkça söylemek.
+- **Yaklaşık istek sayısı** (temiz site, 8 hedef): SQL ~80, komut ~32, SSTI ~32, NoSQL ~16, taban 8 → ~170.
+  - Jenerik paket (~150) ve SSRF (~20) ile birlikte ~340 istek ediyor; 2 istek/sn ile ~3 dk. Tarama başına 1500 istek bütçesinin içinde.
+- **Testler** (23): Her test için 3 farklı yapı (Express+MySQL tırnaklı, PHP+Postgres sayısal, Laravel+MSSQL kör zaman; Mongo operatörü 3 uç; PHP/Python/Node komut ayırıcıları; Jinja2/FreeMarker/ERB). Yanlış pozitif senaryoları: arama sayfası yansıması, her şeyi yavaş sunucu, değişken içerikli sayfa, girdiyi olduğu gibi gösteren sayfa, sayfada doğal olarak 49 ve 56 geçmesi.

@@ -63,6 +63,8 @@ class FirebaseProject:
 @dataclass
 class Discovery:
     endpoints: list[str] = field(default_factory=list)  # sitenin kendi uçları (tam URL)
+    # Uç → koddaki sorgu parametresi adları ("/api/items?category=" → ["category"]); injection için
+    params: dict[str, list[str]] = field(default_factory=dict)
     graphql: list[str] = field(default_factory=list)
     supabase: list[SupabaseProject] = field(default_factory=list)
     firebase: list[FirebaseProject] = field(default_factory=list)
@@ -103,6 +105,27 @@ def extract_endpoints(texts: list[str], origin: str, limit: int) -> list[str]:
                 if len(found) >= limit:
                     return found
     return found
+
+
+PARAM_NAME_RE = re.compile(r"(?:^|&)([A-Za-z_][\w.\[\]-]{0,40})=")
+MAX_PARAMS_PER_ENDPOINT = 6
+
+
+def extract_params(texts: list[str], origin: str) -> dict[str, list[str]]:
+    """Koddaki uç adreslerinin sorgu kısmından parametre ADLARI (değerler alınmaz)."""
+    out: dict[str, list[str]] = {}
+    for text in texts:
+        for rx in (FETCH_CALL_RE, API_LITERAL_RE):
+            for m in rx.finditer(text):
+                path, _, query = m.group(1).partition("?")
+                if not query or "${" in path:
+                    continue
+                url = origin + (path.rstrip("/") or "/")
+                names = out.setdefault(url, [])
+                for name in PARAM_NAME_RE.findall(query):
+                    if name not in names and len(names) < MAX_PARAMS_PER_ENDPOINT:
+                        names.append(name)
+    return {k: v for k, v in out.items() if v}
 
 
 def extract_supabase(texts: list[str]) -> list[SupabaseProject]:
@@ -170,6 +193,7 @@ async def discover(
             texts.append(response.body[:MAX_SCRIPT_BYTES_FOR_SCAN].decode("utf-8", "replace"))
     root = f"{urlsplit(origin).scheme}://{urlsplit(origin).netloc}"
     out.endpoints = extract_endpoints(texts, root, max_endpoints)
+    out.params = extract_params(texts, root)
     out.graphql = [
         root + p
         for p in dict.fromkeys(m.group(1) for t in texts for m in GRAPHQL_HINT_RE.finditer(t))

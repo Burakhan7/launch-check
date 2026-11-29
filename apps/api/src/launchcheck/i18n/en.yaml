@@ -115,7 +115,7 @@ phase3_reasons:
 phase3_untested:
   volatile_rpc: "RPC functions that can change data (volatile) were not called, to avoid side effects."
   sms_otp: "Endpoints that send SMS weren't tested, so that no real person receives an SMS."
-  post_injection: "Injection in POST bodies wasn't tried without permission to write to your app's API."
+  post_injection: "Injection in POST bodies and login bypass weren't tried; this version tests only address (GET) parameters."
   graphql_post: "The GraphQL endpoint only accepts POST queries; introspection wasn't tried to avoid using a write method."
 
 deep_modules:
