@@ -54,7 +54,8 @@ def new_consent_record(
     origins: list[str],
     level: str,
     version: int,
-    allow_mutations: bool,
+    allow_baas_writes: bool,
+    allow_api_writes: bool,
     ip: str,
     salt: str,
 ) -> ConsentRecord:
@@ -65,6 +66,7 @@ def new_consent_record(
         scope={"origins": sorted(origins)},
         level=level,
         consent_text_version=str(version),
-        allow_mutations=allow_mutations,
+        allow_baas_writes=allow_baas_writes,
+        allow_api_writes=allow_api_writes,
         ip_hash=hash_ip(ip, salt),
     )

@@ -833,6 +833,26 @@ class Settings(BaseSettings):
     # sabit tuz (HMAC anahtarı). Tuz .env'de durur, repoda değil; boşsa Faz 3 taraması açılmaz.
     phase3_consent_text_version: int = 1
     phase3_consent_ip_salt: str = ""
+    # --- Faz 3 Aşama 1 (docs/PHASE3-ASAMA1.md §14) ---
+    # Yazma onayı varsayılanları (§10.1): BaaS veri katmanı açık, uygulama API'si kapalı
+    phase3_write_baas_default: bool = True
+    phase3_write_api_default: bool = False
+    # SSRF kanaryası (§7): <scan>-<nonce>.<alan> adresleri ayrı dinleyiciye gider; boşsa SSRF
+    # testi "atlandı" olur
+    phase3_canary_domain: str = ""
+    # Rate-limit testi (§8): para harcatmayan uç / e-posta-OTP gibi para-duyarlı uç deneme sayısı
+    phase3_ratelimit_free_attempts: int = 20
+    phase3_ratelimit_cost_attempts: int = 5
+    # Injection kanıtı: zararsız metadata (DB sürümü, kullanıcı adı) okunsun mu (§9)
+    phase3_injection_read_metadata: bool = True
+    # Keşif (§3): tarama başında doğrulanmış siteden yeniden çekilen sayfa ve script sınırları
+    phase3_discovery_max_scripts: int = 25
+    phase3_discovery_max_endpoints: int = 40
+    # Faz 3 skoru (§12): bulgu başına ceza; en az bir critical varsa skor en fazla bu değer
+    phase3_score_penalties: dict[str, int] = Field(
+        default_factory=lambda: {"critical": 40, "high": 20, "medium": 8, "low": 3, "info": 0}
+    )
+    phase3_score_critical_cap: int = 20
     # IP başına günlük sınırlar (Aşama 3'te ödeme kimliğine bağlanacak)
     rate_limit_phase3_verify_per_day: int = 10
     rate_limit_phase3_check_per_hour: int = 30

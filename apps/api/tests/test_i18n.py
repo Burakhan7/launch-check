@@ -2,8 +2,11 @@
 
 import pytest
 
+from launchcheck.active.model import load_active_packs
+from launchcheck.active.results import CheckStatus, NotApplicableReason, SkipReason
 from launchcheck.checks.registry import load_builtin_checks
 from launchcheck.i18n import (
+    REQUIRED_ACTIVE_CHECK_FIELDS,
     REQUIRED_CHECK_FIELDS,
     SUPPORTED_LANGS,
     error_message,
@@ -12,15 +15,20 @@ from launchcheck.i18n import (
     normalize_lang,
 )
 
-CHECK_IDS = [c.id for c in load_builtin_checks().all()]
+ACTIVE_IDS = [c.id for c in load_active_packs().all()]
+CHECK_IDS = [c.id for c in load_builtin_checks().all()] + ACTIVE_IDS
 
 
 def _check_problems(check_id: str, lang: str) -> list[str]:
+    """Faz 3 (active.*) bulgularında `escalation` da zorunlu (PHASE3-ASAMA1 §11)."""
     entry = load_catalog(lang)["checks"].get(check_id)
     if not entry:
         return [f"{lang}: {check_id} eksik"]
     problems = []
-    for field in REQUIRED_CHECK_FIELDS:
+    fields = (
+        REQUIRED_ACTIVE_CHECK_FIELDS if check_id.startswith("active.") else REQUIRED_CHECK_FIELDS
+    )
+    for field in fields:
         value = entry.get(field)
         if field == "fix_steps":
             ok = isinstance(value, list) and value and all(isinstance(s, str) and s for s in value)
@@ -149,3 +157,24 @@ def test_impact_texts_have_no_made_up_numbers() -> None:
             ]
             for text in texts:
                 assert not re.search(r"\d", str(text or "")), (lang, cid, text)
+
+
+def test_missing_escalation_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Faz 3 bulgusunda escalation yoksa eksik-metin testi yakalar."""
+    entry = {f: "x" for f in REQUIRED_CHECK_FIELDS} | {"fix_steps": ["x"]}
+    catalog = {"checks": {"active.fake.probe": entry}}
+    monkeypatch.setattr("tests.test_i18n.load_catalog", lambda lang: catalog)
+    assert _check_problems("active.fake.probe", "tr") == [
+        "tr: active.fake.probe.escalation eksik/boş"
+    ]
+    entry["escalation"] = "Sürümü okuyabilmek, tabloları da okuyabilmek demektir."
+    assert _check_problems("active.fake.probe", "tr") == []
+
+
+@pytest.mark.parametrize("lang", SUPPORTED_LANGS)
+def test_phase3_result_texts_complete(lang: str) -> None:
+    catalog = load_catalog(lang)
+    assert set(catalog["phase3_status"]) == {s.value for s in CheckStatus}
+    reasons = {r.value for r in SkipReason} | {r.value for r in NotApplicableReason}
+    assert reasons <= set(catalog["phase3_reasons"])
+    assert {"volatile_rpc", "sms_otp", "post_injection"} <= set(catalog["phase3_untested"])

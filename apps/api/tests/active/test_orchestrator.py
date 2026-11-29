@@ -19,8 +19,9 @@ from launchcheck.active.engine.killswitch import request_abort
 from launchcheck.active.errors import AbortReason
 from launchcheck.active.model import ActiveCheck, ActiveRegistry
 from launchcheck.active.mutation.guard import Compensation, CreateSpec, WriteRequest
-from launchcheck.active.orchestrator import ActiveOrchestrator, SkipReason
+from launchcheck.active.orchestrator import ActiveOrchestrator
 from launchcheck.active.ownership.challenge import new_verification
+from launchcheck.active.results import NotApplicableReason, SkipReason
 from launchcheck.checks.base import Category, Finding, Severity, TargetType
 from launchcheck.config import get_settings
 from launchcheck.db.models import (
@@ -42,7 +43,8 @@ SM = async_sessionmaker[AsyncSession]
 async def seed(
     sm: SM,
     *,
-    allow_mutations: bool = False,
+    write_baas: bool = False,
+    write_api: bool = False,
     level: str = "A",
     scope: list[str] | None = None,
     phase1_meta: dict[str, Any] | None = None,
@@ -72,7 +74,7 @@ async def seed(
             scope={"origins": scope or [SITE]},
             ownership_id=v.id,
             level=level,
-            options={"allow_mutations": allow_mutations},
+            options={"write_baas": write_baas, "write_api": write_api},
         )
         session.add(scan)
         await session.commit()
@@ -129,7 +131,8 @@ def fake_check(
     *,
     applies: bool | Exception = True,
     level: str = "A",
-    mutates: bool = False,
+    write_kind: str | None = None,
+    requires_backend: str | None = None,
 ) -> type[ActiveCheck]:
     pack = check_id.split(".")[1]
 
@@ -149,7 +152,9 @@ def fake_check(
 
     Fake.pack = pack  # type: ignore[misc]
     Fake.level = level  # type: ignore[assignment]
-    Fake.mutates = mutates  # type: ignore[misc]
+    Fake.mutates = write_kind is not None  # type: ignore[misc]
+    Fake.write_kind = write_kind  # type: ignore[assignment]
+    Fake.requires_backend = requires_backend  # type: ignore[assignment]
     return Fake
 
 
@@ -171,7 +176,12 @@ async def test_inert_scan_sends_only_the_ownership_dns_check(sessionmaker: SM) -
     ]
     assert h.recorder.requests == []  # hedefe HTTP isteği yok
     assert scan.meta["phase3"]["audit"] == {"total": 1, "by_method": {"DNS": 1}}
-    assert scan.meta["phase3"]["checks"] == {"ran": [], "failed": [], "skipped": {}}
+    assert scan.meta["phase3"]["results"] == {}
+    assert scan.meta["phase3"]["summary"] == {
+        "findings": 0,
+        "by_severity": {"critical": 0, "high": 0, "medium": 0, "low": 0, "info": 0},
+        "score": 100,
+    }
     keys = [k for _, k, _ in h.events.events]
     assert keys == ["active.event.started", "active.event.ownership_ok", "active.event.finished"]
 
@@ -190,15 +200,22 @@ async def test_applies_when_selects_checks(sessionmaker: SM) -> None:
     h.registry.register(fake_check("active.fake.broken", get_one, applies=RuntimeError("x")))
     scan = await h.run(scan_id)
 
-    assert scan.meta["phase3"]["checks"] == {
-        "ran": ["active.fake.runs"],
-        "failed": [],
-        "skipped": {
-            "active.fake.skipped": SkipReason.NOT_APPLICABLE,
-            "active.fake.broken": SkipReason.APPLIES_WHEN_ERROR,
+    results = scan.meta["phase3"]["results"]
+    assert results == {
+        "active.fake.broken": {
+            "pack": "fake",
+            "status": "not_applicable",
+            "reason": NotApplicableReason.APPLIES_WHEN_ERROR,
+        },
+        "active.fake.runs": {"pack": "fake", "status": "vulnerable", "findings": 1},
+        "active.fake.skipped": {
+            "pack": "fake",
+            "status": "not_applicable",
+            "reason": NotApplicableReason.TECH_NOT_DETECTED,
         },
     }
-    assert len(h.recorder.requests) == 1
+    # keşif (ana sayfa) + testin kendi isteği
+    assert [r.url.path for r in h.recorder.requests] == ["/", "/health"]
     assert seen[0]["platform"] == ["supabase"]  # Faz 1/2 parmak izi
     async with sessionmaker() as session:
         (row,) = (await session.scalars(select(FindingRow))).all()
@@ -206,16 +223,16 @@ async def test_applies_when_selects_checks(sessionmaker: SM) -> None:
 
 
 async def test_mutating_and_level_b_checks_skipped_without_permission(sessionmaker: SM) -> None:
-    scan_id, token = await seed(sessionmaker, allow_mutations=False)
+    scan_id, token = await seed(sessionmaker, write_baas=False)
     h = Harness(sessionmaker, token)
-    h.registry.register(fake_check("active.fake.writes", get_one, mutates=True))
+    h.registry.register(fake_check("active.fake.writes", get_one, write_kind="baas"))
     h.registry.register(fake_check("active.fake.session", get_one, level="B"))
     scan = await h.run(scan_id)
-    assert scan.meta["phase3"]["checks"]["skipped"] == {
-        "active.fake.writes": SkipReason.MUTATION_CONSENT_MISSING,
-        "active.fake.session": SkipReason.LEVEL_B_NOT_ALLOWED,
-    }
-    assert h.recorder.requests == []
+    results = scan.meta["phase3"]["results"]
+    assert results["active.fake.writes"]["reason"] == SkipReason.BAAS_WRITE_CONSENT_MISSING
+    assert results["active.fake.session"]["reason"] == SkipReason.LEVEL_B_NOT_ALLOWED
+    assert {r["status"] for r in results.values()} == {"skipped"}
+    assert [r.url.path for r in h.recorder.requests] == ["/"]  # sadece keşif
 
 
 # --- tarama başında sahiplik
@@ -278,7 +295,7 @@ def _items_spec(site: str = SITE) -> CreateSpec:
 
 
 async def test_killswitch_mid_scan_runs_cleanup(sessionmaker: SM) -> None:
-    scan_id, token = await seed(sessionmaker, allow_mutations=True)
+    scan_id, token = await seed(sessionmaker, write_baas=True)
     backend = FakeBackend()
     h = Harness(sessionmaker, token, handler=backend)
 
@@ -288,12 +305,18 @@ async def test_killswitch_mid_scan_runs_cleanup(sessionmaker: SM) -> None:
         for _ in range(5):
             await ctx.client.get(f"{SITE}/items/1")
 
-    h.registry.register(fake_check("active.fake.writes", create_then_abort, mutates=True))
+    h.registry.register(fake_check("active.fake.writes", create_then_abort, write_kind="baas"))
     scan = await h.run(scan_id)
 
     assert scan.abort_reason == AbortReason.USER_ABORT
     assert list(backend.items) == ["1"]  # test kaydı silindi, mevcut kayıt duruyor
-    assert [m for m, _ in backend.calls] == ["POST", "DELETE", "GET"]  # iptalden sonra GET yok
+    # keşif GET'i, oluşturma, telafi (sil + doğrula); iptalden sonra testin GET'leri gitmedi
+    assert backend.calls == [
+        ("GET", "/"),
+        ("POST", "/items"),
+        ("DELETE", backend.calls[2][1]),
+        ("GET", backend.calls[2][1]),
+    ]
     async with sessionmaker() as session:
         (log,) = (await session.scalars(select(MutationLog))).all()
     assert log.cleanup_status == "done" and log.scan_id == scan_id
@@ -301,14 +324,14 @@ async def test_killswitch_mid_scan_runs_cleanup(sessionmaker: SM) -> None:
 
 
 async def test_orphans_reported_when_cleanup_fails(sessionmaker: SM) -> None:
-    scan_id, token = await seed(sessionmaker, allow_mutations=True)
+    scan_id, token = await seed(sessionmaker, write_baas=True)
     backend = FakeBackend(fail_delete=True)
     h = Harness(sessionmaker, token, handler=backend)
 
     async def create(ctx: ActiveContext) -> None:
         await ctx.mutations.create(_items_spec())
 
-    h.registry.register(fake_check("active.fake.writes", create, mutates=True))
+    h.registry.register(fake_check("active.fake.writes", create, write_kind="baas"))
     scan = await h.run(scan_id)
     (orphan,) = scan.meta["phase3"]["orphans"]
     assert orphan["reason"] == "undo_failed" and orphan["sentinel"].startswith("launchcheck-test-")
@@ -319,16 +342,16 @@ async def test_orphans_reported_when_cleanup_fails(sessionmaker: SM) -> None:
 
 
 async def test_dry_run_plans_but_does_not_write(sessionmaker: SM) -> None:
-    scan_id, token = await seed(sessionmaker, allow_mutations=True)
+    scan_id, token = await seed(sessionmaker, write_baas=True)
     backend = FakeBackend()
     h = Harness(sessionmaker, token, handler=backend)
 
     async def create(ctx: ActiveContext) -> None:
         await ctx.mutations.create(_items_spec())
 
-    h.registry.register(fake_check("active.fake.writes", create, mutates=True))
+    h.registry.register(fake_check("active.fake.writes", create, write_kind="baas"))
     scan = await h.run(scan_id, dry_run=True)
-    assert backend.calls == []
+    assert backend.calls == [("GET", "/")]  # yalnızca keşif okuması; yazma yok
     assert scan.meta["phase3"]["dry_run_plan"] == [
         {"label": "fake.insert", "method": "POST", "target_ref": f"{SITE}/items"}
     ]
@@ -347,8 +370,11 @@ async def test_budget_exceeded_stops_with_partial_result(sessionmaker: SM) -> No
     scan = await h.run(scan_id)
     assert scan.status == ScanStatus.DONE
     assert scan.abort_reason == AbortReason.BUDGET_EXCEEDED
-    assert len(h.recorder.requests) == 3
-    assert scan.meta["phase3"]["checks"]["ran"] == ["active.fake.a_first"]  # kısmi sonuç
+    assert len(h.recorder.requests) == 3  # keşif + a_first + b_many'nin ilki
+    results = scan.meta["phase3"]["results"]
+    assert results["active.fake.a_first"]["status"] == "vulnerable"  # kısmi sonuç
+    assert results["active.fake.b_many"]["status"] == "skipped"
+    assert results["active.fake.b_many"]["reason"] == SkipReason.SCAN_STOPPED
     async with sessionmaker() as session:
         rows = (await session.scalars(select(FindingRow))).all()
     assert [r.check_id for r in rows] == ["active.fake.a_first"]
@@ -381,7 +407,8 @@ async def test_repeated_check_errors_stop_scan(sessionmaker: SM) -> None:
         h.registry.register(fake_check(f"active.fake.{name}", boom))
     scan = await h.run(scan_id)
     assert scan.abort_reason == AbortReason.TOO_MANY_ERRORS
-    assert scan.meta["phase3"]["checks"]["failed"] == ["active.fake.a", "active.fake.b"]
+    results = scan.meta["phase3"]["results"]
+    assert [results[f"active.fake.{n}"]["status"] for n in "abc"] == ["error", "error", "skipped"]
 
 
 async def test_only_queued_phase3_scans_are_picked_up(sessionmaker: SM) -> None:

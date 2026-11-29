@@ -720,3 +720,59 @@ Aşama 0 kodu ve §14 güvenlik test paketi tamam. Kayıtlı Faz 3 testi yok (`a
 - Soft-launch yalnızca Seviye A ile mi yapılacak? (Aşama 1 sonu / Aşama 3)
 - Faz 3 rapor saklama süresi 7 gün mü, ücretli olduğu için daha uzun mu? (Aşama 3) Buna bağlı bir soru daha: onay kaydı ispat için 7 günden uzun tutulmalı mı?
 - Ödeme sağlayıcısı ve fatura akışı. (Aşama 3)
+
+## 2026-11-29 — Faz 3 Aşama 1: düzeltmeler (docs/PHASE3-ASAMA1.md'yi EZER)
+
+Burakhan'ın düzeltmeleri. Çelişkide bunlar geçerlidir; spec'in başına not düşüldü.
+
+1. **Kapsam: sahipliği kanıtlanmış backend'ler katmanı.**
+   - Aşama 0 kilidi aynen kalır. İstek ya doğrulanmış origin'e ya da sahipliği **ayrıca** kanıtlanmış bir backend host'una gider.
+   - Vendor/opak backend'e (`abc.supabase.co`, `firestore.googleapis.com`, x.vercel.app fonksiyonları...) **okuma dahil** her test o backend için kanıt ister.
+   - "Sitenin kodunda geçiyor" yetmez. Gerekçe: saldırgan kendi doğruladığı siteye kurbanın backend adresini ve anon key'ini koyabilir; okuma bile yetkisiz erişim ve veri sızıntısıdır.
+   - **Supabase kanıtı:** Kullanıcı verdiğimiz token'ı döndüren bir fonksiyonu tek SQL ile oluşturur; biz onu GET ile (salt okunur) çağırırız. Fonksiyon oluşturmak DDL / servis rolü yetkisi ister; anon key'li saldırgan RLS açık olsa bile yapamaz.
+   - **Firebase kanıtı:** Veri katmanından **bağımsız**, yalnızca proje sahibinin yapabildiği bir kanaldan alınır: Hosting'de token dosyası, Remote Config parametresi ya da deploy edilmiş Cloud Function. RTDB/Firestore'a token yazdırılmaz. Açık DB'yi test ediyoruz; saldırgan açık DB'ye yazıp sahte kanıt üretebilir, yani bu dairesel olur.
+   - Kanıt tarama kurulumunda bir kez alınır; ortada ek onay sorulmaz.
+   - Kanıtı olmayan backend'in testleri "atlandı — backend sahipliği kanıtlanmadı" olur. Kod: `ActiveCheck.requires_backend` → `SkipReason.BACKEND_OWNERSHIP_MISSING`, A1.1'de testli. Kanıt akışı A1.6 (Supabase) ve A1.7'de (Firebase) yazılacak.
+2. **Supabase auth:**
+   - `signup_open` artık hesap oluşturmuyor. Herkese açık `/auth/v1/settings` salt okunur: `disable_signup`, `mailer_autoconfirm`; `mutates=hayır`.
+   - `weak_password` Aşama 1'den tamamen çıktı. Hesap oluşturur, yetim hesap ve e-posta geri sekmesi riski taşır.
+3. **`supabase.rpc.unauth` yalnızca GET.** PostgREST yazabilen (VOLATILE) fonksiyonlara GET'i reddeder; salt okunurlar zaten yazamaz. Volatile RPC'ler raporda "güvenlik gereği test edilmedi" (`untested: volatile_rpc`) olarak görünür.
+4. **`firebase.apikey.unrestricted`** yalnızca ücretsiz ve yan etkisiz bir Identity Toolkit çağrısı yapar (ör. getProjectConfig). Ücretli API (Maps) ve signup yok.
+5. **Injection varsayılanı GET parametreleri.**
+   - POST gövdesine injection ve NoSQL login atlatma (`{"$ne":null}`) yalnızca "uygulama API'sine yazma" onayıyla çalışır. Başarılı atlatma, birinin (çoğu zaman admin'in) hesabına girmek ve "yeni cihaz" bildirimi tetiklemek demektir.
+   - Dönen oturum/token hiç kullanılmaz, saklanmaz.
+   - Onay yoksa raporda `untested: post_injection` görünür.
+6. **SMS OTP varsayılan olarak atlanır.**
+   - Rate-limit e-posta OTP ile, `@test.invalid` adresiyle test edilir; bu adres hiçbir zaman teslim edilmez.
+   - SMS yalnızca kanıtlanabilir biçimde yönlendirilemez bir numara kabul edilirse test edilir; emin değilsek atlanır (`untested: sms_otp`). Sahte numara gerçek birinin numarası olabilir.
+7. **Anon key'in kaynağı bellek.** Tarama başında doğrulanmış siteden, kapsam içinden yeniden çekilir (`active/discovery.py`). DB'ye, loga ve kanıta yazılmaz; `repr`'de görünmez (testli: meta, bulgu, denetim ve keşif özetinde anahtar yok).
+8. **Demo site gerçek açık barındırmaz.**
+   - Sunucumuzdaki demo açıkları **taklit eder**: gerçek DB ya da gerçek komut yok, yanıtlar açık varmış gibi davranır. Herkese açık sunucuda gerçek açık, bize saldırı kapısı olur.
+   - Gerçek açık/kapalı RLS ve Firebase kural senaryoları yalnızca bizim, değerli veri içermeyen, atılabilir test projelerimizde tutulur.
+9. **Test kimliği üç parçalı:** `active.<paket>.<ad>`. Örnekler: `generic.inj.sql` → `active.generic.inj_sql`, `supabase.rls.read_open` → `active.supabase.rls_read_open`.
+
+**Config:** `LC_PHASE3_WEAK_PASSWORD_*` yok. Backend kanıt anahtarları (token, Supabase fonksiyon adı, Firebase kanıt yolu) A1.6/A1.7'de kullanıldıkları yerde eklenecek; ölü ayar bırakılmıyor.
+
+## 2026-11-29 — Faz 3 Aşama 1 / A1.1: orkestratör canlanıyor
+
+- **Sonuç durumları** (`active/results.py`):
+  - Durumlar: `safe`, `vulnerable`, `not_applicable`, `skipped`, `error`. "Tamamlanamadı" "güvenli" sayılmaz. Spec "üç durum" diyordu, listede dört durum vardı; beşinci olarak `error` eklendi, çünkü yarıda kalan test ne güvenli ne açıktır.
+  - Seçim sırası: teknoloji yoksa önce "uygulanamaz", varsa ama onay ya da backend kanıtı eksikse "atlandı".
+  - Testler çalışırken `NotApplicable(reason)` / `Skipped(reason)` bildirebilir ve `ctx.untested("volatile_rpc")` gibi "güvenlik gereği denenmedi" notu düşebilir.
+  - Durdurulan taramada sırası gelmemiş testler `skipped: scan_stopped` olur.
+- **Yazma onayı ikiye ayrıldı:**
+  - `ActiveCheck.write_kind` ("baas" / "api"), `CreateSpec.kind`, guard'da `allowed_kinds`.
+  - Onay kaydında `allow_baas_writes` ve `allow_api_writes` (migration 0004: yeniden adlandırma + yeni sütun; Faz 3 hiç açılmadığı için taşınacak veri yok; Postgres'te denendi, append-only tetikleyicisi korunuyor).
+  - API'de `write_baas` (varsayılan `LC_PHASE3_WRITE_BAAS_DEFAULT=true`) ve `write_api` (varsayılan false).
+- **Keşif:**
+  - Kayıtlı test varsa, seviye eleğinden sonra tarama başında ana sayfa ve aynı origin script'leri kapsam içinden çekilir. Bundan sitenin kendi uçları, GraphQL ipuçları, Supabase (ref + anon/publishable key) ve Firebase yapılandırması çıkarılır.
+  - Başka origin'deki script'ler istenmez. Atıl taramada (test yok) keşif de yok; hedefe yalnızca DNS gider (Aşama 0 testi korunuyor).
+  - Faz 1'deki backend regex'leri `checks/shared/backends.py`'ye taşındı; Faz 3 collector'ları import etmesin diye (faz ayrımı testi).
+- **Skor** (`active/scoring.py`):
+  - Bulgu başına ceza `LC_PHASE3_SCORE_PENALTIES`: critical 40, high 20, medium 8, low 3. En az bir critical varsa skor ≤ 20 (`LC_PHASE3_SCORE_CRITICAL_CAP`).
+  - Raporun başlığı sayıdır (`summary.findings`, `by_severity`).
+  - Skor Faz 3 tarama satırının `score`'una yazılır; `category_scores` boş kalır. Faz 1/2 skoruna dokunulmaz (testli).
+- **escalation:**
+  - `FindingText.escalation`. Eksik-metin testi `active.*` check'lerinde `escalation`'ı zorunlu tutuyor; eksikse yakalandığı ayrıca testli.
+  - Durum, neden ve "test edilmedi" metinleri TR/EN (`phase3_status`, `phase3_reasons`, `phase3_untested`), tamlık testli.
+- **API:** `GET /api/phase3/scans/{id}?lang=` artık `results`, `checks` (gruplar), `summary` ve önem sıralı `findings` (escalation dahil) döner.

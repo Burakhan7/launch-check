@@ -4,8 +4,8 @@ import re
 from collections.abc import Iterable
 from urllib.parse import urlsplit
 
-SUPABASE_URL_RE = re.compile(r"https://([a-z0-9]{20})\.supabase\.co")
-FIREBASE_PROJECT_RE = re.compile(r"""projectId["']?\s*[:=]\s*["']([a-z0-9-]{4,40})["']""")
+from launchcheck.checks.shared.backends import FIREBASE_PROJECT_RE, SUPABASE_URL_RE
+
 MAX_META_ITEMS = 5
 
 

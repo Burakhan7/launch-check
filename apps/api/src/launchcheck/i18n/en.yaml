@@ -94,6 +94,28 @@ phase3_abort_reasons:
   timeout: "the time limit was reached"
   error: "an unexpected error occurred"
 
+# Phase 3 test result states and reasons (report)
+phase3_status:
+  safe: "Tested, secure"
+  vulnerable: "Tested, vulnerability found"
+  not_applicable: "Not applicable (technology not present)"
+  skipped: "Skipped"
+  error: "Couldn't complete (result unknown)"
+phase3_reasons:
+  level_b_not_allowed: "You didn't give login access; this test needs a signed-in user."
+  baas_write_consent_missing: "Permission to write test records to the database (Supabase/Firebase) wasn't given."
+  api_write_consent_missing: "Permission to write to your app's API wasn't given (risk of irreversible side effects)."
+  backend_ownership_missing: "Ownership of this backend (e.g. the Supabase/Firebase project) wasn't proven separately."
+  safety: "Not tested, for safety reasons."
+  scan_stopped: "The scan stopped before reaching this test."
+  tech_not_detected: "This technology wasn't detected on your site."
+  applies_when_error: "Technology detection couldn't be completed."
+  no_target: "No endpoint to test was found."
+phase3_untested:
+  volatile_rpc: "RPC functions that can change data (volatile) were not called, to avoid side effects."
+  sms_otp: "Endpoints that send SMS weren't tested, so that no real person receives an SMS."
+  post_injection: "Injection in POST bodies wasn't tried without permission to write to your app's API."
+
 deep_modules:
   render: "Real visitor view"
   perf: "Speed measurement"

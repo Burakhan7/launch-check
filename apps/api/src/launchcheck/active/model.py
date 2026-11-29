@@ -19,6 +19,8 @@ if TYPE_CHECKING:
 ACTIVE_ID_PATTERN = re.compile(r"^active\.([a-z0-9_]+)\.[a-z0-9_]+$")
 PACKS_PACKAGE = "launchcheck.active.packs"
 Level = Literal["A", "B"]
+WriteKind = Literal["baas", "api"]
+Backend = Literal["supabase", "firebase"]
 
 
 class ActiveCheck(Check):
@@ -27,6 +29,11 @@ class ActiveCheck(Check):
     pack: ClassVar[str]  # "generic" | "supabase" | "firebase" | ...
     level: ClassVar[Level] = "A"  # A: kimlik doğrulamasız, B: oturum gerekli (Aşama 2)
     mutates: ClassVar[bool] = False  # yazma yapıyorsa ayrı onay gerekir
+    # Yazmanın türü (§10.1): "baas" = Supabase/Firebase veri katmanı (varsayılan açık onay),
+    # "api" = uygulamanın kendi API'si (yan etki riski; varsayılan kapalı onay)
+    write_kind: ClassVar[WriteKind | None] = None
+    # Vendor backend'ine istek atıyorsa: o backend için ayrı sahiplik kanıtı şart (okuma dahil)
+    requires_backend: ClassVar[Backend | None] = None
 
     @abstractmethod
     def applies_when(self, ctx: "ActiveContext") -> bool:
@@ -66,6 +73,12 @@ def _validate(cls: type[ActiveCheck]) -> None:
         raise ValueError(f"{check_id}: pack, id'deki paket adıyla uyuşmuyor")
     if cls.level not in ("A", "B"):
         raise ValueError(f"{check_id}: level A veya B olmalı")
+    if cls.mutates != (cls.write_kind is not None):
+        raise ValueError(f"{check_id}: yazan test write_kind ('baas'/'api') belirtmeli")
+    if cls.write_kind not in (None, "baas", "api"):
+        raise ValueError(f"{check_id}: write_kind baas veya api olmalı")
+    if cls.requires_backend not in (None, "supabase", "firebase"):
+        raise ValueError(f"{check_id}: bilinmeyen backend")
     if not isinstance(getattr(cls, "category", None), Category):
         raise ValueError(f"{check_id}: category eksik")
     if not isinstance(getattr(cls, "default_severity", None), Severity):

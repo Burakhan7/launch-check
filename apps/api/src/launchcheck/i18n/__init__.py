@@ -1,5 +1,6 @@
 from launchcheck.i18n.loader import (
     DEFAULT_LANG,
+    REQUIRED_ACTIVE_CHECK_FIELDS,
     REQUIRED_CHECK_FIELDS,
     SUPPORTED_LANGS,
     FindingText,
@@ -18,6 +19,7 @@ from launchcheck.i18n.loader import (
 
 __all__ = [
     "DEFAULT_LANG",
+    "REQUIRED_ACTIVE_CHECK_FIELDS",
     "REQUIRED_CHECK_FIELDS",
     "SUPPORTED_LANGS",
     "FindingText",

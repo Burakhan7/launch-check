@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from launchcheck.active.audit import AuditLog, AuditSink, AuditWriteError, DbAuditSink
 from launchcheck.active.context import ActiveContext
+from launchcheck.active.discovery import discover
 from launchcheck.active.engine.budget import Budget
 from launchcheck.active.engine.client import ActiveClient, Pacer, open_http
 from launchcheck.active.engine.health import TargetHealth
@@ -37,6 +38,15 @@ from launchcheck.active.mutation.cleanup import Orphan, run_cleanup
 from launchcheck.active.mutation.guard import DbMutationLog, MutationGuard, MutationLogSink
 from launchcheck.active.ownership.scope import Scope
 from launchcheck.active.ownership.verify import reverify
+from launchcheck.active.results import (
+    CheckOutcomeSignal,
+    CheckResult,
+    CheckStatus,
+    NotApplicableReason,
+    SkipReason,
+    group_results,
+)
+from launchcheck.active.scoring import summarize
 from launchcheck.checks.base import Finding, TargetType
 from launchcheck.config import Settings
 from launchcheck.db.models import (
@@ -58,41 +68,53 @@ WATCHDOG_TICK_S = 1.0
 HttpFactory = Callable[[Scope], AbstractAsyncContextManager[httpx.AsyncClient]]
 
 
-class SkipReason:
-    NOT_APPLICABLE = "not_applicable"
-    APPLIES_WHEN_ERROR = "applies_when_error"
-    LEVEL_B_NOT_ALLOWED = "level_b_not_allowed"
-    MUTATION_CONSENT_MISSING = "mutation_consent_missing"
+WRITE_SKIP = {
+    "baas": SkipReason.BAAS_WRITE_CONSENT_MISSING,
+    "api": SkipReason.API_WRITE_CONSENT_MISSING,
+}
 
 
-@dataclass
-class Selection:
-    run: list[ActiveCheck] = field(default_factory=list)
-    skipped: dict[str, str] = field(default_factory=dict)
+def needs_discovery(checks: list[ActiveCheck], level: str) -> bool:
+    """Seviye nedeniyle elenmeyecek en az bir test varsa keşif yapılır (atıl taramada yapılmaz)."""
+    return any(c.level != "B" or "B" in level for c in checks)
 
 
 def select_checks(
-    checks: list[ActiveCheck], ctx: ActiveContext, allow_mutations: bool
-) -> Selection:
-    out = Selection()
+    checks: list[ActiveCheck], ctx: ActiveContext
+) -> tuple[list[ActiveCheck], dict[str, CheckResult]]:
+    """Çalışacak testler + çalışmayacakların durumu. Sıra önemli: teknoloji yoksa "uygulanamaz"
+    ("atlandı" değil); varsa ama onay/backend kanıtı yoksa "atlandı"."""
+    run: list[ActiveCheck] = []
+    results: dict[str, CheckResult] = {}
     for check in checks:
         if check.level == "B" and "B" not in ctx.level:
-            out.skipped[check.id] = SkipReason.LEVEL_B_NOT_ALLOWED
-            continue
-        if check.mutates and not allow_mutations:
-            out.skipped[check.id] = SkipReason.MUTATION_CONSENT_MISSING
+            results[check.id] = CheckResult(
+                check.pack, CheckStatus.SKIPPED, SkipReason.LEVEL_B_NOT_ALLOWED
+            )
             continue
         try:
             applies = check.applies_when(ctx)
         except Exception as exc:
             logger.warning("applies_when hata: %s (%s)", check.id, type(exc).__name__)
-            out.skipped[check.id] = SkipReason.APPLIES_WHEN_ERROR
+            results[check.id] = CheckResult(
+                check.pack, CheckStatus.NOT_APPLICABLE, NotApplicableReason.APPLIES_WHEN_ERROR
+            )
             continue
-        if applies:
-            out.run.append(check)
+        if not applies:
+            results[check.id] = CheckResult(
+                check.pack, CheckStatus.NOT_APPLICABLE, NotApplicableReason.TECH_NOT_DETECTED
+            )
+        elif check.requires_backend and check.requires_backend not in ctx.verified_backends:
+            results[check.id] = CheckResult(
+                check.pack, CheckStatus.SKIPPED, SkipReason.BACKEND_OWNERSHIP_MISSING
+            )
+        elif check.write_kind is not None and check.write_kind not in ctx.write_kinds:
+            results[check.id] = CheckResult(
+                check.pack, CheckStatus.SKIPPED, WRITE_SKIP[check.write_kind]
+            )
         else:
-            out.skipped[check.id] = SkipReason.NOT_APPLICABLE
-    return out
+            run.append(check)
+    return run, results
 
 
 def proxied_http(settings: Settings, guard: UrlGuard) -> HttpFactory:
@@ -121,9 +143,8 @@ def proxied_http(settings: Settings, guard: UrlGuard) -> HttpFactory:
 @dataclass
 class RunState:
     findings: list[tuple[ActiveCheck, Finding]] = field(default_factory=list)
-    failed: list[str] = field(default_factory=list)
-    ran: list[str] = field(default_factory=list)
-    skipped: dict[str, str] = field(default_factory=dict)
+    results: dict[str, CheckResult] = field(default_factory=dict)
+    discovery: dict[str, Any] = field(default_factory=dict)
     orphans: list[Orphan] = field(default_factory=list)
     plan: list[dict[str, Any]] = field(default_factory=list)
     abort: AbortReason | None = None
@@ -237,12 +258,15 @@ class ActiveOrchestrator:
                 max_connections=s.phase3_max_connections,
                 max_response_bytes=s.phase3_max_response_bytes,
             )
-            allow_mutations = bool((scan.options or {}).get("allow_mutations"))
+            options = scan.options or {}
+            write_kinds = frozenset(
+                kind for kind in ("baas", "api") if options.get(f"write_{kind}")
+            )
             guard = MutationGuard(
                 client,
                 self._mutation_log(scan.id),
                 str(scan.id),
-                allowed=allow_mutations,
+                allowed_kinds=write_kinds,
                 dry_run=self._dry_run,
             )
             ctx = ActiveContext(
@@ -253,13 +277,27 @@ class ActiveOrchestrator:
                 client=client,
                 mutations=guard,
                 events=events,
+                write_kinds=write_kinds,
             )
-            selection = select_checks(self._registry.all(), ctx, allow_mutations)
-            state.skipped = selection.skipped
+            candidates = self._registry.all()
+            state.results = {
+                c.id: CheckResult(c.pack, CheckStatus.SKIPPED, SkipReason.SCAN_STOPPED)
+                for c in candidates
+            }
             watchdog = asyncio.create_task(self._watchdog(killswitch, verification, audit, budget))
             try:
                 async with asyncio.timeout(budget.remaining_s()):
-                    await self._run_checks(selection.run, ctx, killswitch, events, state)
+                    if needs_discovery(candidates, ctx.level):
+                        ctx.discovery = await discover(
+                            client,
+                            str(next(iter(scope.origins))),
+                            s.phase3_discovery_max_scripts,
+                            s.phase3_discovery_max_endpoints,
+                        )
+                        state.discovery = ctx.discovery.summary()
+                    to_run, decided = select_checks(candidates, ctx)
+                    state.results.update(decided)
+                    await self._run_checks(to_run, ctx, killswitch, events, state)
             except TimeoutError as exc:
                 raise ScanAborted(AbortReason.TIMEOUT) from exc
             finally:
@@ -284,19 +322,30 @@ class ActiveOrchestrator:
         for check in checks:
             await killswitch.check()
             await events.emit(MODULE, "active.event.check_started", check=check.id)
+            ctx.current_check = check.id
+            result = CheckResult(check.pack, CheckStatus.SAFE)
             try:
-                found = await check.run(ctx)
+                found = [f for f in await check.run(ctx) if f.check_id == check.id]
+            except CheckOutcomeSignal as signal:
+                result.status, result.reason = signal.status, signal.reason
+                found = []
             except (ScanAborted, AuditWriteError):
                 raise
             except Exception as exc:
                 logger.warning("Faz 3 check başarısız: %s (%s)", check.id, type(exc).__name__)
-                state.failed.append(check.id)
+                result.status, result.reason = CheckStatus.ERROR, type(exc).__name__
+                found = []
                 errors += 1
                 if errors >= self._s.phase3_max_check_errors:
+                    state.results[check.id] = result
                     raise ScanAborted(AbortReason.TOO_MANY_ERRORS) from exc
-                continue
-            state.ran.append(check.id)
-            state.findings += [(check, f) for f in found if f.check_id == check.id]
+            finally:
+                result.untested = ctx.untested_parts.get(check.id, [])
+                ctx.current_check = None
+            if found:
+                result.status, result.findings = CheckStatus.VULNERABLE, len(found)
+            state.results[check.id] = result
+            state.findings += [(check, f) for f in found]
 
     async def _watchdog(
         self,
@@ -325,6 +374,11 @@ class ActiveOrchestrator:
 
     async def _finish(self, scan_id: uuid.UUID, audit: AuditLog, state: RunState) -> ScanStatus:
         status = ScanStatus.FAILED if state.abort == AbortReason.ERROR else ScanStatus.DONE
+        summary = summarize(
+            (f.severity for _, f in state.findings),
+            self._s.phase3_score_penalties,
+            self._s.phase3_score_critical_cap,
+        )
         async with self._sm() as session:
             scan = await session.get(Scan, scan_id)
             assert scan is not None
@@ -344,11 +398,15 @@ class ActiveOrchestrator:
                 **(scan.meta or {}),
                 "phase3": {
                     "audit": audit.summary(),
-                    "checks": {"ran": state.ran, "failed": state.failed, "skipped": state.skipped},
+                    "results": {cid: r.to_json() for cid, r in sorted(state.results.items())},
+                    "groups": group_results(state.results),
+                    "summary": summary,
+                    "discovery": state.discovery,
                     "orphans": [o.to_json() for o in state.orphans],
                     "dry_run_plan": state.plan,
                 },
             }
+            scan.score = summary["score"]
             scan.abort_reason = state.abort.value if state.abort else None
             scan.error_code = "phase3_error" if status == ScanStatus.FAILED else None
             scan.status = status

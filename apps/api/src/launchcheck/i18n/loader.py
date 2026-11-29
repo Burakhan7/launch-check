@@ -17,6 +17,8 @@ REQUIRED_CHECK_FIELDS: tuple[str, ...] = (
     "fix_steps",
     "fix_prompt",
 )
+# Faz 3 bulgularında ek olarak zorunlu: zararsız görünen kanıtın gerçekte ne anlama geldiği
+REQUIRED_ACTIVE_CHECK_FIELDS: tuple[str, ...] = (*REQUIRED_CHECK_FIELDS, "escalation")
 FALLBACK_ERROR_CODE = "internal_error"
 
 
@@ -27,6 +29,7 @@ class FindingText:
     why_it_matters: str
     fix_steps: list[str]
     fix_prompt: str
+    escalation: str = ""  # Faz 3: "neden zararsız değil" çevirisi
 
 
 def normalize_lang(lang: str | None) -> str:
@@ -115,6 +118,7 @@ def finding_text(check_id: str, lang: str, params: dict[str, str] | None = None)
         why_it_matters=_render(str(entry.get("why_it_matters", "")), values),
         fix_steps=[s for s in steps if s.strip()],
         fix_prompt=_render(str(entry.get("fix_prompt", "")).strip(), values),
+        escalation=_render(str(entry.get("escalation", "")).strip(), values),
     )
 
 

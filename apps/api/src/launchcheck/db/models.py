@@ -234,7 +234,9 @@ class ConsentRecord(Base):
     scope: Mapped[dict[str, Any]] = mapped_column(JsonType)
     level: Mapped[str] = mapped_column(Text)
     consent_text_version: Mapped[str] = mapped_column(Text)
-    allow_mutations: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Yazma onayları (Aşama 1 §10.1): BaaS veri katmanı ve uygulama API'si ayrı
+    allow_baas_writes: Mapped[bool] = mapped_column(default=False, server_default="false")
+    allow_api_writes: Mapped[bool] = mapped_column(default=False, server_default="false")
     ip_hash: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, server_default=func.now(), index=True

@@ -44,7 +44,17 @@ def make_guard(
 ) -> tuple[MutationGuard, MemoryMutationLog, Any]:
     client, recorder, _audit = make_client(backend)
     log = MemoryMutationLog()
-    return MutationGuard(client, log, SCAN_ID, allowed=allowed, dry_run=dry_run), log, recorder
+    return (
+        MutationGuard(
+            client,
+            log,
+            SCAN_ID,
+            allowed_kinds=frozenset({"baas"}) if allowed else frozenset(),
+            dry_run=dry_run,
+        ),
+        log,
+        recorder,
+    )
 
 
 def untouched(backend: FakeBackend) -> bool:
@@ -185,7 +195,9 @@ async def test_no_write_without_compensation_log() -> None:
 
     backend = FakeBackend()
     client, recorder, _ = make_client(backend)
-    guard = MutationGuard(client, BrokenLog(), SCAN_ID, allowed=True, dry_run=False)
+    guard = MutationGuard(
+        client, BrokenLog(), SCAN_ID, allowed_kinds=frozenset({"baas"}), dry_run=False
+    )
     with pytest.raises(MutationError):
         await guard.create(SPEC)
     assert recorder.requests == []  # telafi kaydı yoksa yazma da yok
@@ -200,7 +212,7 @@ async def test_failed_create_needs_no_cleanup() -> None:
 
     client, _, _ = make_client(refuse)
     log = MemoryMutationLog()
-    guard = MutationGuard(client, log, SCAN_ID, allowed=True, dry_run=False)
+    guard = MutationGuard(client, log, SCAN_ID, allowed_kinds=frozenset({"baas"}), dry_run=False)
     assert await guard.create(SPEC) is None
     assert next(iter(log.rows.values()))["status"] == "done"
     assert await run_cleanup(guard) == []

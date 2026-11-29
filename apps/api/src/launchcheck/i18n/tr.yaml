@@ -94,6 +94,29 @@ phase3_abort_reasons:
   timeout: "süre sınırına ulaşıldı"
   error: "beklenmeyen bir hata oluştu"
 
+# Faz 3 test sonuç durumları ve nedenleri (rapor; docs/PHASE3-ASAMA1.md §2, §13)
+phase3_status:
+  safe: "Test edildi, güvenli"
+  vulnerable: "Test edildi, açık bulundu"
+  not_applicable: "Uygulanamaz (ilgili teknoloji yok)"
+  skipped: "Atlandı"
+  error: "Tamamlanamadı (sonuç bilinmiyor)"
+phase3_reasons:
+  level_b_not_allowed: "Giriş erişimi vermedin; bu test giriş yapmış kullanıcı gerektiriyor."
+  baas_write_consent_missing: "Veritabanına (Supabase/Firebase) test kaydı yazma onayı verilmedi."
+  api_write_consent_missing: "Uygulama API'ne yazma onayı verilmedi (geri alınamaz yan etki riski)."
+  backend_ownership_missing: "Bu backend'in (ör. Supabase/Firebase projesi) sana ait olduğu ayrıca kanıtlanmadı."
+  safety: "Güvenlik gereği test edilmedi."
+  scan_stopped: "Tarama bu teste sıra gelmeden durdu."
+  tech_not_detected: "Sitende bu teknoloji tespit edilmedi."
+  applies_when_error: "Teknoloji tespiti yapılamadı."
+  no_target: "Test edilecek bir uç bulunamadı."
+# Testlerin güvenlik gereği bilinçli olarak denemediği alt kısımlar
+phase3_untested:
+  volatile_rpc: "Veri değiştirebilen (volatile) RPC fonksiyonları, yan etki yaratmamak için çağrılmadı."
+  sms_otp: "SMS gönderen uçlar, gerçek bir kişiye SMS gitmesin diye test edilmedi."
+  post_injection: "POST gövdesine injection, uygulama API'ne yazma onayı olmadan denenmedi."
+
 deep_modules:
   render: "Gerçek ziyaretçi görünümü"
   perf: "Hız ölçümü"

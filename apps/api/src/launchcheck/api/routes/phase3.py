@@ -47,6 +47,7 @@ from launchcheck.checks.base import TargetType
 from launchcheck.config import get_settings
 from launchcheck.db.models import (
     ActiveAudit,
+    FindingRow,
     MutationLog,
     OwnershipStatus,
     OwnershipVerification,
@@ -57,7 +58,7 @@ from launchcheck.db.models import (
 )
 from launchcheck.db.session import get_session
 from launchcheck.deep.external.dns import DnsClient
-from launchcheck.i18n import event_text, normalize_lang
+from launchcheck.i18n import event_text, finding_text, normalize_lang
 from launchcheck.security.ssrf import UrlGuard
 
 logger = logging.getLogger(__name__)
@@ -190,12 +191,15 @@ async def create_scan(
     await enforce_rate_limit(
         request, "p3scan", settings.rate_limit_phase3_scans_per_day, DAY_S, "rate_limited"
     )
+    write_baas = settings.phase3_write_baas_default if body.write_baas is None else body.write_baas
+    write_api = settings.phase3_write_api_default if body.write_api is None else body.write_api
     try:
         consent = new_consent_record(
             [verification.origin],
             body.level,
             version,
-            body.allow_mutations,
+            write_baas,
+            write_api,
             client_ip(request),
             settings.phase3_consent_ip_salt,
         )
@@ -213,7 +217,7 @@ async def create_scan(
         ownership_id=verification.id,
         consent_id=consent.id,
         level=body.level,
-        options={"allow_mutations": body.allow_mutations},
+        options={"write_baas": write_baas, "write_api": write_api},
     )
     session.add(scan)
     await session.commit()
@@ -280,8 +284,36 @@ async def _orphans(session: AsyncSession, scan: Scan) -> list[dict[str, Any]]:
     ]
 
 
+async def _findings(session: AsyncSession, scan_id: uuid.UUID, lang: str) -> list[dict[str, Any]]:
+    """Önem sırasıyla bulgular; metinler istenen dilde (escalation dahil). Kanıt zaten maskeli."""
+    rows = (await session.scalars(select(FindingRow).where(FindingRow.scan_id == scan_id))).all()
+    out = []
+    for row in sorted(rows, key=lambda r: (r.severity.rank, r.check_id)):
+        text = finding_text(row.check_id, lang)
+        out.append(
+            {
+                "check_id": row.check_id,
+                "pack": row.module,
+                "severity": row.severity,
+                "category": row.category,
+                "title": text.title,
+                "description": text.description,
+                "why_it_matters": text.why_it_matters,
+                "escalation": text.escalation,
+                "fix_steps": text.fix_steps,
+                "fix_prompt": text.fix_prompt,
+                "evidence": row.evidence,
+            }
+        )
+    return out
+
+
 @router.get("/scans/{scan_id}", response_model=ActiveScanOut)
-async def get_scan(scan_id: str, session: SessionDep) -> ActiveScanOut:
+async def get_scan(
+    scan_id: str,
+    session: SessionDep,
+    lang: Annotated[str | None, Query(max_length=16)] = None,
+) -> ActiveScanOut:
     scan = await _phase3_scan(session, scan_id)
     phase3 = (scan.meta or {}).get("phase3") or {}
     return ActiveScanOut(
@@ -292,8 +324,11 @@ async def get_scan(scan_id: str, session: SessionDep) -> ActiveScanOut:
         abort_reason=scan.abort_reason,
         progress=scan.progress,
         audit_summary=await _audit_summary(session, scan.id),
-        checks=phase3.get("checks") or {},
+        checks=phase3.get("groups") or {},
         orphans=await _orphans(session, scan),
+        results=phase3.get("results") or {},
+        summary=phase3.get("summary") or {},
+        findings=await _findings(session, scan.id, normalize_lang(lang)),
         created_at=scan.created_at,
         finished_at=scan.finished_at,
     )

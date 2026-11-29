@@ -60,6 +60,8 @@ class CreateSpec:
     label: str
     build: Callable[[str], WriteRequest]  # sentinel → oluşturma isteği
     compensate: Callable[[ActiveResponse, str], Compensation]  # (yanıt, sentinel) → telafi
+    # "baas": Supabase/Firebase veri katmanı; "api": uygulamanın kendi API'si (ayrı onay)
+    kind: str = "baas"
 
 
 @dataclass(frozen=True)
@@ -158,22 +160,25 @@ class MutationGuard:
         log: MutationLogSink,
         scan_id: str,
         *,
-        allowed: bool,
+        allowed_kinds: frozenset[str],
         dry_run: bool,
     ) -> None:
+        """`allowed_kinds`: onay verilen yazma türleri ("baas", "api"); boşsa hiç yazılmaz."""
         self._client = client
         self._permit = client.issue_write_permit()
         self._log = log
         self._scan_id = scan_id
-        self.allowed = allowed
+        self.allowed_kinds = allowed_kinds
         self.dry_run = dry_run
         self.plan = DryRunPlan()
         self.pending: list[PendingUndo] = []
 
     async def create(self, spec: CreateSpec) -> CreatedRecord | None:
         """İşaretli yeni bir kayıt oluşturur. Kuru modda ya da oluşturma başarısızsa None."""
-        if not self.allowed:
-            raise MutationError("yazma testleri için onay verilmedi")
+        if spec.kind not in ("baas", "api"):
+            raise MutationError("bilinmeyen yazma türü")
+        if spec.kind not in self.allowed_kinds:
+            raise MutationError(f"{spec.kind} yazma testleri için onay verilmedi")
         sentinel = new_sentinel(self._scan_id)
         request = spec.build(sentinel)
         if request.method.upper() != CREATE_METHOD:

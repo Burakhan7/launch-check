@@ -1,0 +1,179 @@
+"""Tarama başında hafif yeniden tespit (docs/PHASE3-ASAMA1.md §3; düzeltme 7).
+
+Doğrulanmış sitenin ana sayfası ve aynı origin'deki script'leri **kapsam içinden** (ActiveClient:
+denetimli, hız sınırlı) yeniden çekilir ve şunlar çıkarılır:
+- Sitenin kendi API uçları (`/api/...`, `fetch("/...")` gibi string'ler): jenerik paket için.
+- Supabase projeleri (`<ref>.supabase.co`) ve anon/publishable anahtar; Firebase yapılandırması.
+- GraphQL uç ipuçları.
+
+Anahtarlar YALNIZCA bellekte tutulur: `repr`'de görünmez, DB'ye/loga/kanıta yazılmaz (Faz 1
+maskeleme kuralı). Vendor backend'leri burada sadece TESPİT edilir; onlara istek atmak ayrıca
+sahiplik kanıtı ister (düzeltme 1, Aşama 1 A1.6/A1.7). Başka origin'deki script'ler çekilmez (kapsam
+dışı).
+"""
+
+import logging
+import re
+from dataclasses import dataclass, field
+from typing import Any
+from urllib.parse import urljoin, urlsplit
+
+from selectolax.lexbor import LexborHTMLParser
+
+from launchcheck.active.engine.client import ActiveClient
+from launchcheck.active.errors import ActiveRequestError, OutOfScopeError
+from launchcheck.checks.shared.backends import FIREBASE_PROJECT_RE, SUPABASE_URL_RE
+from launchcheck.checks.shared.secret_patterns import find_supabase_jwts
+
+logger = logging.getLogger(__name__)
+
+# Sitenin kendi API'sine işaret eden string'ler: "/api/x", fetch("/x"), axios.get("/x")
+API_LITERAL_RE = re.compile(
+    r"""["'`](/(?:api|rest|graphql|gql|v\d+|functions|webhooks?|trpc|rpc|auth)(?:/[^"'`\s<>{}]*)?)["'`]""",
+    re.IGNORECASE,
+)
+FETCH_CALL_RE = re.compile(
+    r"""(?:fetch|axios(?:\.(?:get|post|put|patch|delete))?|\$http\.\w+)\(\s*["'`](/[^"'`\s<>{}]+)["'`]"""
+)
+SUPABASE_PUBLISHABLE_RE = re.compile(r"sb_publishable_[A-Za-z0-9_-]{20,}")
+FIREBASE_FIELD_RE = {
+    name: re.compile(rf"""{name}["']?\s*[:=]\s*["']([^"']{{3,200}})["']""")
+    for name in ("apiKey", "authDomain", "databaseURL", "storageBucket", "appId")
+}
+GRAPHQL_HINT_RE = re.compile(r"""["'`](/[\w/-]*graphql[\w/-]*)["'`]""", re.IGNORECASE)
+MAX_SCRIPT_BYTES_FOR_SCAN = 3 * 1024 * 1024
+
+
+@dataclass
+class SupabaseProject:
+    ref: str
+    url: str  # https://<ref>.supabase.co
+    anon_key: str | None = field(default=None, repr=False)  # sadece bellekte
+
+
+@dataclass
+class FirebaseProject:
+    project_id: str
+    database_url: str | None = None
+    storage_bucket: str | None = None
+    auth_domain: str | None = None
+    api_key: str | None = field(default=None, repr=False)  # sadece bellekte
+
+
+@dataclass
+class Discovery:
+    endpoints: list[str] = field(default_factory=list)  # sitenin kendi uçları (tam URL)
+    graphql: list[str] = field(default_factory=list)
+    supabase: list[SupabaseProject] = field(default_factory=list)
+    firebase: list[FirebaseProject] = field(default_factory=list)
+    scripts_fetched: int = 0
+
+    def summary(self) -> dict[str, Any]:
+        """Rapora/meta'ya yazılabilir özet: anahtar YOK, sadece varlık bilgisi."""
+        return {
+            "endpoints": len(self.endpoints),
+            "graphql": len(self.graphql),
+            "supabase": [p.ref for p in self.supabase],
+            "firebase": [p.project_id for p in self.firebase],
+            "scripts_fetched": self.scripts_fetched,
+        }
+
+
+def _script_urls(html: str, page_url: str) -> list[str]:
+    tree = LexborHTMLParser(html)
+    urls = []
+    for node in tree.css("script[src], link[rel=modulepreload][href]"):
+        raw = node.attributes.get("src") or node.attributes.get("href") or ""
+        if raw:
+            urls.append(urljoin(page_url, raw))
+    return list(dict.fromkeys(urls))
+
+
+def extract_endpoints(texts: list[str], origin: str, limit: int) -> list[str]:
+    found: list[str] = []
+    for text in texts:
+        for rx in (FETCH_CALL_RE, API_LITERAL_RE):
+            for m in rx.finditer(text):
+                path = m.group(1).split("?")[0].rstrip("/") or "/"
+                if "${" in path or "//" in path[1:]:
+                    continue
+                url = origin + path
+                if url not in found:
+                    found.append(url)
+                if len(found) >= limit:
+                    return found
+    return found
+
+
+def extract_supabase(texts: list[str]) -> list[SupabaseProject]:
+    joined = "\n".join(texts)
+    projects: dict[str, SupabaseProject] = {}
+    for m in SUPABASE_URL_RE.finditer(joined):
+        projects.setdefault(m.group(1), SupabaseProject(m.group(1), m.group(0)))
+    anon = [h for h in find_supabase_jwts([("bundle", joined)]) if h.extra.get("role") == "anon"]
+    for hit in anon:
+        project = projects.get(str(hit.extra.get("ref") or ""))
+        if project is not None and project.anon_key is None:
+            project.anon_key = hit.value
+    publishable = SUPABASE_PUBLISHABLE_RE.findall(joined)
+    if len(projects) == 1 and publishable:
+        only = next(iter(projects.values()))
+        if only.anon_key is None:
+            only.anon_key = publishable[0]
+    elif anon and len(projects) == 1:  # ref'siz anon JWT (eski projeler) tek projeye aittir
+        only = next(iter(projects.values()))
+        only.anon_key = only.anon_key or anon[0].value
+    return list(projects.values())
+
+
+def extract_firebase(texts: list[str]) -> list[FirebaseProject]:
+    projects: dict[str, FirebaseProject] = {}
+    for text in texts:
+        for m in FIREBASE_PROJECT_RE.finditer(text):
+            project_id = m.group(1)
+            # Yapılandırma nesnesi genelde projectId'nin çevresinde: ±1500 karakter
+            window = text[max(0, m.start() - 1500) : m.end() + 1500]
+            fields = {
+                k: (rx.search(window) or [None, None])[1] for k, rx in FIREBASE_FIELD_RE.items()
+            }
+            project = projects.setdefault(project_id, FirebaseProject(project_id))
+            project.database_url = project.database_url or fields["databaseURL"]
+            project.storage_bucket = project.storage_bucket or fields["storageBucket"]
+            project.auth_domain = project.auth_domain or fields["authDomain"]
+            project.api_key = project.api_key or fields["apiKey"]
+    return list(projects.values())
+
+
+async def discover(
+    client: ActiveClient, origin: str, max_scripts: int, max_endpoints: int
+) -> Discovery:
+    """Ana sayfa + aynı origin script'leri. Kapsam dışı script'ler atlanır (istek atılmaz)."""
+    out = Discovery()
+    try:
+        home = await client.get(origin + "/")
+    except ActiveRequestError as exc:
+        logger.info("keşif: ana sayfa alınamadı (%s)", exc.kind)
+        return out
+    html = home.text()
+    texts = [html]
+    for url in _script_urls(html, home.url):
+        if out.scripts_fetched >= max_scripts:
+            break
+        if not client.scope.is_in_scope(url):
+            continue
+        try:
+            response = await client.get(url)
+        except (ActiveRequestError, OutOfScopeError):
+            continue
+        out.scripts_fetched += 1
+        if response.status == 200:
+            texts.append(response.body[:MAX_SCRIPT_BYTES_FOR_SCAN].decode("utf-8", "replace"))
+    root = f"{urlsplit(origin).scheme}://{urlsplit(origin).netloc}"
+    out.endpoints = extract_endpoints(texts, root, max_endpoints)
+    out.graphql = [
+        root + p
+        for p in dict.fromkeys(m.group(1) for t in texts for m in GRAPHQL_HINT_RE.finditer(t))
+    ]
+    out.supabase = extract_supabase(texts)
+    out.firebase = extract_firebase(texts)
+    return out

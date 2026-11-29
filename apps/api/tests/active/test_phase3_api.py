@@ -169,7 +169,10 @@ async def test_scan_created_with_immutable_consent_record(
         assert scan.scope == {"origins": ["https://siten.com"]}
         consent = await session.get(ConsentRecord, scan.consent_id)
         assert consent is not None
-        assert consent.consent_text_version == "1" and consent.allow_mutations is False
+        assert consent.consent_text_version == "1"
+        # Varsayılan yazma onayları: BaaS açık, uygulama API'si kapalı (§10.1)
+        assert consent.allow_baas_writes is True and consent.allow_api_writes is False
+        assert scan.options == {"write_baas": True, "write_api": False}
         # IP özeti: sistem geneli sabit tuzla HMAC; ham IP yok, aynı IP aynı özet
         expected = hmac.new(SALT.encode(), b"127.0.0.1", hashlib.sha256).hexdigest()
         assert consent.ip_hash == expected and "127.0.0.1" not in str(consent.__dict__)
@@ -260,3 +263,65 @@ async def test_consent_table_has_no_raw_ip_column(sessionmaker: SM) -> None:
         columns = (await session.execute(text("PRAGMA table_info(consent_records)"))).all()
     names = {c[1] for c in columns}
     assert "ip_hash" in names and not {"ip", "ip_address", "client_ip"} & names
+
+
+async def test_scan_report_lists_results_summary_and_findings(
+    p3: AsyncClient, sessionmaker: SM, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from launchcheck.api.routes import phase3 as routes
+    from launchcheck.checks.base import Category, Severity
+    from launchcheck.db.models import FindingRow
+    from launchcheck.i18n import FindingText
+
+    scan_id = await _scan(sessionmaker, ScanStatus.DONE)
+    async with sessionmaker() as session:
+        scan = await session.get(Scan, scan_id)
+        assert scan is not None
+        scan.meta = {
+            "phase3": {
+                "results": {
+                    "active.fake.x": {"pack": "fake", "status": "vulnerable", "findings": 2}
+                },
+                "groups": {"vulnerable": ["active.fake.x"]},
+                "summary": {"findings": 2, "score": 20},
+            }
+        }
+        for sev in (Severity.HIGH, Severity.CRITICAL):
+            session.add(
+                FindingRow(
+                    scan_id=scan_id,
+                    check_id="active.fake.x",
+                    severity=sev,
+                    category=Category.SECURITY,
+                    evidence={"curl": "curl -sS ..."},
+                    source_phase=3,
+                    module="fake",
+                )
+            )
+        await session.commit()
+    monkeypatch.setattr(
+        routes,
+        "finding_text",
+        lambda cid, lang: FindingText(f"{lang}:t", "d", "w", ["s"], "p", escalation=f"{lang}:esc"),
+    )
+    data = (await p3.get(f"/api/phase3/scans/{scan_id}?lang=en")).json()
+    assert data["summary"] == {"findings": 2, "score": 20}
+    assert data["results"]["active.fake.x"]["status"] == "vulnerable"
+    assert data["checks"] == {"vulnerable": ["active.fake.x"]}
+    assert [f["severity"] for f in data["findings"]] == ["critical", "high"]  # önem sırası
+    assert data["findings"][0]["escalation"] == "en:esc"
+    assert data["findings"][0]["pack"] == "fake"
+
+
+async def test_api_write_consent_is_opt_in(p3: AsyncClient, sessionmaker: SM) -> None:
+    vid = await verified_id(p3)
+    response = await p3.post(
+        "/api/phase3/scans",
+        json={"verification_id": vid, "consent": True, "write_baas": False, "write_api": True},
+    )
+    async with sessionmaker() as session:
+        scan = await session.get(Scan, uuid.UUID(response.json()["scan_id"]))
+        assert scan is not None and scan.options == {"write_baas": False, "write_api": True}
+        consent = await session.get(ConsentRecord, scan.consent_id)
+        assert consent is not None
+        assert (consent.allow_baas_writes, consent.allow_api_writes) == (False, True)

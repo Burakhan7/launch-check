@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 from typing import Any
 
+from launchcheck.active.discovery import Discovery
 from launchcheck.active.engine.client import ActiveClient
 from launchcheck.active.mutation.guard import MutationGuard
 from launchcheck.active.ownership.scope import Scope
@@ -20,4 +21,20 @@ class ActiveContext:
     client: ActiveClient
     mutations: MutationGuard
     events: EventSink
+    # Tarama başında yeniden tespit (anahtarlar yalnızca bellekte)
+    discovery: Discovery = field(default_factory=Discovery)
+    # Sahipliği ayrıca kanıtlanmış vendor backend'leri (A1.6/A1.7): "supabase", "firebase"
+    verified_backends: frozenset[str] = frozenset()
+    # Onay verilen yazma türleri: "baas", "api"
+    write_kinds: frozenset[str] = frozenset()
     cache: dict[str, Any] = field(default_factory=dict)
+    current_check: str | None = None
+    untested_parts: dict[str, list[str]] = field(default_factory=dict)
+
+    def untested(self, part: str) -> None:
+        """Çalışan testin güvenlik gereği bilinçli olarak denemediği bir alt kısmı (ör. volatile
+        RPC'ler, SMS OTP) kaydeder; raporda "güvenlik gereği test edilmedi" olarak görünür."""
+        if self.current_check is not None:
+            parts = self.untested_parts.setdefault(self.current_check, [])
+            if part not in parts:
+                parts.append(part)

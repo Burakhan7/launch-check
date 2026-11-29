@@ -156,7 +156,9 @@ class ActiveScanRequest(BaseModel):
     consent: bool = False
     consent_text_version: int | None = None
     level: str = Field(default="A", max_length=8)
-    allow_mutations: bool = False
+    # Yazma onayları (§10.2, tek kurulum adımı). None → varsayılan (BaaS açık, API kapalı)
+    write_baas: bool | None = None
+    write_api: bool | None = None
 
 
 class ActiveScanOut(BaseModel):
@@ -169,6 +171,10 @@ class ActiveScanOut(BaseModel):
     audit_summary: dict[str, Any]
     checks: dict[str, Any]
     orphans: list[dict[str, Any]]
+    # Aşama 1: test bazında durum, gruplar, Faz 3 özeti ve bulgular (seçilen dilde)
+    results: dict[str, Any] = Field(default_factory=dict)
+    summary: dict[str, Any] = Field(default_factory=dict)
+    findings: list[dict[str, Any]] = Field(default_factory=list)
     created_at: datetime
     finished_at: datetime | None
 
