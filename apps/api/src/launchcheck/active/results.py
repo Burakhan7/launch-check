@@ -32,6 +32,11 @@ class SkipReason(StrEnum):
     CANARY_NOT_CONFIGURED = "canary_not_configured"  # SSRF kanaryası kurulmamış
     SAFETY = "safety"  # güvenlik gereği atlandı (ör. SMS OTP, emin olunamayan numara)
     SCAN_STOPPED = "scan_stopped"  # tarama durduruldu, sıra gelmedi
+    # Seviye B (PHASE3-ASAMA2 §2, §7.2): hiçbiri "güvenli" gibi okunmaz
+    B_SKIPPED_BY_USER = "b_skipped_by_user"  # kurulumda "giriş testlerini atla" seçildi
+    SESSION_NOT_VERIFIED = "session_not_verified"  # geçerli oturum yok
+    SESSION_EXPIRED = "session_expired"  # oturum tarama sırasında düştü (yeniden sorulmaz)
+    TWO_SESSIONS_REQUIRED = "two_sessions_required"  # çapraz test, tek geçerli oturum
 
 
 class NotApplicableReason(StrEnum):

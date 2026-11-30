@@ -23,6 +23,7 @@ import logging
 import time
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 from typing import Any
 
 import httpx
@@ -304,12 +305,21 @@ def _ms(seconds: float) -> int:
     return int(seconds * 1000)
 
 
+def no_cookie_jar() -> CookieJar:
+    """Hiçbir `Set-Cookie`'yi saklamayan kavanoz. Aksi hâlde hedefin verdiği (ör. oturumlu bir
+    isteğe dönen yenilenmiş oturum) çerez sonraki OTURUMSUZ isteklere de eklenirdi: Seviye A
+    sonuçları bozulur, oturum kasadan ve kapsam kilidinden kaçar (PHASE3-ASAMA2 §3). Oturum
+    çerezleri yalnızca `AuthedClient` tarafından, açık `Cookie` başlığıyla gönderilir."""
+    return CookieJar(policy=DefaultCookiePolicy(allowed_domains=[]))
+
+
 def open_http(
     proxy_port: int, connect_timeout_s: float, timeout_s: float, max_conn: int
 ) -> httpx.AsyncClient:
     """Tüm trafik yerel egress proxy'den geçer (proxy'siz üretim istemcisi yoktur)."""
     return httpx.AsyncClient(
         proxy=f"http://127.0.0.1:{proxy_port}",
+        cookies=no_cookie_jar(),
         trust_env=False,
         follow_redirects=False,
         timeout=httpx.Timeout(timeout_s, connect=connect_timeout_s),

@@ -202,7 +202,7 @@ async def test_inert_registry_does_not_trigger_discovery(sessionmaker: SM) -> No
     h.registry.register(fake_check("active.fake.session", get_one, level="B"))
     scan = await h.run(scan_id)
     assert h.recorder.requests == []  # tek test seviye B: keşfe gerek yok
-    assert scan.meta["phase3"]["results"]["active.fake.session"]["reason"] == "level_b_not_allowed"
+    assert "active.fake.session" not in scan.meta["phase3"]["results"]  # A taramasında B yok
 
 
 # --- keşif: üç farklı yapı + yanlış pozitifler

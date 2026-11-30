@@ -80,6 +80,19 @@ case "$P3_ENABLED" in
     elif [ "$P3_SALT" = "$SALT" ]; then
       fail "LC_PHASE3_CONSENT_IP_SALT, LC_RATE_LIMIT_IP_SALT ile aynı olmamalı"
     fi
+    # Seviye B (A+B katmanı) açıksa oturum kasası anahtarı: 32 baytın base64'ü (44 karakter)
+    P3_AB=$(val LC_PHASE3_TIER_AB_ENABLED)
+    P3_VAULT=$(val LC_PHASE3_SESSION_VAULT_KEY)
+    case "$P3_AB" in
+      false | 0 | no) ;;
+      *)
+        if [ -z "$P3_VAULT" ]; then
+          fail "Seviye B açık ama LC_PHASE3_SESSION_VAULT_KEY boş. Üret: openssl rand -base64 32"
+        elif ! printf '%s' "$P3_VAULT" | base64 -d 2>/dev/null | wc -c | grep -qx 32; then
+          fail "LC_PHASE3_SESSION_VAULT_KEY 32 baytın base64'ü olmalı (openssl rand -base64 32)"
+        fi
+        ;;
+    esac
     warn "Faz 3 açık: worker-active için docker compose --profile phase3 up -d kullan"
     ;;
 esac

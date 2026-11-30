@@ -1026,3 +1026,33 @@ Herkese açık `api` kapalı kaldı (`/api/phase3` 404). Faz 3 yalnızca `127.0.
 - 1 çökme: NUL baytı.
 - 1 hedefleme eksiği: bucket açıklığı.
 
+## 2026-11-30 — Faz 3 Aşama 2 / B2.1: oturum kasası + Seviye B modeli
+
+- **Kasa (`active/auth/vault.py`):**
+  - Zarf şifreleme, AES-256-GCM: her tarama için rastgele bir veri anahtarı (DEK); DEK, `.env`'deki ana anahtarla (KEK, `LC_PHASE3_SESSION_VAULT_KEY`, 32 baytın base64'ü) şifreleniyor.
+  - İkisi de tarama kimliğine bağlı (AAD): bir taramanın kasası başka taramada açılamaz.
+  - Saklama yeri Redis, TTL'li (`LC_PHASE3_SESSION_MAX_TTL_S`). Gerekçe: oturum kurulum (API) ile tarama (worker) arasında taşınmalı, kendiliğinden düşmeli ve DB'de iz bırakmamalı. Redis dökümü KEK olmadan işe yaramaz.
+  - Hata mesajlarında ve zincirlerinde (`from None`) kasa içeriği yok.
+- **Bağımlılık `cryptography>=45`** (kilit: 50.0.2): AEAD için standart, bakımı süren kütüphane. Kendi şifrelememizi yazmıyoruz. Alt sınır sabitlenmedi; güvenlik düzeltmeleri kilit yenilemesiyle gelsin.
+- **İmha:**
+  - Orkestratör `run()`'ın `finally`'sinde, başarı/hata/iptal/worker iptali dahil her yolda, kasayı siler ve silindiğini okuyarak doğrular.
+  - Sonuç `meta.phase3.vault` alanında: `destroyed` / `destroy_failed` / `none`. Doğrulanamazsa anahtar yine TTL ile düşer.
+  - A taramasında da çalışır (artık kasa kalmasın).
+- **Kanıtta oturum "maskeli bile" yok:**
+  - `redact` bulgu kanıtından ve `meta.phase3`'ten oturum değerlerini (bütün başlık değeri, içindeki token) ve bunların `mask_secret` hâllerini `[oturum gizlendi]` ile değiştiriyor.
+  - Denetim logu zaten yalnızca URL şablonu yazıyor.
+  - 8 karakterden kısa değerler aranmıyor (yanlış eşleşme).
+- **Kapsam kilidi token'a da uygulanır (`active/auth/client.py`):**
+  - Her oturum parçası tek bir origin'e bağlı. Başka origin'e oturumlu istek istenirse istek hiç gönderilmiyor; oturumsuz da gönderilmiyor, böylece test sessizce yanlış sonuç vermiyor.
+  - Kapsam dışı origin'e bağlı oturum, tarama başında geçersiz sayılıyor.
+  - Testin verdiği `Authorization`/`Cookie` oturumunkini ezemiyor.
+- **Çerez kavanozu kapatıldı (önceden var olan risk):**
+  - httpx varsayılan olarak `Set-Cookie`'yi saklayıp sonraki isteklere ekliyordu. Seviye B'de bu, yenilenmiş bir oturum çerezinin sonraki oturumsuz (A) isteklere sızması demek.
+  - Çözüm: `no_cookie_jar()` hiçbir çerezi kabul etmiyor. Yalnızca temizlemek yetmezdi; eşzamanlı isteklerde arada bir boşluk kalırdı.
+- **Model:**
+  - `ActiveCheck.accounts`: A=0, B=1 ya da 2 (2 = çapraz/IDOR).
+  - A taramasında B testleri sonuçta hiç yer almıyor (§10 "hiç kayıtlı değil"); önceki "level_b_not_allowed" atlaması kalktı.
+  - A+B'de her test için oturum koşulu (`session_skip`) sırası: kullanıcı atladı → yeterli geçerli oturum var mı → süre doldu → iki oturum gerekli → oturum doğrulanamadı.
+  - Tarama ortasında `ctx.session_expired(hesap)` hesabı düşürüyor; kalan B testleri çalışmadan "atlandı — oturum süresi doldu" oluyor, A testleri sürüyor, kullanıcıya yeniden sorulmuyor.
+- **API henüz A+B kabul etmiyor** (`level_not_available`). Oturum girişi ve kurulum el sıkışması B2.2'de.
+

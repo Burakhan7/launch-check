@@ -10,6 +10,7 @@ from typing import Any, ClassVar
 
 from arq.connections import RedisSettings
 
+from launchcheck.active.auth.vault import make_vault
 from launchcheck.active.model import load_active_packs
 from launchcheck.active.orchestrator import ActiveOrchestrator, proxied_http
 from launchcheck.api.queue import ACTIVE_QUEUE
@@ -42,6 +43,9 @@ async def run_active_scan(ctx: dict[str, Any], scan_id: str) -> str | None:
         registry=load_active_packs(),
         http_factory=proxied_http(settings, UrlGuard(timeout_s=settings.dns_timeout_s)),
         redis=ctx["redis"],  # arq'nın kendi bağlantısı: kullanıcı iptal bayrağı
+        vault=make_vault(
+            ctx["redis"], settings.phase3_session_vault_key, settings.phase3_session_max_ttl_s
+        ),
     )
     status = await orchestrator.run(uuid.UUID(scan_id))
     return str(status) if status else None

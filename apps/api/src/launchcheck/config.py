@@ -975,6 +975,16 @@ class Settings(BaseSettings):
     rate_limit_phase3_verify_per_day: int = 10
     rate_limit_phase3_check_per_hour: int = 30
     rate_limit_phase3_scans_per_day: int = 3
+    # --- Faz 3 Aşama 2 / Seviye B (docs/PHASE3-ASAMA2.md §8)
+    # A+B katmanı açık mı (ödeme hazır olana dek kontrol; Faz 3'ün kendisi phase3_enabled ile)
+    phase3_tier_ab_enabled: bool = True
+    # Oturum kasası zarf şifreleme ana anahtarı: 32 baytın base64'ü (`openssl rand -base64 32`).
+    # Boşsa Seviye B çalışmaz (oturum saklanamaz). Repoda değil, yalnızca .env
+    phase3_session_vault_key: str = Field(default="", repr=False)
+    phase3_session_max_ttl_s: int = 1800  # oturum kasada en fazla bu kadar yaşar (Redis TTL)
+    phase3_b_free_retry_days: int = 7  # B çalışmadıysa ücretsiz tekrar penceresi
+    # Yardımcı kodun (bookmarklet) token göndereceği uç: yalnızca kendi origin'imiz
+    phase3_helper_allowed_origins: list[str] = Field(default_factory=list)
 
 
 @lru_cache

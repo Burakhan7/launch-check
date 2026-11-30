@@ -26,6 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from launchcheck.active.audit import AuditLog, AuditSink, AuditWriteError, DbAuditSink
+from launchcheck.active.auth.vault import SessionVault, VaultError, redact, redaction_terms
 from launchcheck.active.backends import (
     KEY_REQUIRED,
     PROOF_MISSING,
@@ -35,7 +36,7 @@ from launchcheck.active.backends import (
     check_firebase,
     check_supabase,
 )
-from launchcheck.active.context import ActiveContext
+from launchcheck.active.context import ActiveContext, SessionState
 from launchcheck.active.discovery import FirebaseProject, discover
 from launchcheck.active.engine.budget import Budget
 from launchcheck.active.engine.canary import CanaryStore
@@ -47,7 +48,7 @@ from launchcheck.active.model import ActiveCheck, ActiveRegistry
 from launchcheck.active.mutation.cleanup import Orphan, run_cleanup
 from launchcheck.active.mutation.guard import DbMutationLog, MutationGuard, MutationLogSink
 from launchcheck.active.ownership.challenge import aware
-from launchcheck.active.ownership.scope import Scope
+from launchcheck.active.ownership.scope import Scope, parse_origin
 from launchcheck.active.ownership.verify import reverify
 from launchcheck.active.pgsafe import pg_json
 from launchcheck.active.results import (
@@ -146,6 +147,8 @@ def select_checks(
                 SkipReason.BACKEND_OWNERSHIP_MISSING,
             )
             results[check.id] = CheckResult(check.pack, CheckStatus.SKIPPED, reason)
+        elif (skip := session_skip(check, ctx)) is not None:
+            results[check.id] = CheckResult(check.pack, CheckStatus.SKIPPED, skip)
         elif check.write_kind is not None and check.write_kind not in ctx.write_kinds:
             results[check.id] = CheckResult(
                 check.pack, CheckStatus.SKIPPED, WRITE_SKIP[check.write_kind]
@@ -186,6 +189,28 @@ class RunState:
     orphans: list[Orphan] = field(default_factory=list)
     plan: list[dict[str, Any]] = field(default_factory=list)
     abort: AbortReason | None = None
+    # Seviye B: kanıttan silinecek oturum parçaları (yalnızca bellekte) ve kasa imha sonucu
+    redact_terms: list[str] = field(default_factory=list, repr=False)
+    vault: str = "none"  # none | destroyed | destroy_failed
+
+
+VAULT_NONE, VAULT_DESTROYED, VAULT_DESTROY_FAILED = "none", "destroyed", "destroy_failed"
+
+
+def session_skip(check: ActiveCheck, ctx: ActiveContext) -> SkipReason | None:
+    """Seviye B testinin oturum koşulu (§2.1, §2.3, §2.4). None: çalışabilir."""
+    if check.level != "B":
+        return None
+    if ctx.b_skipped_by_user:
+        return SkipReason.B_SKIPPED_BY_USER
+    valid = len(ctx.valid_accounts())
+    if valid >= check.accounts:
+        return None
+    if any(state == SessionState.EXPIRED for state in ctx.session_state.values()):
+        return SkipReason.SESSION_EXPIRED
+    if valid == 1 and check.accounts == 2:
+        return SkipReason.TWO_SESSIONS_REQUIRED
+    return SkipReason.SESSION_NOT_VERIFIED
 
 
 class ActiveOrchestrator:
@@ -202,8 +227,10 @@ class ActiveOrchestrator:
         mutation_log: Callable[[uuid.UUID], MutationLogSink] | None = None,
         events: Callable[[uuid.UUID], EventSink] | None = None,
         dry_run: bool = False,
+        vault: SessionVault | None = None,
     ) -> None:
         self._sm = sessionmaker
+        self._vault = vault
         self._s = settings
         self._dns = dns
         self._registry = registry
@@ -223,8 +250,8 @@ class ActiveOrchestrator:
         audit = AuditLog(self._audit_sink(scan_id))
         killswitch = KillSwitch(str(scan_id), self._redis)
         state = RunState()
-        await events.emit(MODULE, "active.event.started")
         try:
+            await events.emit(MODULE, "active.event.started")
             await self._execute(scan, verification, fingerprint, audit, killswitch, events, state)
         except ScanAborted as exc:
             state.abort = exc.reason
@@ -233,6 +260,9 @@ class ActiveOrchestrator:
         except Exception as exc:
             logger.error("Faz 3 taraması hata verdi (%s)", type(exc).__name__)
             state.abort = AbortReason.ERROR
+        finally:
+            # Her yolda (başarı/hata/iptal, worker iptali dahil): kasa imha edilir ve doğrulanır
+            state.vault = await self._destroy_vault(scan_id)
         if state.abort is None and killswitch.reason is not None:
             state.abort = killswitch.reason
         await events.emit(
@@ -241,6 +271,36 @@ class ActiveOrchestrator:
             **({"reason": state.abort.value} if state.abort else {}),
         )
         return await self._finish(scan_id, audit, state)
+
+    async def _destroy_vault(self, scan_id: uuid.UUID) -> str:
+        if self._vault is None:
+            return VAULT_NONE
+        if await self._vault.destroy(str(scan_id)):
+            return VAULT_DESTROYED
+        logger.error("Faz 3 oturum kasası imha doğrulanamadı; anahtar TTL ile düşecek")
+        return VAULT_DESTROY_FAILED
+
+    async def _load_sessions(self, scan: Scan, ctx: ActiveContext, state: RunState) -> None:
+        """Seviye B: kasadan oturumları açar. Kapsam dışı bir origin'e bağlı oturum hiç kullanılmaz
+        (geçersiz sayılır). Durumlar kurulum doğrulamasından (B2.2) gelir."""
+        options = scan.options or {}
+        ctx.b_skipped_by_user = bool(options.get("b_skipped"))
+        if ctx.b_skipped_by_user or self._vault is None:
+            return
+        try:
+            sessions = await self._vault.get(str(scan.id))
+        except VaultError as exc:
+            logger.warning("Faz 3 oturum kasası açılamadı (%s)", type(exc).__name__)
+            sessions = {}
+        states = options.get("sessions") or {}
+        for account, session in sessions.items():
+            in_scope = all(ctx.scope.contains(parse_origin(o)) for o in session.origins)
+            known = states.get(account, SessionState.VALID.value)
+            valid = in_scope and known == SessionState.VALID.value
+            ctx.session_state[account] = SessionState.VALID if valid else SessionState.INVALID
+            if valid:
+                ctx.sessions[account] = session
+        state.redact_terms = redaction_terms(sessions)
 
     async def _start(
         self, scan_id: uuid.UUID
@@ -365,7 +425,10 @@ class ActiveOrchestrator:
                     else None
                 ),
             )
-            candidates = self._registry.all()
+            if "B" in ctx.level:
+                await self._load_sessions(scan, ctx, state)
+            # A taramasında B testleri hiç yok (rapor dahil); A+B'de B'ler oturuma göre çalışır
+            candidates = [c for c in self._registry.all() if c.level == "A" or "B" in ctx.level]
             state.results = {
                 c.id: CheckResult(c.pack, CheckStatus.SKIPPED, SkipReason.SCAN_STOPPED)
                 for c in candidates
@@ -449,6 +512,10 @@ class ActiveOrchestrator:
         errors = 0
         for check in checks:
             await killswitch.check()
+            if (skip := session_skip(check, ctx)) is not None:
+                # Oturum tarama sırasında düştü: yeniden sorulmaz, kalan B testleri atlanır (§2.3)
+                state.results[check.id] = CheckResult(check.pack, CheckStatus.SKIPPED, skip)
+                continue
             await events.emit(MODULE, "active.event.check_started", check=check.id)
             ctx.current_check = check.id
             result = CheckResult(check.pack, CheckStatus.SAFE)
@@ -517,7 +584,7 @@ class ActiveOrchestrator:
                         check_id=finding.check_id,
                         severity=finding.severity,
                         category=finding.category,
-                        evidence=pg_json(finding.evidence),
+                        evidence=pg_json(redact(finding.evidence, state.redact_terms)),
                         source_phase=3,
                         module=check.pack,
                     )
@@ -525,15 +592,21 @@ class ActiveOrchestrator:
             scan.meta = {
                 **(scan.meta or {}),
                 "phase3": pg_json(
-                    {
-                        "audit": audit.summary(),
-                        "results": {cid: r.to_json() for cid, r in sorted(state.results.items())},
-                        "groups": group_results(state.results),
-                        "summary": summary,
-                        "discovery": state.discovery,
-                        "orphans": [o.to_json() for o in state.orphans],
-                        "dry_run_plan": state.plan,
-                    }
+                    redact(
+                        {
+                            "audit": audit.summary(),
+                            "results": {
+                                cid: r.to_json() for cid, r in sorted(state.results.items())
+                            },
+                            "groups": group_results(state.results),
+                            "summary": summary,
+                            "discovery": state.discovery,
+                            "orphans": [o.to_json() for o in state.orphans],
+                            "dry_run_plan": state.plan,
+                            "vault": state.vault,
+                        },
+                        state.redact_terms,
+                    )
                 ),
             }
             scan.score = summary["score"]

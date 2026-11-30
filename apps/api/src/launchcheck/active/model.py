@@ -28,6 +28,8 @@ class ActiveCheck(Check):
     phase: ClassVar[int] = 3
     pack: ClassVar[str]  # "generic" | "supabase" | "firebase" | ...
     level: ClassVar[Level] = "A"  # A: kimlik doğrulamasız, B: oturum gerekli (Aşama 2)
+    # Seviye B: gereken geçerli oturum sayısı (1: tek hesap testleri, 2: çapraz/IDOR). A: 0
+    accounts: ClassVar[int] = 0
     mutates: ClassVar[bool] = False  # yazma yapıyorsa ayrı onay gerekir
     # Yazmanın türü (§10.1): "baas" = Supabase/Firebase veri katmanı (varsayılan açık onay),
     # "api" = uygulamanın kendi API'si (yan etki riski; varsayılan kapalı onay)
@@ -73,6 +75,9 @@ def _validate(cls: type[ActiveCheck]) -> None:
         raise ValueError(f"{check_id}: pack, id'deki paket adıyla uyuşmuyor")
     if cls.level not in ("A", "B"):
         raise ValueError(f"{check_id}: level A veya B olmalı")
+    accounts_ok = cls.accounts == 0 if cls.level == "A" else cls.accounts in (1, 2)
+    if not accounts_ok:
+        raise ValueError(f"{check_id}: A testi oturum istemez; B testi 1 ya da 2 oturum ister")
     if cls.mutates != (cls.write_kind is not None):
         raise ValueError(f"{check_id}: yazan test write_kind ('baas'/'api') belirtmeli")
     if cls.write_kind not in (None, "baas", "api"):

@@ -106,6 +106,14 @@ class FakeRedis:
             self.ttls[key] = ex
         return True
 
+    async def delete(self, *keys: str) -> int:
+        if self.fail:
+            raise ConnectionError("redis yok")
+        removed = sum(1 for k in keys if self.values.pop(k, None) is not None)
+        for k in keys:
+            self.ttls.pop(k, None)
+        return removed
+
 
 @pytest.fixture
 def resolver() -> FakeResolver:

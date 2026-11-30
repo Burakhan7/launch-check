@@ -1,14 +1,24 @@
 """Faz 3 check'lerinin gördüğü bağlam (§2)."""
 
 from dataclasses import dataclass, field
+from enum import StrEnum
 from typing import Any
 
+from launchcheck.active.auth.client import AuthedClient
+from launchcheck.active.auth.vault import ACCOUNTS, Account, AuthSession
 from launchcheck.active.discovery import Discovery, FirebaseProject, SupabaseProject
 from launchcheck.active.engine.canary import CanaryStore
 from launchcheck.active.engine.client import ActiveClient
 from launchcheck.active.mutation.guard import MutationGuard
 from launchcheck.active.ownership.scope import Scope
+from launchcheck.active.results import Skipped, SkipReason
 from launchcheck.deep.events import EventSink
+
+
+class SessionState(StrEnum):
+    VALID = "valid"  # kurulumda doğrulandı
+    INVALID = "invalid"  # kurulumda doğrulanamadı
+    EXPIRED = "expired"  # tarama sırasında düştü
 
 
 @dataclass
@@ -39,6 +49,11 @@ class ActiveContext:
     # Doğrulanmış SİTE origin'i. Kapsamda vendor backend'leri de olabilir; sitenin kendi istekleri
     # (keşif, jenerik paket) her zaman buraya gider
     site_origin: str = ""
+    # Seviye B (PHASE3-ASAMA2 §5): kasadan açılan oturumlar (YALNIZCA bellekte; repr'de yok) ve
+    # hesap başına durum. Kurulumda "giriş testlerini atla" seçildiyse b_skipped_by_user.
+    sessions: dict[Account, AuthSession] = field(default_factory=dict, repr=False)
+    session_state: dict[Account, SessionState] = field(default_factory=dict)
+    b_skipped_by_user: bool = False
     cache: dict[str, Any] = field(default_factory=dict)
     current_check: str | None = None
     untested_parts: dict[str, list[str]] = field(default_factory=dict)
@@ -50,3 +65,25 @@ class ActiveContext:
             parts = self.untested_parts.setdefault(self.current_check, [])
             if part not in parts:
                 parts.append(part)
+
+    def valid_accounts(self) -> list[Account]:
+        return [
+            a
+            for a in ACCOUNTS
+            if a in self.sessions and self.session_state.get(a) == SessionState.VALID
+        ]
+
+    def authed(self, account: Account) -> AuthedClient:
+        """Bu hesabın oturumuyla istemci. Oturum yoksa/düştüyse uygun "atlandı" sinyali."""
+        if account not in self.valid_accounts():
+            expired = self.session_state.get(account) == SessionState.EXPIRED
+            raise Skipped(
+                SkipReason.SESSION_EXPIRED if expired else SkipReason.SESSION_NOT_VERIFIED
+            )
+        return AuthedClient(self.client, self.sessions[account])
+
+    def session_expired(self, account: Account) -> None:
+        """Test, oturumun düştüğünü fark etti (ör. önceden geçerli istek 401): bu hesap bundan
+        sonra kullanılmaz, kalan testleri "atlandı — oturum süresi doldu" olur (§2.3)."""
+        self.session_state[account] = SessionState.EXPIRED
+        raise Skipped(SkipReason.SESSION_EXPIRED)

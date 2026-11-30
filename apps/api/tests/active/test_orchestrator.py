@@ -48,6 +48,7 @@ async def seed(
     level: str = "A",
     scope: list[str] | None = None,
     phase1_meta: dict[str, Any] | None = None,
+    options: dict[str, Any] | None = None,
 ) -> tuple[uuid.UUID, str]:
     v = new_verification(SITE, "siten.com", 24)
     v.status = OwnershipStatus.VERIFIED
@@ -74,7 +75,7 @@ async def seed(
             scope={"origins": scope or [SITE]},
             ownership_id=v.id,
             level=level,
-            options={"write_baas": write_baas, "write_api": write_api},
+            options={"write_baas": write_baas, "write_api": write_api, **(options or {})},
         )
         session.add(scan)
         await session.commit()
@@ -88,8 +89,10 @@ class Harness:
         token: str,
         handler: Callable[[httpx.Request], httpx.Response] | None = None,
         dns: FakeDns | None = None,
+        vault: Any = None,
         **overrides: Any,
     ) -> None:
+        self.vault = vault
         self.recorder = Recorder(handler or (lambda r: httpx.Response(200, text="ok")))
         self.dns = dns or FakeDns({RECORD: [f"launchcheck-verify={token}"]})
         self.audit = MemoryAuditSink()
@@ -117,6 +120,7 @@ class Harness:
             audit_sink=lambda _: self.audit,
             events=lambda _: self.events,
             dry_run=dry_run,
+            vault=self.vault,
         )
         await orchestrator.run(scan_id)
         async with self.sm() as session:
@@ -133,6 +137,7 @@ def fake_check(
     level: str = "A",
     write_kind: str | None = None,
     requires_backend: str | None = None,
+    accounts: int | None = None,
 ) -> type[ActiveCheck]:
     pack = check_id.split(".")[1]
 
@@ -155,6 +160,7 @@ def fake_check(
     Fake.mutates = write_kind is not None  # type: ignore[misc]
     Fake.write_kind = write_kind  # type: ignore[assignment]
     Fake.requires_backend = requires_backend  # type: ignore[assignment]
+    Fake.accounts = accounts if accounts is not None else (1 if level == "B" else 0)  # type: ignore[misc]
     return Fake
 
 
@@ -230,7 +236,7 @@ async def test_mutating_and_level_b_checks_skipped_without_permission(sessionmak
     scan = await h.run(scan_id)
     results = scan.meta["phase3"]["results"]
     assert results["active.fake.writes"]["reason"] == SkipReason.BAAS_WRITE_CONSENT_MISSING
-    assert results["active.fake.session"]["reason"] == SkipReason.LEVEL_B_NOT_ALLOWED
+    assert "active.fake.session" not in results  # A taramasında B testi hiç yok (§10)
     assert {r["status"] for r in results.values()} == {"skipped"}
     assert [r.url.path for r in h.recorder.requests] == ["/"]  # sadece keşif
 

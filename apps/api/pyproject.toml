@@ -21,6 +21,7 @@ dependencies = [
     "tldextract==5.4.0",  # çevrimdışı PSL snapshot paketle gelir; Faz 3 sahiplik alan adı (decisions)
     "pillow>=11.0",
     "dnspython==2.9.2",  # Faz 3 TXT doğrulaması ve Faz 2 DNS (sürüm sabit: decisions)
+    "cryptography>=45",  # Faz 3 Seviye B oturum kasası (AES-256-GCM zarf şifreleme; decisions)
 ]
 
 [project.optional-dependencies]
