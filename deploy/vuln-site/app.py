@@ -90,6 +90,7 @@ def page_html(vuln: bool) -> str:
     extra = (
         'sb.from("posts").select("title,author_token"); sb.from("notes").insert({body: "x"});'
         ' sb.from("products").select(); sb.storage.from("invoices").getPublicUrl("a.pdf");'
+        ' sb.rpc("get_users");'
         if vuln
         else 'sb.from("products").select();'
     )

@@ -508,7 +508,7 @@ Kaçırabilir: anlamsız adlı hassas sütunlar, yalnızca bazı satırlarda dol
 
 ## active.supabase.rpc_unauth
 
-Yakalar: koddaki `.rpc("fn")` ve şemadaki `/rpc/` fonksiyonlarından en fazla 10'unu **yalnızca GET** ile, parametresiz çağırıp boş olmayan veri dönenler. Volatile (veri değiştirebilen) fonksiyonlar 405 döner ve hiç çalışmaz (`untested: volatile_rpc`). `launchcheck_verify` hiç test edilmez.
+Yakalar: koddaki `.rpc("fn")` ve şemadaki `/rpc/` fonksiyonlarından en fazla 10'unu **yalnızca GET** ile, parametresiz çağırıp **hassas** veri dönenler: adı hassas veri çağrıştıran (`get_users`, `kullanicilari_getir`) ya da hassas alan (e-posta+telefon, parola, token...) döndüren. Sayaç/katalog döndüren herkese açık fonksiyonlar (`get_stats`, `search_products`) bulgu değildir. Volatile (veri değiştirebilen) fonksiyonlar 405 döner ve hiç çalışmaz (`untested: volatile_rpc`). `launchcheck_verify` hiç test edilmez.
 Kaçırabilir: parametre isteyen fonksiyonlar, volatile fonksiyonlar (bilinçli, düzeltme 3), boş dönen ama yan etkili fonksiyonlar.
 
 ## active.supabase.storage_listable

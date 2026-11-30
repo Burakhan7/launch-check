@@ -8,7 +8,8 @@
 --   products         herkese açık okuma, hassas sütun yok → bulgu OLMAMALI
 --   posts            herkese açık + "author_token" sütunu → column_exposure bulmalı
 --   secure_profiles  RLS açık, anon policy yok → bulgu OLMAMALI
---   get_stats()      STABLE  → rpc_unauth GET ile çağırıp veri görmeli
+--   get_stats()      STABLE, yalnızca sayaç → bulgu OLMAMALI (herkese açık istatistik kasıtlı)
+--   get_users()      STABLE, e-posta/telefon döner → rpc_unauth bulmalı
 --   wipe_demo()      VOLATILE → GET 405; hiç çalışmamalı (raporda "test edilmedi")
 --   storage "invoices" public bucket → storage_public_bucket bulmalı
 --   storage "private-docs" özel bucket → bulgu OLMAMALI
@@ -64,6 +65,10 @@ language sql stable security invoker as $$
   select json_build_object('profiles', (select count(*) from public.profiles))
 $$;
 grant execute on function public.get_stats() to anon;
+
+create or replace function public.get_users() returns setof public.profiles
+language sql stable security definer as $$ select * from public.profiles $$;
+grant execute on function public.get_users() to anon;
 
 -- VOLATILE: PostgREST GET'i reddeder (405). Gövde bilerek zararsız: hiçbir şey silmez.
 create or replace function public.wipe_demo() returns void

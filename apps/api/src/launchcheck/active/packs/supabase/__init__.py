@@ -196,9 +196,9 @@ class ColumnExposure(SupabaseCheck):
 
 @register_active
 class RpcUnauth(SupabaseCheck):
-    """RPC fonksiyonları kimliksiz çağrılıp veri döndürüyor mu. YALNIZCA GET (düzeltme 3): PostgREST
-    yazabilen (VOLATILE) fonksiyonlara GET'i reddeder (405) → yan etki imkânsız. Volatile olanlar
-    "güvenlik gereği test edilmedi" (`untested: volatile_rpc`)."""
+    """RPC fonksiyonları kimliksiz çağrılıp HASSAS veri döndürüyor mu. YALNIZCA GET (düzeltme 3):
+    PostgREST yazabilen (VOLATILE) fonksiyonlara GET'i reddeder (405) → yan etki imkânsız. Volatile
+    olanlar "güvenlik gereği test edilmedi" (`untested: volatile_rpc`)."""
 
     id: ClassVar[str] = "active.supabase.rpc_unauth"
     default_severity: ClassVar[Severity] = Severity.HIGH
@@ -218,7 +218,12 @@ class RpcUnauth(SupabaseCheck):
                     ctx.untested("volatile_rpc")
                     continue
                 data = json_body(response) if response.status == 200 else None
-                if data not in (None, [], {}, "", 0):
+                if data in (None, [], {}, "", 0):
+                    continue
+                # Herkese açık istatistik/arama fonksiyonları kasıtlıdır (A1.10 canlı tur: sayaç
+                # döndüren get_stats). Bulgu: adı hassas veri çağrıştırıyor ya da hassas alan
+                # dönüyor.
+                if sensitive_table(fn) or sensitive_fields(data):
                     callable_fns.append(fn)
                     proof = proof or response
             if callable_fns and proof is not None:

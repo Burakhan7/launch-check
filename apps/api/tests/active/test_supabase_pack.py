@@ -170,7 +170,29 @@ async def test_rpc_returns_data_and_volatile_is_untested() -> None:
     assert all(m == "GET" for m, p in fake.calls)  # RPC asla POST ile çağrılmadı
 
 
-@pytest.mark.parametrize("rpcs", [{"get_stats": None}, {"get_stats": []}])
+@pytest.mark.parametrize(
+    "rpcs",
+    [
+        {"list_customers": [{"full_name": "x", "email": "a@b.co", "phone": "1"}]},  # ad + alanlar
+        {"search": [{"title": "x", "password_hash": "h"}]},  # nötr ad, güçlü alan
+        {"kullanicilari_getir": [{"ad": "x"}]},  # TR hassas ad
+    ],
+)
+async def test_rpc_sensitive_data_structures(rpcs: dict[str, Any]) -> None:
+    findings, _, _ = await run(RpcUnauth, FakeSupabase(rpcs=rpcs), project(rpcs=list(rpcs)))
+    (finding,) = findings
+    assert finding.evidence["functions"] == list(rpcs)
+
+
+@pytest.mark.parametrize(
+    "rpcs",
+    [
+        {"get_stats": None},
+        {"get_stats": []},
+        {"get_stats": {"profiles": 2}},  # A1.10 canlı tur: herkese açık sayaç
+        {"search_products": [{"name": "Kalem", "price": 5}]},  # herkese açık katalog araması
+    ],
+)
 async def test_rpc_false_positives(rpcs: dict[str, Any]) -> None:
     findings, _, _ = await run(RpcUnauth, FakeSupabase(rpcs=rpcs), project(rpcs=list(rpcs)))
     assert findings == []

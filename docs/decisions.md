@@ -993,3 +993,12 @@ Yerel stack'ten `vuln.sonoyun.space` hedeflendi. Site sahipliği (DNS TXT), Supa
 Düzeltmeden sonraki ikinci denemede tarama tamamlandı: 179 istek, 5 test kaydı oluşturuldu ve 5'i temizlendi, yetim kayıt yok, hata yok, jenerik paketteki taklit açıkların hepsi bulundu.
 
 Dördüncü deneme (bütün düzeltmelerle): 188 istek, 28 bulgu, 6 test kaydı oluşturuldu ve 6'sı temizlendi (backend'de doğrudan kontrol edildi: `notes`, RTDB ve Firestore `launchcheck_tests` boş), yetim yok. `ssrf` dışında, ki yalnızca sunucuda doğrulanabilir, taklit edilen ya da kurulan her açık bulundu. Doğru olarak `safe` çıkanlar: `apikey_unrestricted`, `auth_signup_open` (e-posta onayı açık), `storage_listable`, `host_header_injection` (Caddy).
+
+### A1.10 canlı tur 2 (secure yüzü, kapalı kurallar)
+
+Firebase `locked/` kurallarıyla deploy edildi, Supabase kanıt fonksiyonu yeni token'la değiştirildi. Sonuç: 345 istek, 29 test güvenli, 7 test kaydı oluşturuldu ve 7'si temizlendi, yetim yok. Tek bulgu bir **yanlış pozitif** çıkardı:
+
+5. **`rpc_unauth` veri döndüren her fonksiyonu high sayıyordu.** `get_stats` yalnızca `{"profiles": 2}` sayacı döndürüyor. Herkese açık istatistik ve katalog arama fonksiyonları kasıtlıdır ve yaygındır.
+   - Düzeltme: tablo testleriyle aynı ölçüt. Fonksiyonun adı hassas veri çağrıştırmalı (`sensitive_tables` anahtar kelimeleri) ya da yanıt hassas alan taşımalı (`sensitive_fields`).
+   - Taklit projeye hassas veri döndüren `get_users()` eklendi (yalnızca vuln yüzünün kodunda).
+
