@@ -19,6 +19,23 @@ from launchcheck.active.engine.client import ActiveClient, ActiveResponse
 from launchcheck.active.errors import OutOfScopeError
 
 
+def session_headers(
+    session: AuthSession, url: str, extra: Mapping[str, str] | None = None
+) -> dict[str, str]:
+    """Bu URL'ye gidecek oturum başlıkları (+ `extra`). Oturumun bağlı olmadığı origin →
+    `OutOfScopeError`. Testin verdiği `Authorization`/`Cookie` oturumunkini EZEMEZ."""
+    origin = origin_of(url)
+    if origin not in session.origins:
+        raise OutOfScopeError(origin)
+    headers, cookies = session.for_origin(origin)
+    own = {h.lower() for h in headers}
+    out = {k: v for k, v in (extra or {}).items() if k.lower() not in own and k.lower() != "cookie"}
+    out.update(headers)
+    if cookies:
+        out["Cookie"] = "; ".join(f"{k}={v}" for k, v in cookies.items())
+    return out
+
+
 class AuthedClient:
     def __init__(self, client: ActiveClient, session: AuthSession) -> None:
         self._client = client
@@ -29,21 +46,7 @@ class AuthedClient:
         return self._session.account
 
     def headers_for(self, url: str, extra: Mapping[str, str] | None = None) -> dict[str, str]:
-        """Bu URL'ye gidecek oturum başlıkları (+ `extra`). Oturumun bağlı olmadığı origin →
-        `OutOfScopeError`. Testin verdiği `Authorization`/`Cookie` oturumunkini EZEMEZ."""
-        origin = origin_of(url)
-        if origin not in self._session.origins:
-            raise OutOfScopeError(origin)
-        headers, cookies = self._session.for_origin(origin)
-        out = {
-            k: v
-            for k, v in (extra or {}).items()
-            if k.lower() not in {h.lower() for h in headers} and k.lower() != "cookie"
-        }
-        out.update(headers)
-        if cookies:
-            out["Cookie"] = "; ".join(f"{k}={v}" for k, v in cookies.items())
-        return out
+        return session_headers(self._session, url, extra)
 
     async def request(
         self,

@@ -1056,3 +1056,31 @@ Herkese açık `api` kapalı kaldı (`/api/phase3` 404). Faz 3 yalnızca `127.0.
   - Tarama ortasında `ctx.session_expired(hesap)` hesabı düşürüyor; kalan B testleri çalışmadan "atlandı — oturum süresi doldu" oluyor, A testleri sürüyor, kullanıcıya yeniden sorulmuyor.
 - **API henüz A+B kabul etmiyor** (`level_not_available`). Oturum girişi ve kurulum el sıkışması B2.2'de.
 
+## 2026-11-30 — Faz 3 Aşama 2 / B2.2a: kurulum el sıkışması + token yapıştırma
+
+- **Burakhan'ın kararları:**
+  1. Oturum doğrulama: kullanıcının verdiği, giriş yapmışken açılan adrese oturumlu ve oturumsuz birer GET.
+  2. E-posta + parola her sitede başlıksız tarayıcıyla yapılır; Supabase/Firebase için ayrı API kısayolu yok.
+  3. Yalnızca bookmarklet (konsol snippet'i yok, spec'teki tercih).
+- **Doğrulama kuralı (`active/auth/setup.py: validate_session`):**
+  - Geçerli: oturumlu istek 2xx **ve** oturumsuz istek 401/403/3xx.
+  - Oturumsuz istek de 2xx dönüyorsa (her yola index.html dönen SPA) oturum kanıtlanamaz (`check_url_not_protected`). Kullanıcıdan `/api/me` gibi bir API adresi istenir.
+  - Oturumlu istek 401/403/3xx → `session_rejected`. Diğer durumlar → `check_url_unreachable`.
+  - İstekler API sürecinden, Faz 1'in SSRF korumalı, yönlendirme izlemeyen getter'ıyla (backend kanıtıyla aynı yol) gidiyor.
+- **Kapsam kilidi:**
+  - Doğrulama adresinin origin'i doğrulanmış site ya da sahipliği kanıtlı bir backend olmalı, şeması https.
+  - Oturum yalnızca bu origin'e bağlanıyor. Böylece Supabase kullanan bir uygulama, backend'i kanıtlıysa `…supabase.co/auth/v1/user` ile doğrulanabiliyor.
+- **Yapıştırma ayrıştırması:**
+  - Şemasız JWT `Bearer` sayılıyor. `Authorization:` / `Cookie:` önekleri atılıyor. Çerez satırı parçalanıyor.
+  - Ek başlık (ör. `apikey`) kabul ediliyor. Taşıma/kimlik başlıkları (Host, User-Agent, X-LaunchCheck-Scan…) reddediliyor; CR/LF/NUL (başlık enjeksiyonu) reddediliyor; en fazla 10 parça, her biri en fazla 8 KB.
+- **Kurulum durumu:**
+  - Redis meta yalnızca durumları tutuyor (`pending/valid/invalid`, yöntem, hata kodu).
+  - Oturumlar ayrı, şifreli kasa girdisinde (`setup-<id>`). Kurulum kimliği UUID4; TTL kasayla aynı.
+- **Akış:**
+  - Hesap başına tekrar denenebiliyor (eski oturumun yerine geçer).
+  - Geçerli oturum yokken A+B taraması açılmıyor (409 `sessions_not_ready`): kullanıcı tekrar dener, başka yöntem seçer ya da açıkça "atla" der.
+  - "Atla" toplanan oturumları hemen imha ediyor, tarama B'yi `b_skipped_by_user` ile atlıyor.
+- **Tek kullanımlık devir:** Tarama açılırken kurulum alınıyor; oturumlar tarama kasasına (tarama kimliğine bağlı) taşınıyor, kurulum kasası ve metası siliniyor. Aynı kurulumla ikinci tarama açılamıyor.
+- **A seviyesi:** Oturum hiç istenmiyor; kasaya/kuruluma hiçbir şey yazılmıyor.
+- **Bilinen sınır:** Kurulumdaki iki doğrulama isteği tarama öncesi olduğu için `active_audit`'e yazılmıyor (tarama yok). Backend kanıtı istekleriyle aynı durum. Tarama sırasındaki her oturumlu istek denetim logunda.
+

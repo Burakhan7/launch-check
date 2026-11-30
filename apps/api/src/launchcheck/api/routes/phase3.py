@@ -13,6 +13,14 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from launchcheck.active.auth.setup import (
+    SetupError,
+    SetupMeta,
+    SetupStore,
+    check_url_in_scope,
+    parse_credentials,
+)
+from launchcheck.active.auth.vault import AuthSession, VaultError, make_vault
 from launchcheck.active.backends import (
     BackendError,
     Getter,
@@ -25,10 +33,12 @@ from launchcheck.active.backends import (
 )
 from launchcheck.active.consent import (
     LEVEL_A,
+    LEVEL_AB,
     ConsentUnavailableError,
     consent_text,
     new_consent_record,
 )
+from launchcheck.active.context import SessionState
 from launchcheck.active.engine.killswitch import request_abort
 from launchcheck.active.ownership.challenge import (
     ChallengeError,
@@ -54,6 +64,9 @@ from launchcheck.api.schemas import (
     DnsRecordOut,
     EventOut,
     EventsResponse,
+    SessionSetupOut,
+    SessionSetupStart,
+    SessionTokenRequest,
     VerifyCheckRequest,
     VerifyCheckResult,
     VerifyStarted,
@@ -169,6 +182,19 @@ def get_backend_getter(request: Request) -> Getter:
 GetterDep = Annotated[Getter, Depends(get_backend_getter)]
 
 
+def get_setup_store(request: Request) -> SetupStore:
+    """Seviye B kurulumu: A+B katmanı kapalıysa ya da kasa anahtarı yoksa kullanılamaz."""
+    s = get_settings()
+    redis = getattr(request.app.state, "redis", None)
+    vault = make_vault(redis, s.phase3_session_vault_key, s.phase3_session_max_ttl_s)
+    if not s.phase3_tier_ab_enabled or vault is None or redis is None:
+        raise ApiError("level_not_available", 400)
+    return SetupStore(redis, vault, s.phase3_session_max_ttl_s)
+
+
+StoreDep = Annotated[SetupStore, Depends(get_setup_store)]
+
+
 async def _verified_site(
     session: AsyncSession, verification_id: uuid.UUID
 ) -> OwnershipVerification:
@@ -256,6 +282,105 @@ async def backend_check(
     return BackendCheckResult(status=backend.status, error=error)
 
 
+# --- Seviye B kurulumu (PHASE3-ASAMA2 §2): tarama ÖNCESİ oturum toplama ve doğrulama
+
+
+async def _session_origins(session: AsyncSession, site: OwnershipVerification) -> list[str]:
+    """Oturumun bağlanabileceği origin'ler: doğrulanmış site + sahipliği kanıtlı backend'ler."""
+    rows = (
+        await session.scalars(
+            select(BackendVerification).where(
+                BackendVerification.ownership_id == site.id,
+                BackendVerification.status == OwnershipStatus.VERIFIED,
+            )
+        )
+    ).all()
+    origins = [site.origin]
+    for backend in rows:
+        if aware(backend.expires_at) > utcnow():
+            extra, paths = backend_scope(backend.kind, backend.ref)
+            origins += extra + [o for o, _ in paths]
+    return origins
+
+
+def _setup_out(meta: SetupMeta, lang: str) -> SessionSetupOut:
+    texts = load_catalog(normalize_lang(lang)).get("phase3_session_errors") or {}
+    data = meta.public()
+    for status in data["accounts"].values():
+        status["error_text"] = texts.get(status["error"]) if status["error"] else None
+    return SessionSetupOut(**data)
+
+
+async def _setup(store: SetupStore, session: AsyncSession, setup_id: str) -> SetupMeta:
+    meta = await store.load(setup_id)
+    if meta is None:
+        raise ApiError("session_setup_not_found", 404)
+    await _verified_site(session, uuid.UUID(meta.verification_id))
+    return meta
+
+
+@router.post("/sessions/start", status_code=201, response_model=SessionSetupOut)
+async def session_setup_start(
+    body: SessionSetupStart,
+    request: Request,
+    session: SessionDep,
+    store: StoreDep,
+    lang: str = Query(default="tr"),
+) -> SessionSetupOut:
+    settings = get_settings()
+    site = await _verified_site(session, body.verification_id)
+    await enforce_rate_limit(
+        request, "p3session", settings.rate_limit_phase3_check_per_hour, HOUR_S, "rate_limited"
+    )
+    try:
+        url = check_url_in_scope(body.check_url, await _session_origins(session, site))
+    except SetupError as exc:
+        raise ApiError(exc.code, 400) from None
+    return _setup_out(await store.create(str(site.id), url), lang)
+
+
+@router.get("/sessions/{setup_id}", response_model=SessionSetupOut)
+async def session_setup_get(
+    setup_id: str, session: SessionDep, store: StoreDep, lang: str = Query(default="tr")
+) -> SessionSetupOut:
+    return _setup_out(await _setup(store, session, setup_id), lang)
+
+
+@router.post("/sessions/{setup_id}/token", response_model=SessionSetupOut)
+async def session_setup_token(
+    setup_id: str,
+    body: SessionTokenRequest,
+    request: Request,
+    session: SessionDep,
+    store: StoreDep,
+    get: GetterDep,
+    lang: str = Query(default="tr"),
+) -> SessionSetupOut:
+    """§2 seçenek 1: yapıştırılan oturum. Değer hiçbir log/yanıtta görünmez; yalnızca durum
+    döner."""
+    settings = get_settings()
+    meta = await _setup(store, session, setup_id)
+    await enforce_rate_limit(
+        request, "p3session", settings.rate_limit_phase3_check_per_hour, HOUR_S, "rate_limited"
+    )
+    try:
+        creds = parse_credentials(meta.origin, body.authorization, body.cookie, body.headers)
+    except SetupError as exc:
+        raise ApiError(exc.code, 400) from None
+    await store.submit(meta, body.account, "token", creds, get)
+    return _setup_out(meta, lang)
+
+
+@router.post("/sessions/{setup_id}/skip", response_model=SessionSetupOut)
+async def session_setup_skip(
+    setup_id: str, session: SessionDep, store: StoreDep, lang: str = Query(default="tr")
+) -> SessionSetupOut:
+    """§2.1 (c): giriş testlerini atla. Toplanan oturumlar hemen imha edilir."""
+    meta = await _setup(store, session, setup_id)
+    await store.skip(meta)
+    return _setup_out(meta, lang)
+
+
 # --- onay
 
 
@@ -319,8 +444,22 @@ async def create_scan(
         raise ApiError("ownership_required", 403)
     if not is_ownership_valid(verification, settings.phase3_ownership_ttl_h):
         raise ApiError("ownership_expired", 403)
-    if body.level != LEVEL_A:
-        raise ApiError("level_not_available", 400)  # Seviye B Aşama 2'de
+    if body.level not in (LEVEL_A, LEVEL_AB):
+        raise ApiError("level_not_available", 400)
+    setup: SetupMeta | None = None
+    store: SetupStore | None = None
+    sessions: dict[Any, AuthSession] = {}
+    if body.level == LEVEL_AB:
+        store = get_setup_store(request)
+        if body.session_setup_id is None:
+            raise ApiError("session_setup_required", 400)
+        setup = await store.load(str(body.session_setup_id))
+        if setup is None or setup.verification_id != str(verification.id):
+            raise ApiError("session_setup_not_found", 404)
+        valid = [a for a, st in setup.accounts.items() if st.state == SessionState.VALID.value]
+        if not setup.skipped and not valid:
+            # Kullanıcı tekrar dener, başka yöntem seçer ya da açıkça "atla" der (§2.1)
+            raise ApiError("sessions_not_ready", 409)
     if await _waiting(session) >= settings.phase3_queue_max:
         raise ApiError("queue_full", 503)
     await enforce_rate_limit(
@@ -378,7 +517,24 @@ async def create_scan(
             ],
         },
     )
+    if store is not None and setup is not None:
+        claimed = await store.claim(setup.setup_id, str(verification.id))
+        if claimed is None:
+            raise ApiError("session_setup_not_found", 404)
+        meta, sessions = claimed
+        scan.options = {
+            **(scan.options or {}),
+            "b_skipped": meta.skipped,
+            "sessions": {a: st.state for a, st in meta.accounts.items()},
+        }
     session.add(scan)
+    await session.flush()
+    if store is not None and sessions:
+        # Oturumlar tarama kasasına (tarama kimliğine bağlı); worker finally'de imha eder
+        try:
+            await store.vault.put(str(scan.id), sessions)
+        except VaultError:
+            raise ApiError("phase3_unavailable", 503) from None
     await session.commit()
     try:
         await queue.enqueue_job(

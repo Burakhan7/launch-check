@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -168,6 +168,35 @@ class ActiveScanRequest(BaseModel):
     # Yazma onayları (§10.2, tek kurulum adımı). None → varsayılan (BaaS açık, API kapalı)
     write_baas: bool | None = None
     write_api: bool | None = None
+    # Seviye B (A+B): kurulumda toplanan oturumlar ya da "atla" seçimi (PHASE3-ASAMA2 §2.1)
+    session_setup_id: uuid.UUID | None = None
+
+
+class SessionSetupStart(BaseModel):
+    verification_id: uuid.UUID
+    # Giriş yapmışken açılan adres (ör. https://siten.com/api/me); oturum bu origin'e bağlanır
+    check_url: str = Field(min_length=8, max_length=MAX_URL_LENGTH)
+
+
+class SessionTokenRequest(BaseModel):
+    account: Literal["a", "b"]
+    authorization: str | None = Field(default=None, max_length=8200)
+    cookie: str | None = Field(default=None, max_length=8200)
+    headers: dict[str, str] | None = None
+
+
+class AccountStatusOut(BaseModel):
+    state: str
+    method: str | None = None
+    error: str | None = None
+    error_text: str | None = None
+
+
+class SessionSetupOut(BaseModel):
+    setup_id: str
+    check_url: str
+    skipped: bool
+    accounts: dict[str, AccountStatusOut]
 
 
 class ActiveScanOut(BaseModel):
