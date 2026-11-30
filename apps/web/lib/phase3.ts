@@ -103,6 +103,65 @@ function post<T>(path: string, lang: string, body: unknown): Promise<T> {
   });
 }
 
+export type Account = "a" | "b";
+export type Level = "A" | "A+B";
+
+export interface AccountStatus {
+  state: "pending" | "valid" | "invalid";
+  method: "token" | "helper" | "password" | null;
+  error: string | null;
+  error_text: string | null;
+}
+
+export interface SessionSetup {
+  setup_id: string;
+  check_url: string;
+  skipped: boolean;
+  accounts: Record<Account, AccountStatus>;
+  helper: Record<Account, string> | null;
+}
+
+/** Yardımcı sayfaya bookmarklet'ten gelen veri (URL'nin `#` kısmı). */
+export interface HelperPayload {
+  origin: string;
+  tokens: string[];
+  cookie: string;
+}
+
+const MAX_HELPER_TOKENS = 8;
+const MAX_HELPER_CHARS = 8192;
+
+/** `#…` kısmını güvenle okur; biçim bozuksa null. Sınırlar sunucuyla aynı (helper.py). */
+export function readHelperPayload(hash: string): HelperPayload | null {
+  const raw = hash.startsWith("#") ? hash.slice(1) : hash;
+  if (!raw) return null;
+  let data: unknown;
+  try {
+    data = JSON.parse(decodeURIComponent(raw));
+  } catch {
+    return null;
+  }
+  if (!data || typeof data !== "object") return null;
+  const { origin, tokens, cookie } = data as Record<string, unknown>;
+  if (typeof origin !== "string" || !/^https?:\/\/[^/]+$/.test(origin)) return null;
+  const list = Array.isArray(tokens)
+    ? tokens.filter(
+        (t): t is string => typeof t === "string" && t.length >= 20 && t.length <= MAX_HELPER_CHARS,
+      )
+    : [];
+  return {
+    origin,
+    tokens: list.slice(0, MAX_HELPER_TOKENS),
+    cookie: typeof cookie === "string" ? cookie.slice(0, MAX_HELPER_CHARS) : "",
+  };
+}
+
+/** A+B taraması açılabilir mi: en az bir geçerli oturum ya da açıkça "atla". */
+export function sessionsReady(setup: SessionSetup | null): boolean {
+  if (!setup) return false;
+  return setup.skipped || Object.values(setup.accounts).some((a) => a.state === "valid");
+}
+
 export const phase3 = {
   verifyStart: (origin: string, lang: string) =>
     post<VerifyStarted>("/verify/start", lang, { origin }),
@@ -120,9 +179,30 @@ export const phase3 = {
       consent_text_version: number;
       write_baas: boolean;
       write_api: boolean;
+      level?: Level;
+      session_setup_id?: string;
     },
     lang: string,
   ) => post<{ scan_id: string }>("/scans", lang, body),
+  sessionStart: (verificationId: string, checkUrl: string, lang: string) =>
+    post<SessionSetup>("/sessions/start", lang, {
+      verification_id: verificationId,
+      check_url: checkUrl,
+    }),
+  sessionGet: (id: string, lang: string) =>
+    request<SessionSetup>(`/api/phase3/sessions/${encodeURIComponent(id)}?lang=${lang}`),
+  sessionToken: (
+    id: string,
+    body: { account: Account; authorization?: string; cookie?: string },
+    lang: string,
+  ) => post<SessionSetup>(`/sessions/${encodeURIComponent(id)}/token`, lang, body),
+  sessionHelper: (id: string, account: Account, payload: HelperPayload, lang: string) =>
+    post<SessionSetup>(`/sessions/${encodeURIComponent(id)}/helper`, lang, {
+      account,
+      ...payload,
+    }),
+  sessionSkip: (id: string, lang: string) =>
+    post<SessionSetup>(`/sessions/${encodeURIComponent(id)}/skip`, lang, {}),
   getScan: (id: string, lang: string) =>
     request<ActiveScan>(`/api/phase3/scans/${encodeURIComponent(id)}?lang=${lang}`),
   abort: (id: string, lang: string) =>

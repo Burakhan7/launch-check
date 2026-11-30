@@ -54,6 +54,7 @@ errors:
   sessions_not_ready: "Henüz doğrulanmış bir giriş oturumu yok. Tekrar dene, başka bir yöntem seç ya da giriş testlerini atla."
   check_url_out_of_scope: "Doğrulama adresi, sahipliğini kanıtladığın sitede (ya da kanıtladığın backend'de) olmalı ve https ile başlamalı."
   credentials_invalid: "Yapıştırdığın oturum bilgisi okunamadı. Authorization değerini ya da Cookie satırını olduğu gibi yapıştır."
+  helper_origin_not_allowed: "Bu istek yalnızca Launch Check'in yardımcı sayfasından gönderilebilir."
   phase3_unavailable: "Aktif güvenlik testi şu an kullanılamıyor. Lütfen daha sonra tekrar dene."
   scan_not_running: "Bu tarama zaten bitmiş, durdurulacak bir şey yok."
   abort_unavailable: "Durdurma isteği şu an iletilemedi. Lütfen birkaç saniye sonra tekrar dene."
@@ -112,6 +113,8 @@ phase3_session_errors:
   session_rejected: "Bu oturumla da giriş yapılmamış gibi yanıt geldi. Oturum süresi dolmuş ya da yanlış değer kopyalanmış olabilir; yeniden giriş yapıp tekrar dene."
   check_url_not_protected: "Verdiğin adres giriş yapmadan da açılıyor, bu yüzden oturumu doğrulayamadık. Giriş yapmadan açılmayan bir adres ver (ör. /api/me ya da /api/profile)."
   check_url_unreachable: "Doğrulama adresine ulaşamadık ya da beklenmeyen bir yanıt geldi. Adresi kontrol edip tekrar dene."
+  helper_no_token: "Yardımcı kod bu sayfada okunabilir bir giriş token'ı bulamadı. Uygulaman oturumu JavaScript'in okuyamadığı bir çerezde (httpOnly) tutuyor olabilir. Token yapıştırma ya da e-posta + parola seçeneğini kullan."
+  helper_wrong_site: "Yardımcı kodu doğruladığın sitenin sekmesinde değil, başka bir sitede çalıştırdın. Uygulamanda giriş yapmış sekmede tekrar dene."
 phase3_reasons:
   level_b_not_allowed: "Giriş erişimi vermedin; bu test giriş yapmış kullanıcı gerektiriyor."
   baas_write_consent_missing: "Veritabanına (Supabase/Firebase) test kaydı yazma onayı verilmedi."

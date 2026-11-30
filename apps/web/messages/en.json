@@ -762,6 +762,7 @@
       "steps": {
         "site": "Site ownership",
         "backends": "Database / backend",
+        "sessions": "Test scope",
         "consent": "Consent"
       },
       "originLabel": "Your site's address",
@@ -837,6 +838,65 @@
       "where": "Location",
       "events": "Latest steps",
       "untestedNotes": "Not tried, for safety"
+    },
+    "sessions": {
+      "tierTitle": "Which tests should run?",
+      "tierA": "Level A: tests that need no login",
+      "tierAHelp": "We look at your site the way any visitor would. No account or token is needed.",
+      "tierAB": "Level A + B: logged-in user tests too",
+      "tierABHelp": "We also look for flaws such as a logged-in user reaching other users' data or raising their own permissions.",
+      "summaryTitle": "If you choose A + B, here is what to expect:",
+      "summaryAccounts": "You need to create two test accounts and add one sample record with each (e.g. a note or an order). Don't use real customer accounts.",
+      "summaryAccess": "You give login access for each account in one of three ways: paste a token (recommended), helper code, or email + password.",
+      "summaryWrite": "For permission tests and tests that change someone else's data, you give \"write to your app's API\" consent in the next step; every change is undone immediately.",
+      "summaryFinds": "We look for: reading/changing someone else's record (IDOR), privilege escalation, accepting extra fields, using paid features without paying, sessions that stay valid after logout, tokens accepted with a changed identity.",
+      "checkUrlLabel": "An address that only opens when logged in",
+      "checkUrlHelp": "Give an address that does not open when logged out, ideally an API address (e.g. /api/me or /api/profile). We use it to check that the session really works.",
+      "checkUrlPlaceholder": "https://yoursite.com/api/me",
+      "checkUrlSave": "Save",
+      "checkUrlChange": "Change",
+      "account": {
+        "a": "Account A",
+        "b": "Account B"
+      },
+      "pending": "No login access given for {account} yet.",
+      "valid": "{account} verified ({method}).",
+      "invalid": "{account} could not be verified.",
+      "retryHint": "You can try again, choose another method, or skip the logged-in tests.",
+      "methodTitle": "Login access method",
+      "method": {
+        "token": "Paste token",
+        "helper": "Helper code",
+        "password": "Email + password"
+      },
+      "recommended": "recommended, safest",
+      "tokenHelp": "Log into your app with this account, pick an API request in your browser's developer tools (Network tab) and copy the Authorization header or the Cookie line. You don't share a password.",
+      "authorizationLabel": "Authorization value (e.g. Bearer eyJ…)",
+      "cookieLabel": "Cookie line (e.g. session=…; csrf=…)",
+      "verify": "Verify",
+      "verifying": "Verifying…",
+      "helperUnavailable": "The helper code is not available right now; use token paste.",
+      "helperStep1": "Drag the link below to your browser's bookmarks bar.",
+      "helperStep2": "Open your app in a new tab and log in with {account}.",
+      "helperStep3": "Click the bookmark in the logged-in tab. The tab that opens shows the result; this page updates by itself.",
+      "helperLink": "Launch Check: {account}",
+      "helperLimit": "The helper code only works when JavaScript can read the session (Supabase, Firebase and most single-page apps). If your app keeps the session in an httpOnly cookie, use token paste.",
+      "helperShowCode": "See what the helper code does",
+      "next": "Continue",
+      "skip": "Skip logged-in tests",
+      "skipHelp": "If you skip, tests that need no login still run; the report shows the logged-in tests as \"not run\" and you can rerun them for free within 7 days."
+    },
+    "helper": {
+      "title": "Launch Check helper code",
+      "working": "Checking the login session…",
+      "valid": "{account} verified. You can close this tab and go back to the setup page.",
+      "invalid": "{account} could not be verified.",
+      "broken": "No data arrived from the helper code. Add the link from the setup page to your bookmarks again and retry.",
+      "closeHint": "The values found are not shown on this page and are not kept in your browser history.",
+      "account": {
+        "a": "Account A",
+        "b": "Account B"
+      }
     }
   }
 }

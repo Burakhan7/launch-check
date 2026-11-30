@@ -69,6 +69,10 @@ CHECK_URL_NOT_PROTECTED = "check_url_not_protected"  # oturumsuz da açılıyor
 CHECK_URL_UNREACHABLE = "check_url_unreachable"
 CREDENTIALS_INVALID = "credentials_invalid"
 CHECK_URL_OUT_OF_SCOPE = "check_url_out_of_scope"
+# Yardımcı kod JS ile okunabilir token bulamadı (httpOnly çerez): diğer seçeneklere yönlendir
+HELPER_NO_TOKEN = "helper_no_token"  # noqa: S105 (hata kodu, sır değil)
+# Yardımcı kod doğrulanmış sitenin değil başka bir sitenin sekmesinde çalıştırıldı
+HELPER_WRONG_SITE = "helper_wrong_site"
 
 
 class SetupError(Exception):
@@ -169,20 +173,37 @@ def parse_credentials(
     return tuple(creds)
 
 
-async def validate_session(get: Getter, check_url: str, session: AuthSession) -> str | None:
-    """§2.2: None → oturum geçerli; aksi hâlde hata kodu."""
+def _logged_out(status: int) -> bool:
+    return status in (401, 403) or 300 <= status < 400
+
+
+async def validate_first(
+    get: Getter, check_url: str, sessions: list[AuthSession]
+) -> tuple[AuthSession | None, str | None]:
+    """§2.2: adayları sırayla dener; ilk geçerli oturumu döndürür. Oturumsuz istek bir kez atılır:
+    adres oturumsuz da açılıyorsa hiçbir aday kanıtlanamaz."""
     try:
         anonymous, _ = await get(check_url, {})
-        authed, _ = await get(check_url, session_headers(session, check_url))
     except Exception:
-        return CHECK_URL_UNREACHABLE
-    if authed in (401, 403) or 300 <= authed < 400:
-        return SESSION_REJECTED
-    if not 200 <= authed < 300:
-        return CHECK_URL_UNREACHABLE
-    if anonymous in (401, 403) or 300 <= anonymous < 400:
-        return None
-    return CHECK_URL_NOT_PROTECTED
+        return None, CHECK_URL_UNREACHABLE
+    if not _logged_out(anonymous):
+        return None, CHECK_URL_UNREACHABLE if anonymous >= 500 else CHECK_URL_NOT_PROTECTED
+    error = SESSION_REJECTED
+    for session in sessions:
+        try:
+            authed, _ = await get(check_url, session_headers(session, check_url))
+        except Exception:
+            error = CHECK_URL_UNREACHABLE
+            continue
+        if 200 <= authed < 300:
+            return session, None
+        error = SESSION_REJECTED if _logged_out(authed) else CHECK_URL_UNREACHABLE
+    return None, error
+
+
+async def validate_session(get: Getter, check_url: str, session: AuthSession) -> str | None:
+    """§2.2: None → oturum geçerli; aksi hâlde hata kodu."""
+    return (await validate_first(get, check_url, [session]))[1]
 
 
 class SetupStore:
@@ -224,17 +245,33 @@ class SetupStore:
         meta: SetupMeta,
         account: Account,
         method: Method,
-        creds: tuple[Credential, ...],
+        candidates: list[tuple[Credential, ...]],
         get: Getter,
     ) -> AccountStatus:
-        """Oturumu doğrular; geçerliyse kurulum kasasına ekler (aynı hesabın eskisinin yerine)."""
-        session = AuthSession(account, creds)
-        error = await validate_session(get, meta.check_url, session)
-        status = AccountStatus("valid" if error is None else "invalid", method, error)
+        """Adayları doğrular; ilk geçerliyi kurulum kasasına ekler (aynı hesabın eskisinin yerine).
+        Aday yoksa (yardımcı kod httpOnly çerezi okuyamaz) `helper_no_token` ile geçersiz."""
+        sessions_in = [AuthSession(account, creds) for creds in candidates]
+        if sessions_in:
+            valid, error = await validate_first(get, meta.check_url, sessions_in)
+        else:
+            valid, error = None, HELPER_NO_TOKEN
+        status = AccountStatus("valid" if valid else "invalid", method, error)
+        await self._record(meta, account, status, valid)
+        return status
+
+    async def _record(
+        self,
+        meta: SetupMeta,
+        account: Account,
+        status: AccountStatus,
+        valid: AuthSession | None,
+    ) -> None:
+        """Hesabın SON denemesi geçerlidir: başarısız deneme önceki oturumu da düşürür (durum ile
+        kasa hep tutarlı; kullanıcı ekranda gördüğüyle taranır)."""
         sessions = await self._vault.get(self._vault_id(meta.setup_id))
         sessions.pop(account, None)
-        if error is None:
-            sessions[account] = session
+        if valid is not None:
+            sessions[account] = valid
         if sessions:
             await self._vault.put(self._vault_id(meta.setup_id), sessions)
         else:
@@ -242,7 +279,12 @@ class SetupStore:
         meta.accounts[account] = status
         meta.skipped = False
         await self._save(meta)
-        return status
+
+    async def mark_invalid(
+        self, meta: SetupMeta, account: Account, method: Method, error: str
+    ) -> None:
+        """Doğrulamaya hiç gelmeden geçersiz (ör. yanlış sitede çalışan yardımcı kod)."""
+        await self._record(meta, account, AccountStatus("invalid", method, error), None)
 
     async def skip(self, meta: SetupMeta) -> None:
         """§2.1 (c): giriş testleri atlanır; toplanan oturumlar hemen imha edilir."""

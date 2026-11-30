@@ -197,6 +197,17 @@ class SessionSetupOut(BaseModel):
     check_url: str
     skipped: bool
     accounts: dict[str, AccountStatusOut]
+    # Hesap başına bookmarklet (`javascript:` bağlantısı)
+    helper: dict[str, str] | None = None
+
+
+class HelperSubmit(BaseModel):
+    """Yardımcı sayfanın (bizim origin'imiz) bookmarklet'ten aldığı adaylar."""
+
+    account: Literal["a", "b"]
+    origin: str = Field(max_length=MAX_URL_LENGTH)  # bookmarklet'in çalıştığı sayfanın origin'i
+    tokens: list[str] = Field(default_factory=list, max_length=8)
+    cookie: str | None = Field(default=None, max_length=8192)
 
 
 class ActiveScanOut(BaseModel):

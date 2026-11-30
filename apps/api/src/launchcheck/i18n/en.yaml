@@ -54,6 +54,7 @@ errors:
   sessions_not_ready: "There is no verified login session yet. Try again, choose another method, or skip the logged-in tests."
   check_url_out_of_scope: "The check address must be on the site (or backend) whose ownership you proved, and must start with https."
   credentials_invalid: "We could not read the session you pasted. Paste the Authorization value or the Cookie line exactly as it is."
+  helper_origin_not_allowed: "This request can only be sent from Launch Check's helper page."
   phase3_unavailable: "Active security testing isn't available right now. Please try again later."
   scan_not_running: "This scan has already finished; there's nothing to stop."
   abort_unavailable: "We couldn't deliver the stop request right now. Please try again in a few seconds."
@@ -112,6 +113,8 @@ phase3_session_errors:
   session_rejected: "The response looked logged-out even with this session. It may have expired or the wrong value was copied; log in again and retry."
   check_url_not_protected: "The address you gave also opens without logging in, so we could not verify the session. Give an address that does not open when logged out (e.g. /api/me or /api/profile)."
   check_url_unreachable: "We could not reach the check address or got an unexpected response. Check the address and try again."
+  helper_no_token: "The helper code found no readable login token on this page. Your app may keep the session in a cookie JavaScript cannot read (httpOnly). Use token paste or email + password instead."
+  helper_wrong_site: "You ran the helper code on a different site, not the one you verified. Try again in the tab where you are logged into your app."
 phase3_reasons:
   level_b_not_allowed: "You didn't give login access; this test needs a signed-in user."
   baas_write_consent_missing: "Permission to write test records to the database (Supabase/Firebase) wasn't given."

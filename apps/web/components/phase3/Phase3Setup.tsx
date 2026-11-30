@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useState } from "react";
+import { SessionsStep } from "@/components/phase3/Phase3Sessions";
 import { CopyButton } from "@/components/report/CopyButton";
 import { useRouter } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api";
@@ -9,12 +10,13 @@ import {
   type BackendKind,
   type BackendStarted,
   type ConsentText,
+  type Level,
   phase3,
   type VerifyStarted,
 } from "@/lib/phase3";
 
-type Step = "site" | "backends" | "consent";
-const STEPS: Step[] = ["site", "backends", "consent"];
+type Step = "site" | "backends" | "sessions" | "consent";
+const STEPS: Step[] = ["site", "backends", "sessions", "consent"];
 const INPUT =
   "min-w-0 flex-1 rounded-xl border border-line bg-surface px-4 py-3 text-base outline-none focus:border-brand focus:bg-background";
 const BUTTON =
@@ -22,12 +24,17 @@ const BUTTON =
 const SECONDARY =
   "rounded-xl border border-line px-4 py-3 text-sm font-semibold hover:border-brand hover:text-brand";
 
-/** Faz 3 kurulumu: site sahipliği (DNS TXT) → isteğe bağlı backend kanıtı → tek ekranda onay
- * (yazma seçenekleriyle). Tarama ortasında başka bir şey sorulmaz (§10.2). */
+/** Faz 3 kurulumu: site sahipliği (DNS TXT) → isteğe bağlı backend kanıtı → test kapsamı (A ya
+ * da A+B; A+B'de giriş erişimi) → tek ekranda onay (yazma seçenekleriyle). Tarama ortasında başka
+ * bir şey sorulmaz (§10.2, PHASE3-ASAMA2 §2). */
 export function Phase3Setup() {
   const t = useTranslations("Phase3");
   const [step, setStep] = useState<Step>("site");
   const [site, setSite] = useState<VerifyStarted | null>(null);
+  const [tier, setTier] = useState<{ level: Level; setupId: string | null }>({
+    level: "A",
+    setupId: null,
+  });
   const [unavailable, setUnavailable] = useState(false);
 
   if (unavailable) {
@@ -64,9 +71,24 @@ export function Phase3Setup() {
         />
       )}
       {step === "backends" && site && (
-        <BackendsStep verificationId={site.verification_id} onDone={() => setStep("consent")} />
+        <BackendsStep verificationId={site.verification_id} onDone={() => setStep("sessions")} />
       )}
-      {step === "consent" && site && <ConsentStep verificationId={site.verification_id} />}
+      {step === "sessions" && site && (
+        <SessionsStep
+          verificationId={site.verification_id}
+          onDone={(level, setupId) => {
+            setTier({ level, setupId });
+            setStep("consent");
+          }}
+        />
+      )}
+      {step === "consent" && site && (
+        <ConsentStep
+          verificationId={site.verification_id}
+          level={tier.level}
+          setupId={tier.setupId}
+        />
+      )}
     </div>
   );
 }
@@ -332,7 +354,15 @@ function BackendForm({
   );
 }
 
-function ConsentStep({ verificationId }: { verificationId: string }) {
+function ConsentStep({
+  verificationId,
+  level,
+  setupId,
+}: {
+  verificationId: string;
+  level: Level;
+  setupId: string | null;
+}) {
   const t = useTranslations("Phase3.setup");
   const lang = useLocale();
   const router = useRouter();
@@ -365,6 +395,8 @@ function ConsentStep({ verificationId }: { verificationId: string }) {
           consent_text_version: Number(text.version),
           write_baas: Boolean(writes.write_baas),
           write_api: Boolean(writes.write_api),
+          level,
+          ...(setupId ? { session_setup_id: setupId } : {}),
         },
         lang,
       );

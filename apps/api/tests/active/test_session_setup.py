@@ -315,3 +315,83 @@ async def test_tier_disabled(b3: AsyncClient, monkeypatch: pytest.MonkeyPatch) -
         "/api/phase3/sessions/start", json={"verification_id": vid, "check_url": f"{SITE}/api/me"}
     )
     assert response.json()["error"]["code"] == "level_not_available"
+
+
+# --- yardımcı kod (bookmarklet, §2 seçenek 2)
+
+OUR = "http://localhost:3000"  # public_base_url (testte yardımcı sayfanın origin'i)
+
+
+def test_bookmarklet_is_readable_and_url_escaped() -> None:
+    from urllib.parse import unquote
+
+    from launchcheck.active.auth.helper import bookmarklet
+
+    code = bookmarklet('https://sonoyun.space/tr/phase3/helper?s=x&a=a"+alert(1)+"')
+    assert code.startswith("javascript:")
+    source = unquote(code.removeprefix("javascript:"))
+    assert '\\"+alert(1)+\\"' in source  # tırnak kodu bozamaz
+    assert "window.open(" in source and "fetch(" not in source  # CSP connect-src'ye takılmaz
+    assert "//" not in source.split("\n")[0]  # yorum satırları girmez
+
+
+def token_getter(good: str) -> Any:
+    """Yalnızca `good` token'ıyla (ya da sid çereziyle) giriş yapılmış sayılır."""
+
+    async def get(url: str, headers: dict[str, str]) -> tuple[int, str]:
+        auth = headers.get("Authorization", "")
+        cookie = headers.get("Cookie", "")
+        return (200 if good in (auth.removeprefix("Bearer "), cookie) else 401), "{}"
+
+    return get
+
+
+async def helper(c: AsyncClient, sid: str, caller: str | None = OUR, **body: Any) -> Any:
+    payload = {"account": "a", "origin": SITE, "tokens": [], "cookie": "", **body}
+    headers = {"Origin": caller} if caller else {}
+    return await c.post(f"/api/phase3/sessions/{sid}/helper", json=payload, headers=headers)
+
+
+async def test_setup_offers_bookmarklets(b3: AsyncClient) -> None:
+    data = await setup(b3, await verified_id(b3))
+    assert set(data["helper"]) == {"a", "b"}
+    assert data["setup_id"] in data["helper"]["a"] and data["helper"]["a"].startswith("javascript:")
+
+
+@pytest.mark.parametrize(
+    ("body", "good"),
+    [
+        ({"tokens": ["eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiYW5vbiJ9.anon-anahtar-imzasi", JWT]}, JWT),
+        ({"tokens": [JWT]}, JWT),  # Supabase sb-*-auth-token / Firebase idToken
+        ({"tokens": [], "cookie": "sid=okunabilir-oturum-cerezi"}, "sid=okunabilir-oturum-cerezi"),
+    ],
+)
+async def test_helper_picks_working_candidate(
+    b3: AsyncClient, fake_redis: FakeRedis, body: dict[str, Any], good: str
+) -> None:
+    sid = (await setup(b3, await verified_id(b3)))["setup_id"]
+    set_getter(token_getter(good))
+    response = await helper(b3, sid, **body)
+    account = response.json()["accounts"]["a"]
+    assert account["state"] == "valid" and account["method"] == "helper"
+    no_secret_anywhere(fake_redis, response.text)
+
+
+async def test_helper_without_readable_token_redirects_to_other_methods(b3: AsyncClient) -> None:
+    """httpOnly çerez: JS hiçbir şey okuyamaz → token yapıştırma / e-posta + parola önerilir."""
+    sid = (await setup(b3, await verified_id(b3)))["setup_id"]
+    set_getter(token_getter("sid=httponly-oturum-cerezi"))  # JS bu çerezi göremez
+    account = (await helper(b3, sid, tokens=[], cookie="theme=dark")).json()["accounts"]["a"]
+    assert account["state"] == "invalid"
+    account = (await helper(b3, sid, tokens=[], cookie="")).json()["accounts"]["a"]
+    assert account["error"] == "helper_no_token"
+    assert "httpOnly" in account["error_text"]
+
+
+async def test_helper_must_come_from_our_page_and_verified_site(b3: AsyncClient) -> None:
+    sid = (await setup(b3, await verified_id(b3)))["setup_id"]
+    for caller in (None, "https://kurban.com", SITE):
+        response = await helper(b3, sid, caller=caller, tokens=[JWT])
+        assert response.status_code == 403
+    wrong = await helper(b3, sid, tokens=[JWT], origin="https://baska.com")
+    assert wrong.json()["accounts"]["a"]["error"] == "helper_wrong_site"

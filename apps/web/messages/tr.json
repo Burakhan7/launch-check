@@ -762,6 +762,7 @@
       "steps": {
         "site": "Site sahipliği",
         "backends": "Veritabanı / backend",
+        "sessions": "Test kapsamı",
         "consent": "Onay"
       },
       "originLabel": "Sitenin adresi",
@@ -837,6 +838,65 @@
       "where": "Yer",
       "events": "Son adımlar",
       "untestedNotes": "Güvenlik gereği denenmeyenler"
+    },
+    "sessions": {
+      "tierTitle": "Hangi testler çalışsın?",
+      "tierA": "Seviye A: giriş gerektirmeyen testler",
+      "tierAHelp": "Sitene herhangi bir ziyaretçinin gözünden bakılır. Hesap ya da token istenmez.",
+      "tierAB": "Seviye A + B: giriş yapmış kullanıcı testleri de",
+      "tierABHelp": "Giriş yapmış bir kullanıcının başka kullanıcıların verisine ulaşıp ulaşamadığı, kendi yetkisini yükseltip yükseltemediği gibi açıklar da aranır.",
+      "summaryTitle": "A + B'yi seçersen seni şunlar bekliyor:",
+      "summaryAccounts": "İki test hesabı açman ve ikisiyle de birer örnek kayıt (ör. bir not ya da sipariş) oluşturman gerekir. Gerçek müşteri hesaplarını kullanma.",
+      "summaryAccess": "Her hesap için giriş erişimini üç yoldan biriyle verirsin: token yapıştırma (önerilen), yardımcı kod ya da e-posta + parola.",
+      "summaryWrite": "Yetki ve başkasının verisini değiştirme testleri için bir sonraki adımda \"uygulama API'ne yazma\" onayı vermen gerekir; her değişiklik hemen geri alınır.",
+      "summaryFinds": "Aranan açıklar: başkasının kaydını okuma/değiştirme (IDOR), yetki yükseltme, fazladan alan kabul etme, ücretli özelliği ödemeden kullanma, çıkıştan sonra geçerli kalan oturum, değiştirilmiş kimlikle kabul edilen token.",
+      "checkUrlLabel": "Giriş yapmışken açılan bir adres",
+      "checkUrlHelp": "Giriş yapmadan açılmayan bir adres ver: en iyisi bir API adresi (ör. /api/me ya da /api/profile). Oturumun gerçekten çalıştığını bu adresle doğrularız.",
+      "checkUrlPlaceholder": "https://siten.com/api/me",
+      "checkUrlSave": "Kaydet",
+      "checkUrlChange": "Değiştir",
+      "account": {
+        "a": "A hesabı",
+        "b": "B hesabı"
+      },
+      "pending": "{account} için henüz giriş erişimi verilmedi.",
+      "valid": "{account} doğrulandı ({method}).",
+      "invalid": "{account} doğrulanamadı.",
+      "retryHint": "Tekrar deneyebilir, başka bir yöntem seçebilir ya da giriş testlerini atlayabilirsin.",
+      "methodTitle": "Giriş erişimi yöntemi",
+      "method": {
+        "token": "Token yapıştır",
+        "helper": "Yardımcı kod",
+        "password": "E-posta + parola"
+      },
+      "recommended": "önerilen, en güvenli",
+      "tokenHelp": "Uygulamana bu hesapla giriş yap, tarayıcının geliştirici araçlarında (Ağ sekmesi) bir API isteğini seç ve Authorization başlığını ya da Cookie satırını kopyala. Parola vermezsin.",
+      "authorizationLabel": "Authorization değeri (ör. Bearer eyJ…)",
+      "cookieLabel": "Cookie satırı (ör. session=…; csrf=…)",
+      "verify": "Doğrula",
+      "verifying": "Doğrulanıyor…",
+      "helperUnavailable": "Yardımcı kod şu an kullanılamıyor; token yapıştırma yöntemini kullan.",
+      "helperStep1": "Aşağıdaki bağlantıyı tarayıcının yer imleri çubuğuna sürükle.",
+      "helperStep2": "Uygulamanı yeni bir sekmede aç ve {account} ile giriş yap.",
+      "helperStep3": "Giriş yapmış sekmede yer imine tıkla. Açılan sekme sonucu gösterir; bu sayfa kendiliğinden güncellenir.",
+      "helperLink": "Launch Check: {account}",
+      "helperLimit": "Yardımcı kod yalnızca JavaScript'in okuyabildiği oturumlarda çalışır (Supabase, Firebase ve çoğu tek sayfa uygulaması). Uygulaman oturumu httpOnly çerezde tutuyorsa token yapıştırmayı kullan.",
+      "helperShowCode": "Yardımcı kodun ne yaptığını gör",
+      "next": "Devam",
+      "skip": "Giriş testlerini atla",
+      "skipHelp": "Atlarsan giriş gerektirmeyen testler yine çalışır; raporda giriş testleri \"çalıştırılmadı\" olarak görünür ve 7 gün içinde ücretsiz tekrar çalıştırabilirsin."
+    },
+    "helper": {
+      "title": "Launch Check yardımcı kodu",
+      "working": "Giriş oturumu doğrulanıyor…",
+      "valid": "{account} doğrulandı. Bu sekmeyi kapatıp kurulum sayfasına dönebilirsin.",
+      "invalid": "{account} doğrulanamadı.",
+      "broken": "Yardımcı koddan veri gelmedi. Kurulum sayfasındaki bağlantıyı yer imlerine yeniden ekleyip tekrar dene.",
+      "closeHint": "Bulunan değerler bu sayfada gösterilmez ve tarayıcı geçmişinde tutulmaz.",
+      "account": {
+        "a": "A hesabı",
+        "b": "B hesabı"
+      }
     }
   }
 }

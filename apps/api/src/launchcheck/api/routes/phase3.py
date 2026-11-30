@@ -5,6 +5,7 @@ sahiplik süresi (`ownership_expired`), seviye (Aşama 0'da yalnızca "A"). Onay
 ve taramadan ÖNCE yazılır; kayıt yazılamazsa tarama açılmaz.
 """
 
+import contextlib
 import logging
 import uuid
 from typing import Annotated, Any
@@ -13,7 +14,9 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from launchcheck.active.auth.helper import MAX_HELPER_TOKEN_CHARS, bookmarklet, helper_page_url
 from launchcheck.active.auth.setup import (
+    HELPER_WRONG_SITE,
     SetupError,
     SetupMeta,
     SetupStore,
@@ -64,6 +67,7 @@ from launchcheck.api.schemas import (
     DnsRecordOut,
     EventOut,
     EventsResponse,
+    HelperSubmit,
     SessionSetupOut,
     SessionSetupStart,
     SessionTokenRequest,
@@ -303,11 +307,22 @@ async def _session_origins(session: AsyncSession, site: OwnershipVerification) -
     return origins
 
 
+def helper_origins() -> list[str]:
+    """Yardımcı sayfanın (bookmarklet'in açtığı) bulunduğu, kendi origin'lerimiz."""
+    s = get_settings()
+    return [o.rstrip("/") for o in (s.phase3_helper_allowed_origins or [s.public_base_url])]
+
+
 def _setup_out(meta: SetupMeta, lang: str) -> SessionSetupOut:
-    texts = load_catalog(normalize_lang(lang)).get("phase3_session_errors") or {}
+    lang = normalize_lang(lang)
+    texts = load_catalog(lang).get("phase3_session_errors") or {}
     data = meta.public()
     for status in data["accounts"].values():
         status["error_text"] = texts.get(status["error"]) if status["error"] else None
+    base = helper_origins()[0]
+    data["helper"] = {
+        a: bookmarklet(helper_page_url(base, lang, meta.setup_id, a)) for a in ("a", "b")
+    }
     return SessionSetupOut(**data)
 
 
@@ -367,7 +382,46 @@ async def session_setup_token(
         creds = parse_credentials(meta.origin, body.authorization, body.cookie, body.headers)
     except SetupError as exc:
         raise ApiError(exc.code, 400) from None
-    await store.submit(meta, body.account, "token", creds, get)
+    await store.submit(meta, body.account, "token", [creds], get)
+    return _setup_out(meta, lang)
+
+
+@router.post("/sessions/{setup_id}/helper", response_model=SessionSetupOut)
+async def session_setup_helper(
+    setup_id: str,
+    body: HelperSubmit,
+    request: Request,
+    session: SessionDep,
+    store: StoreDep,
+    get: GetterDep,
+    lang: str = Query(default="tr"),
+) -> SessionSetupOut:
+    """§2 seçenek 2: bookmarklet'in bulduğu adaylar, yalnızca BİZİM yardımcı sayfamızdan (Origin
+    başlığı). Bookmarklet doğrulanmış sitenin sekmesinde çalışmış olmalı. Aday değerleri hiçbir
+    log/yanıtta görünmez."""
+    settings = get_settings()
+    caller = (request.headers.get("origin") or "").rstrip("/")
+    if caller not in helper_origins():
+        raise ApiError("helper_origin_not_allowed", 403)
+    meta = await _setup(store, session, setup_id)
+    site = await _verified_site(session, uuid.UUID(meta.verification_id))
+    await enforce_rate_limit(
+        request, "p3session", settings.rate_limit_phase3_check_per_hour, HOUR_S, "rate_limited"
+    )
+    if body.origin.rstrip("/") != site.origin:
+        await store.mark_invalid(meta, body.account, "helper", HELPER_WRONG_SITE)
+        return _setup_out(meta, lang)
+    candidates = []
+    for token in body.tokens:
+        if 20 <= len(token) <= MAX_HELPER_TOKEN_CHARS:
+            try:
+                candidates.append(parse_credentials(meta.origin, token, None, None))
+            except SetupError:
+                continue
+    if body.cookie and body.cookie.strip():
+        with contextlib.suppress(SetupError):
+            candidates.append(parse_credentials(meta.origin, None, body.cookie, None))
+    await store.submit(meta, body.account, "helper", candidates, get)
     return _setup_out(meta, lang)
 
 

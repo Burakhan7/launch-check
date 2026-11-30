@@ -1084,3 +1084,29 @@ Herkese açık `api` kapalı kaldı (`/api/phase3` 404). Faz 3 yalnızca `127.0.
 - **A seviyesi:** Oturum hiç istenmiyor; kasaya/kuruluma hiçbir şey yazılmıyor.
 - **Bilinen sınır:** Kurulumdaki iki doğrulama isteği tarama öncesi olduğu için `active_audit`'e yazılmıyor (tarama yok). Backend kanıtı istekleriyle aynı durum. Tarama sırasındaki her oturumlu istek denetim logunda.
 
+## 2026-11-30 — Faz 3 Aşama 2 / B2.2b: yardımcı kod (bookmarklet) + kurulum arayüzü
+
+- **Taşıma, `fetch` değil yeni sekme:**
+  - Bookmarklet hedef sitenin sayfasında çalışıyor. Sitenin CSP `connect-src` kuralı başka origin'e `fetch`'i engelleyebilir; sayfa açmak (gezinme) engellenmez.
+  - Bookmarklet adayları URL'nin `#` kısmına koyup bizim `/[locale]/phase3/helper` sayfamızı açıyor. `#` sunucuya hiç gitmiyor.
+  - Sayfa onu okur okumaz `history.replaceState` ile adres çubuğundan ve geçmişten siliyor, aynı origin'deki API'ye gönderiyor. Sayfa `noindex` ve `no-referrer`.
+- **Asgari veri:**
+  - Kod yalnızca token adaylarını alıyor: JWT biçimli değerler; JSON içindeki `access_token/accessToken/idToken/id_token/token/jwt`; Firebase'in IndexedDB'sindeki `stsTokenManager.accessToken`. En fazla 8 aday.
+  - Bunlara JS'in okuyabildiği çerezler ekleniyor.
+  - Refresh token, kullanıcı nesnesi, diğer depolar alınmıyor (web testi bunu kanıtlıyor).
+- **Doğrulama:**
+  - Sunucu adayları sırayla deniyor: oturumsuz istek bir kez, sonra her aday `Bearer` olarak, en sonda çerez seti. İlk geçerli aday kasaya giriyor.
+  - Aday yoksa `helper_no_token`. Bu httpOnly çerez demek; kullanıcı token yapıştırma ya da e-posta + parolaya yönlendiriliyor (§2 teknik sınır).
+- **Kimin gönderebileceği:**
+  - `/sessions/<id>/helper` yalnızca bizim yardımcı sayfamızın origin'inden kabul ediliyor (`Origin` başlığı ∈ `LC_PHASE3_HELPER_ALLOWED_ORIGINS`, boşsa `LC_PUBLIC_BASE_URL`).
+  - Bookmarklet'in çalıştığı sayfa doğrulanmış site olmalı; değilse `helper_wrong_site`.
+- **Kaynak tek yerde:** `active/auth/bookmarklet.js`. Python bunu `javascript:` bağlantısına çeviriyor (URL JSON ile kaçışlanıyor). Web testi (`tests/bookmarklet.test.ts`) aynı dosyayı sahte `localStorage`/`sessionStorage`/IndexedDB ile çalıştırıyor.
+- **React 19** `href`'teki `javascript:` adreslerini engelliyor; bağlantı DOM'a ref ile yazılıyor. Kullanıcı "ne yaptığını gör" ile kodu okuyabiliyor.
+- **Son deneme kazanır:** Bir hesabın başarısız denemesi önceki oturumunu da düşürüyor. Ekrandaki durum ile kasa hep aynı; kullanıcı gördüğüyle taranır.
+- **Arayüz:** kurulumda yeni "Test kapsamı" adımı.
+  - A / A+B seçimi ve A+B'den önce sade özet (§1).
+  - Doğrulama adresi; hesap başına "Token yapıştır (önerilen, en güvenli)" / "Yardımcı kod".
+  - Durum, tekrar ipucu, "Giriş testlerini atla".
+  - Yapıştırılan değer gönderildikten sonra ekrandan temizleniyor.
+  - Yardımcı kod başka sekmede çalıştığı için durum 3 sn'de bir yoklanıyor.
+
