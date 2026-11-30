@@ -62,3 +62,17 @@ http://*.{$CANARY_DOMAIN:oob.localhost} {
 		}
 	}
 }
+
+# Faz 3 canlı doğrulama (A1.10): açıkları taklit eden demo site, iki yüzü (vuln/secure) tek servis.
+# Servis `vulnlab` profilinde; kapalıyken 502. Ayrıntı: deploy/vuln-site/app.py
+{$VULN_DOMAIN:vuln.localhost}, {$SECURE_DOMAIN:secure.localhost} {
+	reverse_proxy vuln-site:8095
+	header X-Robots-Tag "noindex, nofollow"
+	log {
+		format filter {
+			request>remote_ip delete
+			request>client_ip delete
+			request>headers>X-Forwarded-For delete
+		}
+	}
+}

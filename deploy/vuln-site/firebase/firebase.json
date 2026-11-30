@@ -1,0 +1,6 @@
+{
+  "hosting": { "public": "public" },
+  "database": { "rules": "open/database.rules.json" },
+  "firestore": { "rules": "open/firestore.rules" },
+  "storage": { "rules": "open/storage.rules" }
+}

@@ -63,6 +63,9 @@ class CreateSpec:
     compensate: Callable[[ActiveResponse, str], Compensation]  # (yanıt, sentinel) → telafi
     # "baas": Supabase/Firebase veri katmanı; "api": uygulamanın kendi API'si (ayrı onay)
     kind: str = "baas"
+    # Yanıt gerçekten bir kayıt oluşturduğunu gösteriyor mu (varsayılan: 2xx). Kimlik dönmeyen
+    # "200 ok" yanıtları (ör. bir eylem ucu) oluşturma sayılmaz; aksi hâlde sahte yetim raporlanır.
+    created: Callable[[ActiveResponse], bool] | None = None
 
 
 @dataclass(frozen=True)
@@ -224,7 +227,8 @@ class MutationGuard:
             content=request.content,
             headers=request.headers,
         )
-        if not 200 <= response.status < 300:
+        made = spec.created(response) if spec.created else 200 <= response.status < 300
+        if not made:
             await self._log.finish(log_id, "done")  # oluşmadı: temizlenecek bir şey yok
             return None
         undo = PendingUndo(log_id, sentinel, target_ref, None)

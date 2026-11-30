@@ -111,6 +111,11 @@ def _record_id(response: ActiveResponse) -> str | None:
     return None
 
 
+def _created_with_id(response: ActiveResponse) -> bool:
+    """Oluşturma sayılması için 2xx + yanıtta kaydın kimliği (bir eylem ucunun "200 ok"u değil)."""
+    return 200 <= response.status < 300 and _record_id(response) is not None
+
+
 def _undo(endpoint: str) -> Any:
     def compensate(response: ActiveResponse, sentinel: str) -> Compensation:
         record_id = _record_id(response)
@@ -138,8 +143,12 @@ class MassAssignmentUnauth(GenericCheck):
 
     async def run(self, ctx: ActiveContext) -> list[Finding]:  # type: ignore[override]
         base = root(ctx)
+        # Önce kodda POST ile çağrılan uçlar (gerçek oluşturma adayları), sonra diğerleri
+        ordered = list(dict.fromkeys([*ctx.discovery.post_endpoints, *ctx.discovery.endpoints]))
         targets = [
-            u for u in ctx.discovery.endpoints if not SIDE_EFFECT_RE.search(u.removeprefix(base))
+            u
+            for u in ordered
+            if ctx.scope.is_in_scope(u) and not SIDE_EFFECT_RE.search(u.removeprefix(base))
         ][:3]
         if not targets:
             raise NotApplicable(NotApplicableReason.NO_TARGET)
@@ -152,6 +161,7 @@ class MassAssignmentUnauth(GenericCheck):
                     ),
                     _undo(url),
                     kind="api",
+                    created=_created_with_id,
                 )
             )
             if record is None:
@@ -206,7 +216,16 @@ class UploadAbuse(GenericCheck):
                 )
 
             record = await ctx.mutations.create(
-                CreateSpec("generic.upload_html", build, self._undo(url), kind="api")
+                CreateSpec(
+                    "generic.upload_html",
+                    build,
+                    self._undo(url),
+                    kind="api",
+                    created=lambda r: (
+                        200 <= r.status < 300
+                        and (_record_id(r) is not None or self._link_value(r) is not None)
+                    ),
+                )
             )
             if record is None:
                 continue

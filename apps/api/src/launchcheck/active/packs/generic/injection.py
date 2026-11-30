@@ -209,14 +209,19 @@ class InjNosql(InjectionCheck):
     async def run(self, ctx: ActiveContext) -> list[Finding]:  # type: ignore[override]
         base_url = root(ctx)
         marker = f"lc_none_{secrets.token_hex(4)}"
+        tag = secrets.token_hex(3)
         for target, _ in await self._targets(ctx):
             plain = await send(ctx, target, marker)  # hiçbir kayıtla eşleşmemeli
             url = f"{target.url}?{urlencode({f'{target.param}[$ne]': marker})}"
             operator = await safe_get(ctx, url)
-            if plain is None or operator is None or operator.status != 200:
+            # Kontrol: parametre HİÇ verilmemiş gibi (ilgisiz ad). Bilinmeyen `q[$ne]`'yi yok sayıp
+            # varsayılan listeyi döndüren uç (çok yaygın) operatörden etkilenmiş sayılmaz.
+            absent = await safe_get(ctx, f"{target.url}?{urlencode({f'lc_{tag}': marker})}")
+            if plain is None or operator is None or absent is None or operator.status != 200:
                 continue
             plain_n, operator_n = _record_count(plain), _record_count(operator)
-            if operator_n > plain_n and operator_n > 0:
+            absent_n = _record_count(absent)
+            if operator_n > max(plain_n, absent_n) and operator_n > 0:
                 return [self._finding(target, base_url, "operator", operator, records=operator_n)]
         return []
 

@@ -332,3 +332,12 @@ async def test_phase3_score_not_blended_with_phase12(sessionmaker: SM) -> None:
     async with sessionmaker() as session:
         phase1 = await session.scalar(select(Scan).where(Scan.phase == 1))
     assert phase1 is not None and phase1.score == 91  # Faz 1 skoruna dokunulmadı
+
+
+def test_post_endpoints_are_marked() -> None:
+    from launchcheck.active.discovery import extract_post_endpoints
+
+    text = (
+        'axios.post("/api/projects", d); fetch("/api/notes", { method: "POST" }); fetch("/api/x")'
+    )
+    assert extract_post_endpoints([text], SITE) == [f"{SITE}/api/projects", f"{SITE}/api/notes"]

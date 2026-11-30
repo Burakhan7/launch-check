@@ -955,3 +955,23 @@ Burakhan'ın düzeltmeleri. Çelişkide bunlar geçerlidir; spec'in başına not
 - **API:** Rapor yanıtında her sonuç başlığını ve durum/neden/"denenmedi" metinlerini seçilen dilde taşıyor; frontend metin kopyası tutmuyor. Yeni alanlar: `target_label`, `mutations` (created/cleaned/failed), `abort_reason_text`.
 - **Doğrulama:** Web lint, tip kontrolü ve testler (52) temiz, derleme başarılı. Rapor ve kurulum sayfaları sahte bir Faz 3 API'siyle gerçek tarayıcıda (Playwright) açılıp ekran görüntüsüyle kontrol edildi.
 - **Henüz olmayan:** Canlı olay akışı (`/events`) raporda gösterilmiyor; sürerken yalnızca durum yazıyor. Tarama birkaç dakika sürdüğü için yeterli; A1.10 canlı doğrulamasında gerekirse eklenecek.
+
+## 2026-11-30 — Faz 3 Aşama 1 / A1.10 (hazırlık): taklit demo site ve ön doğrulama
+
+- **Burakhan'ın kararları:**
+  - Doğrulama yerel stack'ten yapılacak. Faz 3 sunucuda yalnızca kapasite ölçümü süresince açılacak.
+  - Demo site `vuln.sonoyun.space` ve `secure.sonoyun.space` adreslerinde olacak.
+- **`deploy/vuln-site/app.py`:** Bağımlılıksız ASGI uygulaması. Tek servis, Host'a göre iki yüz (`vuln.` açıkları taklit eder, `secure.` doğru hâli).
+  - Gerçek açık yok (düzeltme 8):
+    - "SQL" metin eşleştirmesi, "komut" en fazla 5 sn'lik `asyncio.sleep`, "SSTI" yalnızca sayısal çarpma regex'i.
+    - SSRF taklidi yalnızca bizim kanarya alan adımıza istek atıyor.
+    - Bellek deposu sayı (200) ve süre (10 dk) sınırlı.
+    - Yüklenen "dosyalar" yalnızca sentinel'li ve betiksiz; `default-src 'none'` CSP'siyle sunuluyor.
+    - Bütün site `noindex`.
+  - Compose `vulnlab` profili, salt okunur, 128 MB. `.env`'nin tamamı verilmiyor, yalnızca herkese açık `VULN_*` değerleri.
+- **Ön doğrulama** (`tests/active/test_vulnlab.py`): Jenerik paketin tamamı iki yüze karşı süreç içinde çalışıyor. `vuln` yüzünde taklit edilen her açık bulunmalı, `secure` yüzünde sıfır bulgu olmalı ve yetim kayıt kalmamalı. Bu test **üç gerçek hata** yakaladı, üçü de düzeltildi:
+  1. **Sahte yetim (mass assignment):** Bir eylem ucunun `200 {"ok":true}` yanıtı "kayıt oluşturuldu" sayılıyordu. Kimlik bulunamayınca da kullanıcıya olmayan bir kaydı silmesi söylenecekti. `CreateSpec.created` ölçütü eklendi: API yazmalarında oluşturma = 2xx **ve** yanıtta kaydın kimliği/adresi.
+  2. **NoSQL yanlış pozitifi:** Bilinmeyen `q[$ne]` parametresini yok sayıp varsayılan listeyi döndüren arama ucu (çok yaygın) "operatör sorguyu değiştirdi" sayılıyordu. Artık operatörlü yanıt, "parametre hiç yokmuş gibi" bir kontrol isteğinden de büyük olmalı.
+  3. **Mass assignment hedeflemesi:** İlk 3 uç arasında eylem uçları vardı, gerçek oluşturma ucuna sıra gelmiyordu. Keşif artık kodda POST ile çağrılan uçları (`axios.post`, `fetch(..., {method: "POST"})`) ayrıca topluyor; test önce onları deniyor.
+- **Bilinen sınır:** Host başlığı testi Caddy arkasındaki demo sitede doğrulanamıyor. Caddy sahte Host'u yönlendiriyor ve `X-Forwarded-Host`'u eziyor; bu, doğru bir proxy davranışı. Birim testleri bu testi kapsamaya devam ediyor.
+- **Test projeleri için dosyalar:** `supabase-setup.sql` (açık/kapalı RLS, stable/volatile RPC, public bucket; tüm satırlar sahte) ve Firebase `open/`, `locked/` kural setleri. Firebase kuralları proje geneli olduğu için açık ve kapalı senaryolar iki turda.

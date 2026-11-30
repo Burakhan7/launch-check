@@ -295,3 +295,15 @@ async def test_targets_capped_and_shared_between_checks(monkeypatch: pytest.Monk
     ctx.current_check = InjSql.id
     await InjSql().run(ctx)  # taban istekleri tekrar atılmaz
     assert ctx.cache[TARGETS_KEY] and before > 0
+
+
+async def test_nosql_endpoint_ignoring_unknown_param_is_not_injection() -> None:
+    """`q[$ne]`'yi tanımayıp "q yok" gibi varsayılan listeyi döndüren arama ucu (A1.10 ön
+    doğrulamasında bulunan yanlış pozitif)."""
+
+    async def default_list(request: httpx.Request) -> httpx.Response:
+        q = value(request, "q")
+        return rows(0) if q.startswith("lc_none_") else rows(1 if q else 4)
+
+    findings, _, _ = await run(InjNosql, default_list, {"/api/search": ["q"]})
+    assert findings == []

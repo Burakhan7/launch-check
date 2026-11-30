@@ -71,6 +71,8 @@ class FirebaseProject:
 @dataclass
 class Discovery:
     endpoints: list[str] = field(default_factory=list)  # sitenin kendi uçları (tam URL)
+    # Kodda POST ile çağrılan uçlar (axios.post, fetch(..., {method: "POST"})): oluşturma adayları
+    post_endpoints: list[str] = field(default_factory=list)
     # Uç → koddaki sorgu parametresi adları ("/api/items?category=" → ["category"]); injection için
     params: dict[str, list[str]] = field(default_factory=dict)
     graphql: list[str] = field(default_factory=list)
@@ -155,6 +157,23 @@ def supabase_names(text: str) -> tuple[list[str], list[str], list[str], list[str
     return tables, rpcs, buckets, public
 
 
+POST_CALL_RE = re.compile(
+    r"""(?:\.post\(\s*["'`](/[^"'`\s<>{}?]+)["'`])"""
+    r"""|(?:fetch\(\s*["'`](/[^"'`\s<>{}?]+)["'`]\s*,\s*\{[^}]{0,200}?method\s*:\s*["'`]POST)""",
+    re.IGNORECASE,
+)
+
+
+def extract_post_endpoints(texts: list[str], origin: str) -> list[str]:
+    found: list[str] = []
+    for text in texts:
+        for m in POST_CALL_RE.finditer(text):
+            path = (m.group(1) or m.group(2)).rstrip("/") or "/"
+            if "${" not in path and origin + path not in found:
+                found.append(origin + path)
+    return found
+
+
 def extract_supabase(texts: list[str]) -> list[SupabaseProject]:
     joined = "\n".join(texts)
     projects: dict[str, SupabaseProject] = {}
@@ -236,6 +255,7 @@ async def discover(
     root = f"{urlsplit(origin).scheme}://{urlsplit(origin).netloc}"
     out.endpoints = extract_endpoints(texts, root, max_endpoints)
     out.params = extract_params(texts, root)
+    out.post_endpoints = extract_post_endpoints(texts, root)
     out.graphql = [
         root + p
         for p in dict.fromkeys(m.group(1) for t in texts for m in GRAPHQL_HINT_RE.finditer(t))

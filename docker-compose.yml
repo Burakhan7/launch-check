@@ -144,6 +144,34 @@ services:
       resources:
         limits: { cpus: "0.25", memory: 128m }
 
+  # Faz 3 canlı doğrulama (A1.10): açıkları TAKLİT eden demo site (deploy/vuln-site). Gerçek açık
+  # yok (düzeltme 8). Yalnızca doğrulama sırasında açılır: docker compose --profile vulnlab up -d.
+  # .env'nin tamamı verilmez; yalnızca aşağıdaki herkese açık değerler.
+  vuln-site:
+    logging: *default-logging
+    profiles: ["vulnlab"]
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile.api
+    command: ["uvicorn", "app:app", "--app-dir", "/srv/vuln", "--host", "0.0.0.0", "--port", "8095",
+              "--proxy-headers", "--forwarded-allow-ips", "*", "--no-access-log"]
+    restart: unless-stopped
+    environment:
+      VULN_SUPABASE_URL: ${VULN_SUPABASE_URL:-}
+      VULN_SUPABASE_KEY: ${VULN_SUPABASE_KEY:-}
+      VULN_FIREBASE_CONFIG: ${VULN_FIREBASE_CONFIG:-}
+      VULN_CANARY_DOMAIN: ${LC_PHASE3_CANARY_DOMAIN:-}
+    volumes:
+      - ./deploy/vuln-site:/srv/vuln:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 128m }
+
   postgres:
     logging: *default-logging
     image: postgres:16-alpine
@@ -181,6 +209,8 @@ services:
       # adresin sertifikası alınamaz; ana site etkilenmez.
       DEMO_DOMAIN: ${DEMO_DOMAIN:-demo.localhost}
       CANARY_DOMAIN: ${LC_PHASE3_CANARY_DOMAIN:-oob.localhost}
+      VULN_DOMAIN: ${VULN_DOMAIN:-vuln.localhost}
+      SECURE_DOMAIN: ${SECURE_DOMAIN:-secure.localhost}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./deploy/demo-site:/srv/demo:ro
