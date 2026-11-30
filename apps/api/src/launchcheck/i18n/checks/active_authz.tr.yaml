@@ -1,0 +1,67 @@
+# Faz 3 Seviye B paketleri (authz, jwt): giriş yapmış kullanıcı testleri (docs/PHASE3-ASAMA2.md §6).
+# Her bulguda `escalation` zorunlu. Testler yalnızca senin iki test hesabının kendi kayıtlarında çalışır.
+
+active.authz.idor_read:
+  title: "Bir kullanıcı başka bir kullanıcının kaydını okuyabiliyor (IDOR)"
+  description: "Test hesaplarından biri, diğer test hesabına ait bir kaydı yalnızca adresindeki kimliği değiştirerek okuyabildi."
+  why_it_matters: "Uygulaman bir kaydı gösterirken \"bu kayıt bu kullanıcıya mı ait?\" diye kontrol etmiyor. Giriş yapmış herhangi biri adresteki numarayı değiştirerek başka müşterilerin notlarını, siparişlerini, profillerini görebilir."
+  escalation: "Biz yalnızca kendi iki test hesabın arasında tek bir kaydı denedik. Gerçek bir saldırgan aynı adreste kimliği sırayla değiştirip (1, 2, 3… ya da sızan kimliklerle) tüm müşterilerinin verisini birkaç dakikada indirebilir. Kişisel veri sızıntısı demektir ve KVKK/GDPR bildirim yükümlülüğü doğurur."
+  fix_steps:
+    - "Kayıt döndüren her uçta, kaydın giriş yapmış kullanıcıya ait olduğunu sunucuda kontrol et (ör. WHERE id = ? AND user_id = <oturumdaki kullanıcı>)."
+    - "Supabase kullanıyorsan tabloda RLS'i aç ve auth.uid() = user_id politikası yaz."
+    - "Kullanıcının verdiği kimliğe değil, oturumdaki kullanıcıya göre sorgula."
+    - "Tahmin edilebilir sıralı kimlikler yerine UUID kullan (ek önlem; tek başına yetmez)."
+  fix_prompt: |
+    Uygulamamda IDOR açığı var: giriş yapmış bir kullanıcı, adresteki kimliği değiştirerek başka bir kullanıcının kaydını okuyabiliyor. Lütfen:
+    1. Kayıt döndüren tüm API uçlarını bul ve her sorguya "bu kayıt oturumdaki kullanıcıya mı ait" kontrolünü ekle (sahip kontrolü sunucuda).
+    2. Supabase kullanıyorsam ilgili tablolarda RLS'i aç ve auth.uid() = user_id politikalarını yaz.
+    3. Başka kullanıcının kaydı istendiğinde 404 döndür.
+    4. Bunu kanıtlayan bir test yaz: A kullanıcısı B'nin kaydını isteyince 404 almalı.
+
+active.authz.paywall_bypass:
+  title: "Ücretsiz hesap, ücretli özelliği ödemeden kullanabiliyor"
+  description: "Ücretsiz plandaki test hesabın, ücretli bir özelliğe ait API ucundan doğrudan veri alabildi."
+  why_it_matters: "Ödeme duvarı yalnızca arayüzde (butonu gizleyerek) uygulanıyor; sunucu planı kontrol etmiyor. API'yi doğrudan çağıran herkes ücretli özellikleri ödemeden kullanır."
+  escalation: "Biz yalnızca veri okuyan bir isteği denedik. Aynı kontrol eksikliği, ücretli üretim (yapay zekâ çağrısı, rapor, dışa aktarma) yapan uçlarda da varsa ücretsiz kullanıcılar senin faturanı (API, sunucu maliyeti) şişirerek ücretli ürünü bedavaya kullanır; gelir kaybı ve maliyet patlaması olur."
+  fix_steps:
+    - "Ücretli her API ucunda, kullanıcının planını SUNUCUDA kontrol et; arayüzde gizlemek yetmez."
+    - "Planı istemciden gelen değere göre değil, veritabanındaki abonelik kaydına göre belirle."
+    - "Ücretli uçlara erişimi reddederken 402 ya da 403 döndür."
+  fix_prompt: |
+    Uygulamamda ödeme duvarı yalnızca arayüzde: ücretsiz kullanıcı ücretli API uçlarını doğrudan çağırabiliyor. Lütfen:
+    1. Ücretli özelliklere ait tüm API uçlarını bul.
+    2. Her birinde, oturumdaki kullanıcının aktif ücretli aboneliği olduğunu veritabanından kontrol eden bir ara katman (middleware) ekle; yoksa 402/403 döndür.
+    3. Plan bilgisini istemciden gelen bir değerden değil, sunucudaki abonelik kaydından oku.
+    4. Ücretsiz kullanıcının ücretli uca erişemediğini kanıtlayan test yaz.
+
+active.authz.session_not_invalidated:
+  title: "Çıkış yaptıktan sonra eski oturum hâlâ çalışıyor"
+  description: "Test hesabınla çıkış yaptık; çıkıştan önceki oturum bilgisiyle uygulaman hâlâ giriş yapılmış gibi yanıt verdi."
+  why_it_matters: "Kullanıcı ortak bir bilgisayarda çıkış yapsa ya da token'ı çalındığını fark edip çıkış yapsa bile eski oturum çalışmaya devam eder. Çıkış düğmesi gerçek bir güvenlik sağlamıyor."
+  escalation: "Biz yalnızca çıkıştan sonra bir okuma isteği denedik. Token'ı çalan biri (ör. paylaşılan bilgisayar, sızan log, kötü amaçlı eklenti) kullanıcı çıkış yapmış olsa bile token'ın süresi dolana kadar hesapta her şeyi yapabilir; şifre değiştirmek de bunu durdurmayabilir."
+  fix_steps:
+    - "Çıkışta oturumu sunucuda geçersiz kıl (oturum kaydını sil ya da token'ı engelleme listesine ekle)."
+    - "JWT kullanıyorsan erişim token'ının ömrünü kısa tut (ör. 15 dakika) ve çıkışta yenileme token'ını iptal et."
+    - "Supabase'te çıkışta signOut({ scope: 'global' }) kullanmayı ve JWT süresini kısaltmayı değerlendir."
+  fix_prompt: |
+    Uygulamamda çıkış yaptıktan sonra eski oturum/token çalışmaya devam ediyor. Lütfen:
+    1. Çıkış işleminde oturumu sunucu tarafında geçersiz kıl (oturum tablosundan sil ya da token'ı iptal listesine ekle).
+    2. JWT kullanıyorsam erişim token ömrünü 15 dakikaya indir, yenileme token'ını çıkışta iptal et.
+    3. Korumalı uçlarda iptal edilmiş oturumları reddet.
+    4. Çıkıştan sonra eski token'la yapılan isteğin 401 aldığını kanıtlayan test yaz.
+
+active.jwt.tampered_identity:
+  title: "Token'daki kullanıcı kimliği değiştirilince sunucu kabul ediyor"
+  description: "Bir test hesabının giriş token'ındaki kullanıcı kimliğini diğer test hesabınınkiyle değiştirdik; sunucun token'ın imzasını doğrulamadan bizi diğer hesap olarak kabul etti."
+  why_it_matters: "Sunucu token'ın gerçekten kendisi tarafından üretildiğini kontrol etmiyor. Herkes token'ın içini düzenleyerek kendini istediği kullanıcı, hatta yönetici olarak gösterebilir."
+  escalation: "Biz kimliği yalnızca kendi iki test hesabın arasında değiştirdik. Saldırgan aynı yöntemle herhangi bir kullanıcının ya da yöneticinin kimliğine bürünür: şifre bilmeden her hesaba girer, verileri okur, değiştirir, siler. Uygulamanın tamamen ele geçirilmesi demektir."
+  fix_steps:
+    - "Her istekte token'ın imzasını güvenilir bir kütüphaneyle doğrula (ör. jose, jsonwebtoken verify; decode değil)."
+    - "İzin verilen algoritmayı sabitle ve \"none\"ı reddet."
+    - "Kullanıcı kimliğini yalnızca imzası doğrulanmış token'dan al."
+  fix_prompt: |
+    Uygulamam JWT imzasını doğrulamıyor: token'daki kullanıcı kimliği değiştirilince sunucu kabul ediyor. Lütfen:
+    1. Kimlik doğrulama yapan tüm yerlerde jwt.decode yerine imzayı doğrulayan verify kullan (gizli anahtar ya da JWKS ile).
+    2. Algoritmayı sabit bir listeyle sınırla, alg=none'ı reddet.
+    3. Kullanıcı kimliğini yalnızca doğrulanmış token'dan oku.
+    4. Değiştirilmiş ve imzasız token'ların 401 aldığını kanıtlayan testler yaz.

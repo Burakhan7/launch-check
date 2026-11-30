@@ -16,7 +16,7 @@ Kurallar (koda gömülü, testli):
 import json
 import logging
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 from urllib.parse import parse_qsl, unquote, urlsplit
@@ -34,6 +34,8 @@ from launchcheck.active.pgsafe import pg_text
 from launchcheck.db.models import MutationLog, utcnow
 
 logger = logging.getLogger(__name__)
+# Çıkış yolu sinyalleri (session_not_invalidated); başka hiçbir yol end_session ile çağrılamaz
+LOGOUT_WORDS = ("logout", "log-out", "signout", "sign-out", "sign_out", "cikis", "oturumu-kapat")
 CREATE_METHOD = "POST"
 DELETE_METHODS = frozenset({"DELETE", "POST", "PATCH"})  # bazı API'ler silmeyi POST/PATCH ile yapar
 
@@ -189,6 +191,7 @@ class MutationGuard:
         self.plan = DryRunPlan()
         self.pending: list[PendingUndo] = []
         self._probes = ProbeLimiter()
+        self._logouts: set[str] = set()
 
     async def probe(self, spec: ProbeSpec) -> tuple[ActiveResponse | None, FakeIdentity]:
         """Kimlik denemesi probu (login / e-posta OTP): sahte kimlikle, tavanlı, kayıt oluşturmaz.
@@ -196,6 +199,29 @@ class MutationGuard:
         return await send_probe(
             self._client, self._permit, self._probes, self.plan, spec, self.dry_run
         )
+
+    async def end_session(
+        self, method: str, url: str, headers: Mapping[str, str]
+    ) -> ActiveResponse | None:
+        """Seviye B `session_not_invalidated`: test hesabının KENDİ oturumunu kapatır. Veri
+        değiştirmez (yazma onayı gerekmez) ama durum değiştiren bir istektir, bu yüzden dar yol:
+        yalnızca çıkış anlamlı yollar, gövdesiz, uç başına bir kez, kapsam içi. Kuru modda None."""
+        method = method.upper()
+        if method not in ("POST", "GET"):
+            raise MutationError("çıkış isteği yalnızca POST/GET")
+        path = urlsplit(url).path.lower()
+        if not any(word in path for word in LOGOUT_WORDS):
+            raise MutationError("yalnızca çıkış (logout) adresi")
+        if not self._client.scope.is_in_scope(url):
+            raise MutationError("kapsam dışı çıkış")
+        key = url_template(url)
+        if key in self._logouts:
+            raise MutationError("çıkış uç başına bir kez")
+        self._logouts.add(key)
+        if self.dry_run:
+            self.plan.add(PlannedWrite("session.logout", method, key))
+            return None
+        return await self._client.write(self._permit, method, url, headers=headers)
 
     async def create(self, spec: CreateSpec) -> CreatedRecord | None:
         """İşaretli yeni bir kayıt oluşturur. Kuru modda ya da oluşturma başarısızsa None."""

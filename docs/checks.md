@@ -581,3 +581,24 @@ Kaçırabilir: kayıt/üye olma uçları (hesap oluşturur; bilinçli olarak dok
 
 Yakalar: yalnızca "uygulama API'sine yazma" onayıyla; keşfedilen yükleme uçlarına betik içermeyen, sentinel metinli `.html` dosyası; dönen adres aynı sitede `text/html` olarak, `attachment` olmadan açılıyorsa (kalıcı XSS / oltalama zemini). Dosya silinip doğrulanır.
 Kaçırabilir: SVG/PDF içinde betik (denenmez), yol gezinme (`untested: upload_path_traversal`), dosyayı ayrı alan adında (CDN) sunan yapılar (kapsam dışı; orada risk zaten düşük), adresi yanıtta dönmeyen yüklemeler.
+
+## active.authz.idor_read
+
+Yakalar: A hesabının oturumuyla B hesabının KENDİ kaydının tekil adresi (REST `<koleksiyon>/<id>`, Supabase `?id=eq.<id>`) istendiğinde aynı kimlikli kaydın dönmesi (ve tersi). Koleksiyon başına bir bulgu. Kayıtlar kimlik doğrulamalı keşiften; gerçek müşteri kimliği hiç denenmez.
+Kaçırabilir: kendi kaydı keşfedilemeyen koleksiyonlar (sayfalanmış listeler, GraphQL, `?id=` biçimli tekil adresler), kimliği yok sayıp kendi kaydını döndüren uçlardaki farklı açıklar.
+
+## active.authz.paywall_bypass
+
+Yakalar: `/api/me` yanıtından açıkça ücretsiz plan okunan hesabın, ücretli özellik çağrıştıran (`premium`, `export`, `analytics`, `/pro/`…) bir GET ucundan "yükselt" demeyen, boş olmayan veri alması.
+Kaçırabilir: planı yanıtta görünmeyen hesaplar (test edilmez), adı ücretli özellik çağrıştırmayan uçlar, yalnızca POST ile çalışan ücretli eylemler (B2.5, API yazma onayıyla).
+
+## active.authz.session_not_invalidated
+
+Yakalar: test hesabının kendi oturumu çıkış ucuyla (koddaki POST/GET logout ya da Supabase `/auth/v1/logout`) kapatıldıktan sonra eski oturumla doğrulama adresinin hâlâ açılması. Kısa ömürlü JWT (≤ 1 saat) düşük önemde. En son çalışır.
+Kaçırabilir: kodda adı geçmeyen çıkış uçları, yalnızca arayüzde (token silerek) yapılan çıkış (bu durumda zaten sunucu tarafı geçersizleştirme yoktur ama uç bulunamaz).
+
+## active.jwt.tampered_identity
+
+Yakalar: A hesabının JWT'sinde kullanıcı kimliği (`sub`/`user_id`/`uid`) B'ninkiyle değiştirilip (eski imza ya da `alg: none`) doğrulama adresine gönderildiğinde yanıtın B hesabı olarak dönmesi.
+Kaçırabilir: JWT olmayan oturumlar (sunucu tarafı çerez; uygulanamaz), kimliği yanıtta göstermeyen doğrulama adresleri, yalnızca başka uçlarda imza doğrulamayan uygulamalar.
+

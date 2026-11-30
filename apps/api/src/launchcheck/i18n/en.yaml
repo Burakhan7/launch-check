@@ -138,6 +138,13 @@ phase3_reasons:
   applies_when_error: "Technology detection couldn't be completed."
   no_target: "No endpoint to test was found."
 phase3_untested:
+  no_owned_resources: "No records of the test accounts were found (make sure each account created a sample record); access to another user's record couldn't be tried."
+  plan_unknown: "We couldn't tell that the test account is on a free plan (the check address returns no plan info); the paywall wasn't tried."
+  check_url_missing: "The check address doesn't belong to this session; whether the session dies after logout couldn't be tried."
+  logout_not_found: "No logout address was found in your app; whether the session is invalidated after logout couldn't be tried."
+  logout_failed: "The logout request didn't succeed; the session after logout couldn't be tried."
+  identities_unknown: "The user IDs of the two test accounts couldn't be determined; changing the identity inside the token couldn't be tried."
+  token_not_jwt: "Your session isn't a JWT (e.g. a server-side session cookie); changing the identity inside the token doesn't apply to this app."
   upload_path_traversal: "Path traversal in file names (../) wasn't tried; it risks writing to an unintended place on the server."
   rtdb_other_instance: "The Realtime Database address in the config doesn't start with the project ID (custom instance or another project), so it wasn't tested."
   storage_list_post: "Listing files inside buckets requires a POST request, so it wasn't tried."

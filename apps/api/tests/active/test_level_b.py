@@ -376,6 +376,11 @@ async def test_auth_discovery_in_scan_detects_expired_session(sessionmaker: SM) 
     assert phase3["results"]["active.fake.single"]["status"] == "vulnerable"  # fake her zaman bulgu
     assert seen == [1]  # A'nın kendi kaydı bulundu
     accounts = phase3["discovery"]["accounts"]
-    assert accounts["a"] == {"user_id_known": True, "endpoints": 1, "resources": 1}
+    assert accounts["a"] == {
+        "user_id_known": True,
+        "plan_known": False,
+        "endpoints": 1,
+        "resources": 1,
+    }
     assert accounts["b"] == {"state": "expired"}
     assert "user-a" not in json.dumps(phase3)  # kimlik/kayıt değerleri rapora girmez

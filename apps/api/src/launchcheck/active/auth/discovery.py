@@ -52,18 +52,23 @@ class OwnedResource:
     id_field: str
     owner_field: str | None
     fields: tuple[str, ...]  # yalnızca alan ADLARI (mass assignment / yetki testleri için)
+    # Kayda erişirken gereken herkese açık başlıklar (Supabase `apikey`); repr'de yok
+    headers: tuple[tuple[str, str], ...] = field(default=(), repr=False)
 
 
 @dataclass
 class AccountView:
     account: Account
     user_id: str | None = None
+    # Planı: True = açıkça ücretsiz, False = ücretli, None = anlaşılamadı (paywall testi için)
+    free_plan: bool | None = None
     endpoints: list[str] = field(default_factory=list)  # oturumla 2xx dönen GET uçları
     resources: list[OwnedResource] = field(default_factory=list)
 
     def summary(self) -> dict[str, Any]:
         return {
             "user_id_known": self.user_id is not None,
+            "plan_known": self.free_plan is not None,
             "endpoints": len(self.endpoints),
             "resources": len(self.resources),
         }
@@ -133,6 +138,33 @@ def rows_of(data: Any) -> list[dict[str, Any]]:
     return [r for r in data if isinstance(r, dict) and _id_field(r) is not None]
 
 
+def plan_state(data: Any, plan_fields: list[str], free_values: list[str]) -> bool | None:
+    """`/api/me` yanıtından plan: True açıkça ücretsiz, False ücretli, None anlaşılamadı. Kök ya da
+    `user`/`data`/`profile`/`subscription` altında; boolean alanlar (`is_pro`) da okunur."""
+    wanted = {_norm(f) for f in plan_fields}
+    free = {v.lower() for v in free_values}
+    nodes = [data]
+    if isinstance(data, dict):
+        nodes += [data.get(k) for k in ("user", "data", "profile", "subscription", "account")]
+    for node in nodes:
+        if not isinstance(node, dict):
+            continue
+        for key, value in node.items():
+            if _norm(key) not in wanted:
+                continue
+            if isinstance(value, bool):
+                return not value  # is_pro: false → ücretsiz
+            if value is None:
+                return True
+            if isinstance(value, str | int):
+                return str(value).strip().lower() in free
+            if isinstance(value, dict):
+                inner = value.get("name") or value.get("status") or value.get("tier")
+                if isinstance(inner, str):
+                    return inner.strip().lower() in free
+    return None
+
+
 def records_of(data: Any) -> list[dict[str, Any]]:
     """Tekil kayıt yanıtı: düz nesne, `{data: {...}}` gibi sarılı nesne ya da liste."""
     if isinstance(data, dict):
@@ -174,7 +206,11 @@ class AccountDiscovery:
         max_endpoints: int,
         max_items: int,
         max_scripts: int,
+        plan_fields: list[str] | None = None,
+        free_values: list[str] | None = None,
     ) -> None:
+        self._plan_fields = plan_fields or []
+        self._free_values = free_values or []
         self._clients = clients
         self._sessions = sessions
         self._site = site_origin
@@ -202,16 +238,18 @@ class AccountDiscovery:
         listings: dict[Account, dict[str, _Listing]] = {}
         for account, client in self._clients.items():
             view = views[account]
-            view.user_id = jwt_user_id(self._sessions[account]) or await self._me(client)
+            me = await self._me(client)
+            view.user_id = jwt_user_id(self._sessions[account]) or json_user_id(me)
+            view.free_plan = plan_state(me, self._plan_fields, self._free_values)
             listings[account] = await self._collect(client, view)
         self._assign(views, listings)
         return views
 
-    async def _me(self, client: AuthedClient) -> str | None:
+    async def _me(self, client: AuthedClient) -> Any:
         if not self._check_url:
             return None
         with contextlib.suppress(ActiveRequestError, OutOfScopeError):
-            return json_user_id(_json(await client.get(self._check_url)))
+            return _json(await client.get(self._check_url))
         return None
 
     def _candidate_endpoints(self, extra: list[str], client: AuthedClient) -> list[str]:
@@ -308,6 +346,7 @@ class AccountDiscovery:
                             id_field,
                             owner,
                             tuple(sorted(row)),
+                            tuple(listing.headers.items()),
                         )
                     )
 
@@ -318,7 +357,7 @@ class AccountDiscovery:
             client = self._clients[account]
             kept = []
             for resource in view.resources:
-                headers = self._supabase_headers(resource)
+                headers = dict(resource.headers)
                 try:
                     response = await client.get(resource.item_url, headers=headers)
                 except (ActiveRequestError, OutOfScopeError):
@@ -327,9 +366,3 @@ class AccountDiscovery:
                 if any(str(r.get(resource.id_field)) == resource.resource_id for r in found):
                     kept.append(resource)
             view.resources = kept
-
-    def _supabase_headers(self, resource: OwnedResource) -> dict[str, str]:
-        if resource.kind != "supabase":
-            return {}
-        project = next((p for p in self._supabase if resource.item_url.startswith(p.url)), None)
-        return {"apikey": project.anon_key} if project and project.anon_key else {}

@@ -59,6 +59,8 @@ class ActiveContext:
     b_skipped_by_user: bool = False
     # Kimlik doğrulamalı keşif (B2.3): hesap → kimliği, uçları, KENDİ kayıtları
     account_views: dict[Account, "AccountView"] = field(default_factory=dict)
+    # Kurulumda doğrulanan, giriş yapmışken açılan adres (oturum canlılığı ve kimlik)
+    check_url: str | None = None
     cache: dict[str, Any] = field(default_factory=dict)
     current_check: str | None = None
     untested_parts: dict[str, list[str]] = field(default_factory=dict)

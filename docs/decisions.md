@@ -1164,3 +1164,26 @@ Herkese açık `api` kapalı kaldı (`/api/phase3` 404). Faz 3 yalnızca `127.0.
   - Sayfalanmış listelerde yalnızca ilk sayfa görülüyor.
   - GraphQL kayıtları bu adımda keşfedilmiyor.
 
+## 2026-11-30 — Faz 3 Aşama 2 / B2.4: authz okuma testleri
+
+- **`idor_read`:**
+  - Yalnızca keşfin bulduğu iki test hesabının KENDİ kayıtları üzerinde, iki yönde (A→B, B→A).
+  - Açık sayılması için dönen yanıtta AYNI kimlikli kayıt olmalı. Kimliği yok sayıp çağıranın kendi kaydını döndüren API açık sayılmıyor.
+  - Kanıtta değer yok; yalnızca kim kimin kaydına erişti, koleksiyon yolu ve alan adları.
+  - Kendi kaydı yoksa "uygulanamaz + test edilmedi: no_owned_resources". Hiçbir kimlik tahmin edilmiyor.
+- **`paywall_bypass`:**
+  - Hesabın ücretsiz olduğu `/api/me` yanıtındaki plan alanından açıkça okunmalı (`LC_PHASE3_PLAN_FIELDS`/`FREE_PLAN_VALUES`). Okunamazsa test edilmiyor; ücretli hesabın premium veriye erişmesi açık değildir.
+  - Uç adı ücretli özellik çağrıştırmalı (`LC_PHASE3_PREMIUM_PATH_WORDS`, TR+EN).
+  - Yanıt 2xx, boş değil ve "yükselt/upgrade" işareti (`LC_PHASE3_PAYWALL_MARKERS`) taşımıyor olmalı.
+  - Yalnızca GET; yazan premium eylemler B2.5'te.
+- **`session_not_invalidated`:**
+  - Çıkış, test hesabının kendi oturumunu kapatır; guard'da dar bir yol (`end_session`): yalnızca çıkış anlamlı yollar, gövdesiz, uç başına bir kez, kapsam içi, kuru modda plana.
+  - Veri değiştirmediği için yazma onayı istemiyor (spec: mutates=hayır).
+  - Test en son çalışıyor (`ActiveCheck.order`). İki hesap varsa B kullanılıyor; sonrasında o hesap "süresi doldu".
+  - Supabase/JWT gerçeği: erişim token'ı çıkıştan sonra süresi dolana kadar geçerli kalabilir. Bu bir açık, ama kısa ömürlü JWT'de (≤ 1 saat) pencere sınırlı → düşük önem; uzun ömürlü ya da opak oturum → orta.
+- **`jwt.tampered_identity`:**
+  - Kimlik yalnızca iki test hesabı arasında değiştiriliyor (§6.1); iki çeşit: eski imza ve `alg: none`.
+  - Açık sayılması için doğrulama adresi B'nin kimliğini döndürmeli. Authorization'ı yok sayıp çerezle A'yı döndüren uygulama açık değil.
+  - Değiştirilmiş token yalnızca o istekte bellekte; kanıta girmiyor.
+- **Paket adları:** `authz` ve `jwt` (id biçimi `active.<paket>.<ad>`). Metinler `i18n/checks/active_authz.*.yaml`.
+

@@ -1,0 +1,67 @@
+# Phase 3 Level B packs (authz, jwt): logged-in user tests (docs/PHASE3-ASAMA2.md §6).
+# `escalation` is required for every finding. Tests only work on your two test accounts' own records.
+
+active.authz.idor_read:
+  title: "A user can read another user's record (IDOR)"
+  description: "One of your test accounts could read a record belonging to the other test account just by changing the ID in its address."
+  why_it_matters: "Your app doesn't check \"does this record belong to this user?\" before returning it. Anyone logged in can change the number in the address and see other customers' notes, orders and profiles."
+  escalation: "We only tried one record between your own two test accounts. A real attacker can step through IDs at the same address (1, 2, 3… or leaked IDs) and download all your customers' data in minutes. That is a personal data breach and triggers GDPR/KVKK notification duties."
+  fix_steps:
+    - "On every endpoint that returns a record, check on the server that it belongs to the logged-in user (e.g. WHERE id = ? AND user_id = <session user>)."
+    - "If you use Supabase, enable RLS on the table and write an auth.uid() = user_id policy."
+    - "Query by the session's user, not by an ID the user sends."
+    - "Use UUIDs instead of guessable sequential IDs (extra measure; not enough alone)."
+  fix_prompt: |
+    My app has an IDOR flaw: a logged-in user can read another user's record by changing the ID in the address. Please:
+    1. Find every API endpoint that returns a record and add an ownership check on the server ("does this record belong to the session user").
+    2. If I use Supabase, enable RLS on the relevant tables and write auth.uid() = user_id policies.
+    3. Return 404 when another user's record is requested.
+    4. Write a test proving that user A gets 404 when requesting user B's record.
+
+active.authz.paywall_bypass:
+  title: "A free account can use a paid feature without paying"
+  description: "Your free-plan test account could fetch data directly from an API endpoint that belongs to a paid feature."
+  why_it_matters: "The paywall is only enforced in the interface (by hiding the button); the server doesn't check the plan. Anyone calling the API directly uses paid features for free."
+  escalation: "We only tried a request that reads data. If the same missing check exists on endpoints that do paid work (AI calls, reports, exports), free users get your paid product for free while inflating your bill (API and server costs): lost revenue and runaway costs."
+  fix_steps:
+    - "On every paid API endpoint, check the user's plan ON THE SERVER; hiding it in the interface isn't enough."
+    - "Decide the plan from the subscription record in your database, not a value sent by the client."
+    - "Return 402 or 403 when refusing access to paid endpoints."
+  fix_prompt: |
+    In my app the paywall only exists in the interface: free users can call paid API endpoints directly. Please:
+    1. Find all API endpoints that belong to paid features.
+    2. Add middleware to each that checks, from the database, that the session user has an active paid subscription; otherwise return 402/403.
+    3. Read the plan from the server-side subscription record, not from a client-provided value.
+    4. Write a test proving a free user cannot reach a paid endpoint.
+
+active.authz.session_not_invalidated:
+  title: "The old session still works after logging out"
+  description: "We logged out with your test account; using the session from before logout, your app still answered as if logged in."
+  why_it_matters: "Even if a user logs out on a shared computer, or logs out after noticing a stolen token, the old session keeps working. The logout button gives no real protection."
+  escalation: "We only tried one read request after logout. Someone who stole the token (shared computer, leaked logs, a malicious extension) can do everything in the account until the token expires, even after the user logs out; changing the password may not stop it either."
+  fix_steps:
+    - "Invalidate the session on the server at logout (delete the session record or add the token to a block list)."
+    - "If you use JWTs, keep access tokens short-lived (e.g. 15 minutes) and revoke the refresh token at logout."
+    - "On Supabase, consider signOut({ scope: 'global' }) and a shorter JWT expiry."
+  fix_prompt: |
+    In my app the old session/token keeps working after logout. Please:
+    1. Invalidate the session on the server during logout (delete it from the session table or add the token to a revocation list).
+    2. If I use JWTs, cut the access token lifetime to 15 minutes and revoke the refresh token at logout.
+    3. Reject revoked sessions on protected endpoints.
+    4. Write a test proving a request with the old token after logout gets 401.
+
+active.jwt.tampered_identity:
+  title: "The server accepts a token whose user ID was changed"
+  description: "We swapped the user ID inside one test account's login token for the other test account's; your server accepted us as the other account without verifying the token's signature."
+  why_it_matters: "The server doesn't check that the token was really issued by it. Anyone can edit the token and present themselves as any user, even an administrator."
+  escalation: "We only swapped the identity between your own two test accounts. An attacker can impersonate any user or administrator the same way: get into every account without a password, read, change and delete data. It means the app can be fully taken over."
+  fix_steps:
+    - "Verify the token signature on every request with a trusted library (e.g. jose, jsonwebtoken verify; not decode)."
+    - "Pin the allowed algorithm and reject \"none\"."
+    - "Take the user ID only from a token whose signature was verified."
+  fix_prompt: |
+    My app doesn't verify JWT signatures: the server accepts a token whose user ID was changed. Please:
+    1. Everywhere authentication happens, replace jwt.decode with a verify call that checks the signature (secret or JWKS).
+    2. Restrict algorithms to a fixed list and reject alg=none.
+    3. Read the user ID only from the verified token.
+    4. Write tests proving modified and unsigned tokens get 401.

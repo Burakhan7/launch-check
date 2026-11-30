@@ -1013,6 +1013,75 @@ class Settings(BaseSettings):
             "sahip_id",
         ]
     )
+    # Ödeme duvarı (B2.4 paywall_bypass): hesabın planını gösteren alanlar, "ücretsiz" değerleri,
+    # ücretli özellik çağrıştıran yol kelimeleri ve yanıtta "yükselt" diyen işaretler (TR + EN)
+    phase3_plan_fields: list[str] = Field(
+        default_factory=lambda: [
+            "plan",
+            "tier",
+            "subscription",
+            "subscription_status",
+            "subscription_tier",
+            "is_pro",
+            "is_premium",
+            "is_paid",
+            "premium",
+            "pro",
+            "paid",
+            "uyelik",
+            "paket",
+        ]
+    )
+    phase3_free_plan_values: list[str] = Field(
+        default_factory=lambda: [
+            "free",
+            "basic",
+            "starter",
+            "trial",
+            "none",
+            "hobby",
+            "inactive",
+            "canceled",
+            "false",
+            "0",
+            "ucretsiz",
+            "ücretsiz",
+            "deneme",
+            "temel",
+        ]
+    )
+    phase3_premium_path_words: list[str] = Field(
+        default_factory=lambda: [
+            "premium",
+            "/pro/",
+            "/pro-",
+            "paid",
+            "export",
+            "analytics",
+            "reports",
+            "vip",
+            "members-only",
+            "subscriber",
+            "ozel-icerik",
+            "ucretli",
+            "pro_",
+        ]
+    )
+    phase3_paywall_markers: list[str] = Field(
+        default_factory=lambda: [
+            "upgrade",
+            "subscribe",
+            "subscription required",
+            "payment required",
+            "premium only",
+            "pro plan",
+            "paywall",
+            "yükselt",
+            "abone ol",
+            "ücretli plan",
+            "premium gerekli",
+        ]
+    )
     # GET ile bile çağrılmayacak yollar: oturumu sonlandırır ya da durum değiştirebilir
     phase3_auth_unsafe_path_words: list[str] = Field(
         default_factory=lambda: [

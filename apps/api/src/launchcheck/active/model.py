@@ -30,6 +30,8 @@ class ActiveCheck(Check):
     level: ClassVar[Level] = "A"  # A: kimlik doğrulamasız, B: oturum gerekli (Aşama 2)
     # Seviye B: gereken geçerli oturum sayısı (1: tek hesap testleri, 2: çapraz/IDOR). A: 0
     accounts: ClassVar[int] = 0
+    # Çalışma sırası (küçük önce). Oturumu sonlandıran test (çıkış) en sona kalır
+    order: ClassVar[int] = 0
     mutates: ClassVar[bool] = False  # yazma yapıyorsa ayrı onay gerekir
     # Yazmanın türü (§10.1): "baas" = Supabase/Firebase veri katmanı (varsayılan açık onay),
     # "api" = uygulamanın kendi API'si (yan etki riski; varsayılan kapalı onay)

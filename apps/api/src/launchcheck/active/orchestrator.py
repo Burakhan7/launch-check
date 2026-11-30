@@ -427,6 +427,7 @@ class ActiveOrchestrator:
                 ),
             )
             if "B" in ctx.level:
+                ctx.check_url = options.get("check_url")
                 await self._load_sessions(scan, ctx, state)
             # A taramasında B testleri hiç yok (rapor dahil); A+B'de B'ler oturuma göre çalışır
             candidates = [c for c in self._registry.all() if c.level == "A" or "B" in ctx.level]
@@ -453,6 +454,7 @@ class ActiveOrchestrator:
                             accounts = await self._discover_accounts(ctx, scan)
                             state.discovery["accounts"] = accounts
                     to_run, decided = select_checks(candidates, ctx)
+                    to_run.sort(key=lambda c: (c.order, c.id))
                     state.results.update(decided)
                     await self._run_checks(to_run, ctx, killswitch, events, state)
             except TimeoutError as exc:
@@ -476,7 +478,7 @@ class ActiveOrchestrator:
             clients,
             {a: ctx.sessions[a] for a in clients},
             site_origin=ctx.site_origin,
-            check_url=(scan.options or {}).get("check_url"),
+            check_url=ctx.check_url,
             endpoints=ctx.discovery.endpoints,
             supabase=ctx.supabase,
             owner_fields=s.phase3_owner_fields,
@@ -484,6 +486,8 @@ class ActiveOrchestrator:
             max_endpoints=s.phase3_auth_discovery_max_endpoints,
             max_items=s.phase3_auth_discovery_max_items,
             max_scripts=s.phase3_discovery_max_scripts,
+            plan_fields=s.phase3_plan_fields,
+            free_values=s.phase3_free_plan_values,
         )
         for account in list(clients):
             if not await finder.alive(account):
