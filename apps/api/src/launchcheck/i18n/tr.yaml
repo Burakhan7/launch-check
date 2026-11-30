@@ -55,6 +55,7 @@ errors:
   check_url_out_of_scope: "Doğrulama adresi, sahipliğini kanıtladığın sitede (ya da kanıtladığın backend'de) olmalı ve https ile başlamalı."
   credentials_invalid: "Yapıştırdığın oturum bilgisi okunamadı. Authorization değerini ya da Cookie satırını olduğu gibi yapıştır."
   helper_origin_not_allowed: "Bu istek yalnızca Launch Check'in yardımcı sayfasından gönderilebilir."
+  password_attempts_exceeded: "Bu hesap için parolayla giriş deneme hakkı doldu. Token yapıştırma ya da yardımcı kod yöntemini kullan."
   phase3_unavailable: "Aktif güvenlik testi şu an kullanılamıyor. Lütfen daha sonra tekrar dene."
   scan_not_running: "Bu tarama zaten bitmiş, durdurulacak bir şey yok."
   abort_unavailable: "Durdurma isteği şu an iletilemedi. Lütfen birkaç saniye sonra tekrar dene."
@@ -115,6 +116,10 @@ phase3_session_errors:
   check_url_unreachable: "Doğrulama adresine ulaşamadık ya da beklenmeyen bir yanıt geldi. Adresi kontrol edip tekrar dene."
   helper_no_token: "Yardımcı kod bu sayfada okunabilir bir giriş token'ı bulamadı. Uygulaman oturumu JavaScript'in okuyamadığı bir çerezde (httpOnly) tutuyor olabilir. Token yapıştırma ya da e-posta + parola seçeneğini kullan."
   helper_wrong_site: "Yardımcı kodu doğruladığın sitenin sekmesinde değil, başka bir sitede çalıştırdın. Uygulamanda giriş yapmış sekmede tekrar dene."
+  password_login_failed: "Bu e-posta ve parolayla giriş yapılamadı ya da girişten sonra kullanılabilir bir oturum bulunamadı. Bilgileri kontrol edip tekrar dene ya da token yapıştırmayı kullan."
+  login_form_not_found: "Verdiğin giriş sayfasında e-posta ve parola alanlarını bulamadık. Giriş formunun doğrudan açıldığı adresi ver (ör. /login) ya da token yapıştırmayı kullan."
+  password_login_expired: "Giriş bilgisi işlenmeden süresi doldu (bilgiyi birkaç dakikadan uzun tutmuyoruz). Tekrar dene."
+  password_login_timeout: "Giriş beklenenden uzun sürdü ve yarıda kaldı. Tekrar dene ya da token yapıştırmayı kullan."
 phase3_reasons:
   level_b_not_allowed: "Giriş erişimi vermedin; bu test giriş yapmış kullanıcı gerektiriyor."
   baas_write_consent_missing: "Veritabanına (Supabase/Firebase) test kaydı yazma onayı verilmedi."

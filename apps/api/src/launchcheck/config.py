@@ -985,6 +985,10 @@ class Settings(BaseSettings):
     phase3_b_free_retry_days: int = 7  # B çalışmadıysa ücretsiz tekrar penceresi
     # Yardımcı kodun (bookmarklet) token göndereceği uç: yalnızca kendi origin'imiz
     phase3_helper_allowed_origins: list[str] = Field(default_factory=list)
+    # E-posta + parola (B2.2c): hesap başına deneme sınırı (araç parola tahmini için kullanılamasın)
+    # ve kuyrukta/tarayıcıda takılan girişin zaman aşımı
+    phase3_password_max_attempts: int = 3
+    phase3_login_timeout_s: int = 240
 
 
 @lru_cache

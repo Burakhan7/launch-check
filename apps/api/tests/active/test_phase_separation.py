@@ -17,6 +17,8 @@ ACTIVE_DIR = Path(active_pkg.__file__).parent
 # Faz 3'ün kullanabileceği Faz 2 parçaları (altyapı); diğer her şey yasak
 ALLOWED_DEEP_IMPORTS = {
     "launchcheck.deep.browser.egress_proxy",
+    # Güvenli Chromium oturumu (altyapı): Seviye B parolalı giriş (PHASE3-ASAMA2 B2.2c)
+    "launchcheck.deep.browser.launcher",
     "launchcheck.deep.external.dns",
     "launchcheck.deep.events",
 }
@@ -144,6 +146,10 @@ def test_phase12_code_never_imports_active() -> None:
         if any(n.startswith("launchcheck.active") for n in _imports(root / "worker" / name)):
             offenders.append(f"worker/{name}")
     assert offenders == []
+    # Tek istisna: worker-deep Faz 3 parolalı giriş işini kaydeder (tarayıcı orada). Bağlantı
+    # yalnızca `worker/active_login.py` üzerinden; Faz 2 tarama kodu Faz 3'e bağlı değil.
+    deep_worker = _imports(root / "worker" / "deep_settings.py")
+    assert {n for n in deep_worker if "active" in n} == {"launchcheck.worker.active_login"}
 
 
 def test_every_abort_reason_and_event_has_text_in_both_languages() -> None:

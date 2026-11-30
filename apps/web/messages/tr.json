@@ -884,7 +884,15 @@
       "helperShowCode": "Yardımcı kodun ne yaptığını gör",
       "next": "Devam",
       "skip": "Giriş testlerini atla",
-      "skipHelp": "Atlarsan giriş gerektirmeyen testler yine çalışır; raporda giriş testleri \"çalıştırılmadı\" olarak görünür ve 7 gün içinde ücretsiz tekrar çalıştırabilirsin."
+      "skipHelp": "Atlarsan giriş gerektirmeyen testler yine çalışır; raporda giriş testleri \"çalıştırılmadı\" olarak görünür ve 7 gün içinde ücretsiz tekrar çalıştırabilirsin.",
+      "working": "{account} için giriş yapılıyor… Bu birkaç dakika sürebilir.",
+      "passwordWarning": "En az güvenli seçenek: kullanabiliyorsan token yapıştırmayı tercih et. Parolan saklanmaz; şifreli olarak en fazla birkaç dakika tutulur, bir kez giriş yapmak için kullanılır ve hemen silinir. Yalnızca test hesabının parolasını gir, gerçek hesap parolası değil.",
+      "loginUrlLabel": "Giriş sayfasının adresi",
+      "loginUrlPlaceholder": "https://siten.com/login",
+      "emailLabel": "E-posta ya da kullanıcı adı",
+      "passwordLabel": "Parola",
+      "passwordSubmit": "Giriş yap ve doğrula",
+      "loggingIn": "Giriş yapılıyor…"
     },
     "helper": {
       "title": "Launch Check yardımcı kodu",

@@ -7,6 +7,7 @@ ve taramadan ÖNCE yazılır; kayıt yazılamazsa tarama açılmaz.
 
 import contextlib
 import logging
+import time
 import uuid
 from typing import Annotated, Any
 
@@ -15,6 +16,14 @@ from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from launchcheck.active.auth.helper import MAX_HELPER_TOKEN_CHARS, bookmarklet, helper_page_url
+from launchcheck.active.auth.login import (
+    PASSWORD_ATTEMPTS_EXCEEDED,
+    PASSWORD_LOGIN_TIMEOUT,
+    LoginSecret,
+    login_hosts,
+    login_secret_id,
+    store_login_secret,
+)
 from launchcheck.active.auth.setup import (
     HELPER_WRONG_SITE,
     SetupError,
@@ -53,7 +62,14 @@ from launchcheck.active.ownership.challenge import (
 from launchcheck.active.ownership.verify import is_ownership_valid, ownership_expires_at, verify
 from launchcheck.api.deps import client_ip, enforce_rate_limit, get_url_guard
 from launchcheck.api.errors import ApiError
-from launchcheck.api.queue import ACTIVE_QUEUE, RUN_ACTIVE_SCAN_JOB, JobQueue, get_queue
+from launchcheck.api.queue import (
+    ACTIVE_QUEUE,
+    DEEP_QUEUE,
+    RUN_ACTIVE_SCAN_JOB,
+    RUN_PHASE3_LOGIN_JOB,
+    JobQueue,
+    get_queue,
+)
 from launchcheck.api.schemas import (
     AbortResult,
     ActiveScanOut,
@@ -68,6 +84,7 @@ from launchcheck.api.schemas import (
     EventOut,
     EventsResponse,
     HelperSubmit,
+    PasswordLoginRequest,
     SessionSetupOut,
     SessionSetupStart,
     SessionTokenRequest,
@@ -317,7 +334,11 @@ def _setup_out(meta: SetupMeta, lang: str) -> SessionSetupOut:
     lang = normalize_lang(lang)
     texts = load_catalog(lang).get("phase3_session_errors") or {}
     data = meta.public()
+    timeout = get_settings().phase3_login_timeout_s
     for status in data["accounts"].values():
+        # Kuyrukta/tarayıcıda takılan parolalı giriş: kullanıcı beklemede kalmasın
+        if status["state"] == "working" and (status["since"] or 0) < time.time() - timeout:
+            status["state"], status["error"] = "invalid", PASSWORD_LOGIN_TIMEOUT
         status["error_text"] = texts.get(status["error"]) if status["error"] else None
     base = helper_origins()[0]
     data["helper"] = {
@@ -422,6 +443,56 @@ async def session_setup_helper(
         with contextlib.suppress(SetupError):
             candidates.append(parse_credentials(meta.origin, None, body.cookie, None))
     await store.submit(meta, body.account, "helper", candidates, get)
+    return _setup_out(meta, lang)
+
+
+@router.post("/sessions/{setup_id}/password", response_model=SessionSetupOut)
+async def session_setup_password(
+    setup_id: str,
+    body: PasswordLoginRequest,
+    request: Request,
+    session: SessionDep,
+    store: StoreDep,
+    queue: QueueDep,
+    lang: str = Query(default="tr"),
+) -> SessionSetupOut:
+    """§2 seçenek 3: parola şifreli, kısa ömürlü kasa girdisine yazılır; iş yalnızca kurulum
+    kimliği + hesabı taşır. Giriş worker-deep'te başlıksız tarayıcıyla yapılır; sonuç yoklanır."""
+    settings = get_settings()
+    meta = await _setup(store, session, setup_id)
+    site = await _verified_site(session, uuid.UUID(meta.verification_id))
+    await enforce_rate_limit(
+        request, "p3session", settings.rate_limit_phase3_check_per_hour, HOUR_S, "rate_limited"
+    )
+    previous = meta.accounts.get(body.account)
+    if previous is not None and previous.password_attempts >= settings.phase3_password_max_attempts:
+        raise ApiError(PASSWORD_ATTEMPTS_EXCEEDED, 429)
+    try:
+        login_url = check_url_in_scope(body.login_url, [site.origin])
+    except SetupError as exc:
+        raise ApiError(exc.code, 400) from None
+    origins = await _session_origins(session, site)
+    firebase = any("firebase" in o or "googleapis" in o for o in origins)
+    secret = LoginSecret(
+        login_url,
+        body.email.strip(),
+        body.password.get_secret_value(),
+        login_hosts(origins, firebase),
+    )
+    await store_login_secret(store, meta.setup_id, body.account, secret)
+    await store.mark_working(meta, body.account, time.time())
+    try:
+        await queue.enqueue_job(
+            RUN_PHASE3_LOGIN_JOB,
+            meta.setup_id,
+            body.account,
+            _queue_name=DEEP_QUEUE,
+            _job_id=f"p3login:{meta.setup_id}:{body.account}:{uuid.uuid4().hex[:8]}",
+        )
+    except Exception as exc:
+        logger.error("Faz 3 parolalı giriş kuyruğa eklenemedi (%s)", type(exc).__name__)
+        await store.vault.destroy(login_secret_id(meta.setup_id, body.account))
+        raise ApiError("queue_unavailable", 503) from None
     return _setup_out(meta, lang)
 
 

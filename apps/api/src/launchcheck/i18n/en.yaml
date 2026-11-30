@@ -55,6 +55,7 @@ errors:
   check_url_out_of_scope: "The check address must be on the site (or backend) whose ownership you proved, and must start with https."
   credentials_invalid: "We could not read the session you pasted. Paste the Authorization value or the Cookie line exactly as it is."
   helper_origin_not_allowed: "This request can only be sent from Launch Check's helper page."
+  password_attempts_exceeded: "No password login attempts are left for this account. Use token paste or the helper code."
   phase3_unavailable: "Active security testing isn't available right now. Please try again later."
   scan_not_running: "This scan has already finished; there's nothing to stop."
   abort_unavailable: "We couldn't deliver the stop request right now. Please try again in a few seconds."
@@ -115,6 +116,10 @@ phase3_session_errors:
   check_url_unreachable: "We could not reach the check address or got an unexpected response. Check the address and try again."
   helper_no_token: "The helper code found no readable login token on this page. Your app may keep the session in a cookie JavaScript cannot read (httpOnly). Use token paste or email + password instead."
   helper_wrong_site: "You ran the helper code on a different site, not the one you verified. Try again in the tab where you are logged into your app."
+  password_login_failed: "We could not log in with this email and password, or found no usable session after logging in. Check the details and retry, or use token paste."
+  login_form_not_found: "We could not find the email and password fields on the login page you gave. Give the address where the login form opens directly (e.g. /login), or use token paste."
+  password_login_expired: "The login details expired before they were processed (we keep them for only a few minutes). Please retry."
+  password_login_timeout: "The login took longer than expected and did not finish. Retry or use token paste."
 phase3_reasons:
   level_b_not_allowed: "You didn't give login access; this test needs a signed-in user."
   baas_write_consent_missing: "Permission to write test records to the database (Supabase/Firebase) wasn't given."

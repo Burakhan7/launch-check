@@ -16,7 +16,7 @@ kök dosya sistemi, ağ çıkışı sadece egress proxy üzerinden).
 import asyncio
 import contextlib
 import logging
-from collections.abc import AsyncIterator, Coroutine
+from collections.abc import AsyncIterator, Callable, Coroutine
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -105,11 +105,13 @@ class BrowserSession:
         allow: frozenset[tuple[str, int]] = frozenset(),
         viewport: dict[str, int] | None = None,
         is_mobile: bool = False,
+        host_filter: Callable[[str, int], bool] | None = None,
     ) -> AsyncIterator["BrowserSession"]:
+        """`host_filter`: yalnızca Faz 3 (kapsam kilidi, ör. parolalı giriş). Faz 2 kullanmaz."""
         from playwright.async_api import async_playwright
 
         limits = limits or BrowserLimits()
-        proxy = EgressProxy(guard, limits.max_total_bytes, allow=allow)
+        proxy = EgressProxy(guard, limits.max_total_bytes, allow=allow, host_filter=host_filter)
         await proxy.start()
         playwright = await async_playwright().start()
         session: BrowserSession | None = None

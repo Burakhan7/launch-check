@@ -884,7 +884,15 @@
       "helperShowCode": "See what the helper code does",
       "next": "Continue",
       "skip": "Skip logged-in tests",
-      "skipHelp": "If you skip, tests that need no login still run; the report shows the logged-in tests as \"not run\" and you can rerun them for free within 7 days."
+      "skipHelp": "If you skip, tests that need no login still run; the report shows the logged-in tests as \"not run\" and you can rerun them for free within 7 days.",
+      "working": "Logging in for {account}… This can take a few minutes.",
+      "passwordWarning": "The least safe option: prefer token paste if you can. Your password is not stored; it is kept encrypted for at most a few minutes, used once to log in, and deleted right away. Only enter the test account's password, not a real account password.",
+      "loginUrlLabel": "Login page address",
+      "loginUrlPlaceholder": "https://yoursite.com/login",
+      "emailLabel": "Email or username",
+      "passwordLabel": "Password",
+      "passwordSubmit": "Log in and verify",
+      "loggingIn": "Logging in…"
     },
     "helper": {
       "title": "Launch Check helper code",

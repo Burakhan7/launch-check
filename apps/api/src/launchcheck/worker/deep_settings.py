@@ -18,6 +18,9 @@ from launchcheck.db.session import get_engine, get_sessionmaker
 from launchcheck.deep.orchestrator import DeepOrchestrator
 from launchcheck.deep.setup import asset_store, orchestrator_config
 
+# Faz 3 parolalı girişi tarayıcı ister, bu worker'da koşar. Tek bağlantı noktası (faz ayrımı testi)
+from launchcheck.worker.active_login import run_phase3_login
+
 logger = logging.getLogger(__name__)
 _settings = get_settings()
 JOB_TIMEOUT_MARGIN_S = 120
@@ -118,7 +121,7 @@ async def sweep_benchmark_cache(ctx: dict[str, Any]) -> int:
 
 
 class DeepWorkerSettings:
-    functions: ClassVar[list[Any]] = [run_deep_scan]
+    functions: ClassVar[list[Any]] = [run_deep_scan, run_phase3_login]
     cron_jobs: ClassVar[list[Any]] = [
         cron(sweep_orphan_assets, minute=30, run_at_startup=True),
         # Pazartesi 04:10 (UTC) + başlangıçta: güncel kopya tmpfs'te, yeniden başlayınca kaybolur

@@ -107,10 +107,11 @@ export type Account = "a" | "b";
 export type Level = "A" | "A+B";
 
 export interface AccountStatus {
-  state: "pending" | "valid" | "invalid";
+  state: "pending" | "working" | "valid" | "invalid";
   method: "token" | "helper" | "password" | null;
   error: string | null;
   error_text: string | null;
+  since?: number | null;
 }
 
 export interface SessionSetup {
@@ -201,6 +202,12 @@ export const phase3 = {
       account,
       ...payload,
     }),
+  /** E-posta + parola (§2 seçenek 3): sunucu girişi arka planda yapar; sonuç `sessionGet` ile. */
+  sessionPassword: (
+    id: string,
+    body: { account: Account; login_url: string; email: string; password: string },
+    lang: string,
+  ) => post<SessionSetup>(`/sessions/${encodeURIComponent(id)}/password`, lang, body),
   sessionSkip: (id: string, lang: string) =>
     post<SessionSetup>(`/sessions/${encodeURIComponent(id)}/skip`, lang, {}),
   getScan: (id: string, lang: string) =>

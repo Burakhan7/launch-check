@@ -19,7 +19,7 @@ const BUTTON =
 const SECONDARY =
   "rounded-xl border border-line px-4 py-3 text-sm font-semibold hover:border-brand hover:text-brand disabled:opacity-60";
 const ACCOUNTS: Account[] = ["a", "b"];
-type Method = "token" | "helper";
+type Method = "token" | "helper" | "password";
 const HELPER_POLL_MS = 3000;
 
 function errorOf(err: unknown): string {
@@ -175,6 +175,12 @@ function StatusLine({ status, name }: { status: AccountStatus; name: string }) {
         <p className="text-muted">{t("retryHint")}</p>
       </div>
     );
+  if (status.state === "working")
+    return (
+      <p role="status" className="text-sm text-muted">
+        {t("working", { account: name })}
+      </p>
+    );
   return <p className="text-sm text-muted">{t("pending", { account: name })}</p>;
 }
 
@@ -195,7 +201,7 @@ function AccountPanel({
       <h3 className="font-semibold">{name}</h3>
       <StatusLine status={setup.accounts[account]} name={name} />
       <div role="tablist" aria-label={t("methodTitle")} className="flex flex-wrap gap-2">
-        {(["token", "helper"] as Method[]).map((m) => (
+        {(["token", "helper", "password"] as Method[]).map((m) => (
           <button
             key={m}
             type="button"
@@ -211,6 +217,9 @@ function AccountPanel({
       </div>
       {method === "token" && <TokenForm account={account} setup={setup} onChange={onChange} />}
       {method === "helper" && <HelperBox account={account} setup={setup} onChange={onChange} />}
+      {method === "password" && (
+        <PasswordForm account={account} setup={setup} onChange={onChange} />
+      )}
     </div>
   );
 }
@@ -349,5 +358,116 @@ function HelperBox({
         </pre>
       </details>
     </div>
+  );
+}
+
+const PASSWORD_POLL_MS = 2000;
+
+function PasswordForm({
+  account,
+  setup,
+  onChange,
+}: {
+  account: Account;
+  setup: SessionSetup;
+  onChange: (s: SessionSetup) => void;
+}) {
+  const t = useTranslations("Phase3.sessions");
+  const lang = useLocale();
+  const [loginUrl, setLoginUrl] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const working = setup.accounts[account].state === "working";
+  const id = `p3-pw-${account}`;
+
+  // Giriş arka planda (başlıksız tarayıcı) sürüyor: sonuç gelene kadar durum yoklanır
+  useEffect(() => {
+    if (!working) return;
+    const timer = setInterval(() => {
+      phase3
+        .sessionGet(setup.setup_id, lang)
+        .then(onChange)
+        .catch(() => undefined);
+    }, PASSWORD_POLL_MS);
+    return () => clearInterval(timer);
+  }, [working, setup.setup_id, lang, onChange]);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const sent = password;
+      setPassword(""); // parola ekranda/bellekte tutulmaz
+      onChange(
+        await phase3.sessionPassword(
+          setup.setup_id,
+          { account, login_url: loginUrl.trim(), email: email.trim(), password: sent },
+          lang,
+        ),
+      );
+    } catch (err) {
+      setError(errorOf(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-2" autoComplete="off">
+      <p className="rounded-lg bg-surface p-3 text-xs">{t("passwordWarning")}</p>
+      <label htmlFor={`${id}-url`} className="text-sm">
+        {t("loginUrlLabel")}
+      </label>
+      <input
+        id={`${id}-url`}
+        type="url"
+        inputMode="url"
+        required
+        placeholder={t("loginUrlPlaceholder")}
+        value={loginUrl}
+        onChange={(e) => setLoginUrl(e.target.value)}
+        className={INPUT}
+      />
+      <label htmlFor={`${id}-email`} className="text-sm">
+        {t("emailLabel")}
+      </label>
+      <input
+        id={`${id}-email`}
+        type="text"
+        required
+        autoComplete="off"
+        spellCheck={false}
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        className={INPUT}
+      />
+      <label htmlFor={`${id}-password`} className="text-sm">
+        {t("passwordLabel")}
+      </label>
+      <input
+        id={`${id}-password`}
+        type="password"
+        required
+        autoComplete="new-password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        className={INPUT}
+      />
+      <button
+        type="submit"
+        disabled={busy || working || !loginUrl || !email || !password}
+        className={BUTTON}
+      >
+        {working ? t("loggingIn") : t("passwordSubmit")}
+      </button>
+      {error && (
+        <p role="alert" className="text-sm text-sev-high">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }

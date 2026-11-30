@@ -16,6 +16,8 @@ RUN_DEEP_SCAN_JOB = "run_deep_scan"
 # Faz 3 (aktif test) ayrı kuyruk ve ayrı worker (worker-active): Faz 1/2 bunun yüzünden beklemez
 ACTIVE_QUEUE = "arq:active"
 RUN_ACTIVE_SCAN_JOB = "run_active_scan"
+# Faz 3 Seviye B parolalı giriş (B2.2c): tarayıcı gerektirir → worker-deep, deep kuyruğu
+RUN_PHASE3_LOGIN_JOB = "run_phase3_login"
 
 
 class JobQueue(Protocol):

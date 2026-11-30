@@ -237,6 +237,7 @@ async def test_paste_validate_retry_and_scan(
         "method": "token",
         "error": None,
         "error_text": None,
+        "since": None,
     }
     no_secret_anywhere(fake_redis, good.text)
 

@@ -1110,3 +1110,35 @@ Herkese açık `api` kapalı kaldı (`/api/phase3` 404). Faz 3 yalnızca `127.0.
   - Yapıştırılan değer gönderildikten sonra ekrandan temizleniyor.
   - Yardımcı kod başka sekmede çalıştığı için durum 3 sn'de bir yoklanıyor.
 
+## 2026-11-30 — Faz 3 Aşama 2 / B2.2c: e-posta + parolayla giriş (başlıksız tarayıcı)
+
+- **Burakhan'ın kararı:** her sitede başlıksız tarayıcı; Supabase/Firebase için API kısayolu yok.
+- **Parola asla kalıcı değil:**
+  - API giriş bilgisini (giriş sayfası, e-posta, parola, tarayıcı kapsamı) kasaya 300 sn ömürlü, zarf şifreli bir girdi olarak yazıyor.
+  - Kuyruk işi yalnızca kurulum kimliği + hesabı taşıyor; arq argümanları Redis'te açık durduğu için parola oraya girmiyor.
+  - İş girdiyi okur okumaz siliyor (hata dahil her yolda). Parola yalnızca o işin belleğinde, tek giriş süresince yaşıyor.
+  - API şemasında parola `SecretStr`; doğrulama hataları girdiyi yansıtmıyor.
+  - Web formu gönderince parola alanını temizliyor (`autocomplete=new-password`).
+- **Nerede koşuyor:** worker-deep (Playwright orada), deep kuyruğu.
+  - Bir derin tarama sürerken giriş onun arkasında bekleyebilir; `LC_PHASE3_LOGIN_TIMEOUT_S` (240 sn) dolarsa kullanıcıya zaman aşımı gösteriliyor ve tekrar deneyebiliyor.
+  - worker-active'e Chromium eklemek (bellek 256 MB) yerine bu tercih edildi.
+- **Faz ayrımı:**
+  - İş `worker/active_login.py`'de duruyor. `deep_settings.py` yalnızca onu kaydediyor; faz ayrımı testi bu tek bağlantıyı açıkça biliyor.
+  - Faz 3, Faz 2'nin güvenli Chromium oturumunu (`deep.browser.launcher`, altyapı) kullanabiliyor; izinli listeye eklendi.
+- **Tarayıcı kapsamı:**
+  - Faz 2 tarayıcısının bütün kısıtları geçerli (egress proxy, Chromium ad çözemez, pop-up/indirme/izin yok).
+  - Proxy'ye Faz 3 `host_filter`'ı ekleniyor: yalnızca doğrulanmış site + sahipliği kanıtlı backend host'ları (443) + kanıtlı Firebase varsa `identitytoolkit`/`securetoken.googleapis.com` (Firebase Auth SDK'sının giriş uçları).
+  - Kapsam dışı CDN'lerden yüklenen giriş sayfası betikleri çalışmayabilir; o durumda `password_login_failed` + token yapıştırma önerisi.
+  - Faz 2'nin "forma yazma" yasağı burada geçerli değil: yalnızca doğrulanmış site, kullanıcının kendi test hesabı, onun isteği.
+- **Form bulma (genel sinyaller):** görünür parola alanı; aynı formda e-posta/`autocomplete=username`/ad-kimlik özniteliğinde mail, user, login, kullanici, eposta; gönder düğmesi ya da Enter.
+- **Oturum toplama:**
+  - Girişten sonra bookmarklet'in aynı kodu sayfada çalıştırılıyor (`window.open` yakalanıyor) → token adayları.
+  - Tarayıcı çerezleri context'ten alınıyor (httpOnly dahil; yalnızca doğrulama origin'inin domain'i).
+  - Hepsi B2.2a'nın doğrulamasından geçiyor.
+- **Yarış düzeltmesi (tarayıcı testi buldu):** SPA token'ı yazıp formu aynı anda kaldırınca bekleme döngüsü eski boş okumayla çıkıyordu. Artık önce formun durumu, sonra token'lar okunuyor.
+- **Kötüye kullanım sınırı:** hesap başına `LC_PHASE3_PASSWORD_MAX_ATTEMPTS` (3) deneme. Araç doğrulanmış sitede bile parola tahmini için kullanılamıyor.
+- **Testler:**
+  - Gerçek Chromium (`-m browser`, worker-deep imajı) ile 3 yapı: düz HTML formu + httpOnly çerez; SPA + localStorage (Supabase benzeri); Türkçe alanlar + tipsiz düğme + sessionStorage.
+  - 2 yanlış pozitif: parola alanı olmayan sayfa, yanlış parola. Kapsam dışı betik isteği engelleniyor.
+  - Faz 2'nin 28 tarayıcı testi değişiklikten sonra da geçiyor.
+

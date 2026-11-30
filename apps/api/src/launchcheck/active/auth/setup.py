@@ -83,9 +83,11 @@ class SetupError(Exception):
 
 @dataclass
 class AccountStatus:
-    state: str = "pending"  # pending | valid | invalid
+    state: str = "pending"  # pending | working (parolayla giriş sürüyor) | valid | invalid
     method: str | None = None
     error: str | None = None
+    since: float | None = None  # working başlangıcı (epoch sn); takılan işi zaman aşımı sayar
+    password_attempts: int = 0  # parola deneme sayısı (kötüye kullanım sınırı)
 
 
 @dataclass
@@ -114,7 +116,14 @@ class SetupMeta:
             "setup_id": self.setup_id,
             "check_url": self.check_url,
             "skipped": self.skipped,
-            "accounts": {a: asdict(self.accounts.get(a, AccountStatus())) for a in ACCOUNTS},
+            "accounts": {
+                a: {
+                    k: v
+                    for k, v in asdict(self.accounts.get(a, AccountStatus())).items()
+                    if k in ("state", "method", "error", "since")
+                }
+                for a in ACCOUNTS
+            },
         }
 
 
@@ -247,6 +256,7 @@ class SetupStore:
         method: Method,
         candidates: list[tuple[Credential, ...]],
         get: Getter,
+        empty_error: str = HELPER_NO_TOKEN,
     ) -> AccountStatus:
         """Adayları doğrular; ilk geçerliyi kurulum kasasına ekler (aynı hesabın eskisinin yerine).
         Aday yoksa (yardımcı kod httpOnly çerezi okuyamaz) `helper_no_token` ile geçersiz."""
@@ -254,8 +264,14 @@ class SetupStore:
         if sessions_in:
             valid, error = await validate_first(get, meta.check_url, sessions_in)
         else:
-            valid, error = None, HELPER_NO_TOKEN
-        status = AccountStatus("valid" if valid else "invalid", method, error)
+            valid, error = None, empty_error
+        previous = meta.accounts.get(account, AccountStatus())
+        status = AccountStatus(
+            "valid" if valid else "invalid",
+            method,
+            error,
+            password_attempts=previous.password_attempts,
+        )
         await self._record(meta, account, status, valid)
         return status
 
@@ -284,7 +300,15 @@ class SetupStore:
         self, meta: SetupMeta, account: Account, method: Method, error: str
     ) -> None:
         """Doğrulamaya hiç gelmeden geçersiz (ör. yanlış sitede çalışan yardımcı kod)."""
-        await self._record(meta, account, AccountStatus("invalid", method, error), None)
+        attempts = meta.accounts.get(account, AccountStatus()).password_attempts
+        status = AccountStatus("invalid", method, error, password_attempts=attempts)
+        await self._record(meta, account, status, None)
+
+    async def mark_working(self, meta: SetupMeta, account: Account, now: float) -> None:
+        """Parolayla giriş kuyruğa alındı: hesabın önceki oturumu düşer (son deneme kazanır)."""
+        attempts = meta.accounts.get(account, AccountStatus()).password_attempts + 1
+        status = AccountStatus("working", "password", None, since=now, password_attempts=attempts)
+        await self._record(meta, account, status, None)
 
     async def skip(self, meta: SetupMeta) -> None:
         """§2.1 (c): giriş testleri atlanır; toplanan oturumlar hemen imha edilir."""

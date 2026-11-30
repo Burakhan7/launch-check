@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
 from launchcheck.checks.base import Category, Severity, TargetType
 from launchcheck.db.models import ScanStatus, Verification
@@ -190,6 +190,16 @@ class AccountStatusOut(BaseModel):
     method: str | None = None
     error: str | None = None
     error_text: str | None = None
+    since: float | None = None
+
+
+class PasswordLoginRequest(BaseModel):
+    """§2 seçenek 3. Parola `SecretStr`: repr/log/hata çıktısında görünmez; DB'ye hiç yazılmaz."""
+
+    account: Literal["a", "b"]
+    login_url: str = Field(min_length=8, max_length=MAX_URL_LENGTH)
+    email: str = Field(min_length=1, max_length=320)
+    password: SecretStr = Field(min_length=1, max_length=512)
 
 
 class SessionSetupOut(BaseModel):

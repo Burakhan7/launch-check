@@ -148,13 +148,11 @@ class SessionVault:
     def key(scan_id: str) -> str:
         return VAULT_KEY_PREFIX + scan_id
 
-    async def put(self, scan_id: str, sessions: dict[Account, AuthSession]) -> None:
-        aad = f"launchcheck-vault:{scan_id}".encode()
-        payload = json.dumps(
-            {acc: [c.to_json() for c in s.credentials] for acc, s in sessions.items()}
-        ).encode()
+    async def put_json(self, entry_id: str, data: Any, ttl_s: int | None = None) -> None:
+        """Herhangi bir JSON yapısını zarf şifreli yazar (oturumlar, kısa ömürlü giriş bilgisi)."""
+        aad = f"launchcheck-vault:{entry_id}".encode()
         dek = AESGCM.generate_key(bit_length=KEY_BYTES * 8)
-        nonce, ciphertext = _seal(dek, payload, aad)
+        nonce, ciphertext = _seal(dek, json.dumps(data).encode(), aad)
         dek_nonce, wrapped = _seal(self._kek, dek, aad)
         envelope = {
             "v": FORMAT_VERSION,
@@ -164,35 +162,48 @@ class SessionVault:
             "ct": _b64(ciphertext),
         }
         try:
-            await self._redis.set(self.key(scan_id), json.dumps(envelope), ex=self._ttl)
+            await self._redis.set(self.key(entry_id), json.dumps(envelope), ex=ttl_s or self._ttl)
         except Exception as exc:
             raise VaultError(f"kasa yazılamadı ({type(exc).__name__})") from None
 
-    async def get(self, scan_id: str) -> dict[Account, AuthSession]:
+    async def get_json(self, entry_id: str) -> Any:
         try:
-            raw = await self._redis.get(self.key(scan_id))
+            raw = await self._redis.get(self.key(entry_id))
         except Exception as exc:
             raise VaultError(f"kasa okunamadı ({type(exc).__name__})") from None
         if raw is None:
-            return {}
-        aad = f"launchcheck-vault:{scan_id}".encode()
+            return None
+        aad = f"launchcheck-vault:{entry_id}".encode()
         try:
             envelope = json.loads(raw)
             if envelope.get("v") != FORMAT_VERSION:
                 raise VaultError("bilinmeyen kasa biçimi")
             dek = _open(self._kek, _unb64(envelope["dek_nonce"]), _unb64(envelope["dek"]), aad)
-            data = json.loads(_open(dek, _unb64(envelope["nonce"]), _unb64(envelope["ct"]), aad))
+            return json.loads(_open(dek, _unb64(envelope["nonce"]), _unb64(envelope["ct"]), aad))
         except VaultError:
             raise
         except (ValueError, KeyError, TypeError):
             raise VaultError("kasa bozuk") from None
+
+    async def put(self, scan_id: str, sessions: dict[Account, AuthSession]) -> None:
+        await self.put_json(
+            scan_id, {acc: [c.to_json() for c in s.credentials] for acc, s in sessions.items()}
+        )
+
+    async def get(self, scan_id: str) -> dict[Account, AuthSession]:
+        data = await self.get_json(scan_id)
+        if not isinstance(data, dict):
+            return {}
         sessions: dict[Account, AuthSession] = {}
-        for account in ACCOUNTS:
-            creds = data.get(account)
-            if creds:
-                sessions[account] = AuthSession(
-                    account, tuple(Credential.from_json(c) for c in creds)
-                )
+        try:
+            for account in ACCOUNTS:
+                creds = data.get(account)
+                if creds:
+                    sessions[account] = AuthSession(
+                        account, tuple(Credential.from_json(c) for c in creds)
+                    )
+        except (KeyError, TypeError):
+            raise VaultError("kasa bozuk") from None
         return sessions
 
     async def destroy(self, scan_id: str) -> bool:
