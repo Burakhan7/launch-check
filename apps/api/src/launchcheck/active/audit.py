@@ -16,6 +16,7 @@ from urllib.parse import parse_qsl, urlsplit
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from launchcheck.active.errors import ActiveError
+from launchcheck.active.pgsafe import pg_text
 from launchcheck.db.models import ActiveAudit
 
 logger = logging.getLogger(__name__)
@@ -51,7 +52,7 @@ def url_template(url: str) -> str:
     path = "/".join(ID_TOKEN if _is_id(s) else s for s in parts.path.split("/"))
     query = "&".join(f"{k}={VALUE_TOKEN}" for k, _ in parse_qsl(parts.query, True))
     template = f"{parts.scheme}://{netloc}{path or '/'}" + (f"?{query}" if query else "")
-    return template[:MAX_TEMPLATE_CHARS]
+    return pg_text(template)[:MAX_TEMPLATE_CHARS]
 
 
 class AuditWriteError(ActiveError):

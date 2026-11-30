@@ -29,7 +29,7 @@ from launchcheck.active.packs.firebase import (
     StorageRulesOpen,
 )
 from launchcheck.active.results import NotApplicable
-from launchcheck.checks.base import Finding, TargetType
+from launchcheck.checks.base import Finding, Severity, TargetType
 from launchcheck.config import get_settings
 from launchcheck.db.models import BackendVerification, OwnershipStatus, Scan, ScanStatus, utcnow
 from launchcheck.deep.events import MemoryEventSink
@@ -280,9 +280,24 @@ async def test_rtdb_read_open(project: FirebaseProject) -> None:
     assert findings and findings[0].evidence["top_level_keys"] == ["messages", "users"]
 
 
-async def test_rtdb_locked_or_empty_is_safe() -> None:
+async def test_rtdb_locked_is_safe() -> None:
     assert (await run(RtdbReadUnauth, FakeFirebase(rtdb=None)))[0] == []
-    assert (await run(RtdbReadUnauth, FakeFirebase(rtdb={})))[0] == []  # boş DB: kanıtlanamaz
+
+
+@pytest.mark.parametrize("project", [FirebaseProject(PID, api_key=KEY), CONFIG_EU])
+async def test_rtdb_empty_but_open_is_high(project: FirebaseProject) -> None:
+    """A1.10 canlı tur: test modunda açılmış boş DB 200 `null` döner (kapalıysa 401). Henüz veri
+    sızmıyor ama ilk kayıtla sızar; "güvenli" denmemeli."""
+    findings = (await run(RtdbReadUnauth, FakeFirebase(rtdb={}), project))[0]
+    assert findings  # bölgesel yapılandırmada her örnek ayrı bulgu
+    for finding in findings:
+        assert finding.severity == Severity.HIGH and finding.evidence["empty"] is True
+        assert "top_level_keys" not in finding.evidence
+
+
+async def test_rtdb_with_data_stays_critical() -> None:
+    (finding,) = (await run(RtdbReadUnauth, FakeFirebase(rtdb={"users": 1})))[0]
+    assert finding.severity == Severity.CRITICAL and "empty" not in finding.evidence
 
 
 async def test_rtdb_other_instance_is_not_touched() -> None:
@@ -338,6 +353,40 @@ async def test_firestore_read_false_positives(collections: dict[str, Any]) -> No
     project = FirebaseProject(PID, api_key=KEY, collections=["products"])
     findings, _, _ = await run(FirestoreReadUnauth, FakeFirebase(collections=collections), project)
     assert findings == []
+
+
+@pytest.mark.parametrize(
+    "names",
+    [["users"], ["orders", "products"], ["kullanicilar"]],  # EN, karışık, TR adlar
+)
+async def test_firestore_sensitive_collection_empty_but_open_is_high(names: list[str]) -> None:
+    project = FirebaseProject(PID, api_key=KEY, collections=names)
+    fake = FakeFirebase(collections={n: [] for n in names})
+    (finding,) = (await run(FirestoreReadUnauth, fake, project))[0]
+    assert finding.severity == Severity.HIGH and finding.evidence["empty"] is True
+    assert "products" not in [c["collection"] for c in finding.evidence["collections"]]
+
+
+@pytest.mark.parametrize(
+    ("names", "collections"),
+    [
+        (["products"], {"products": []}),  # boş ama adı hassas değil: katalog olabilir
+        (["users"], {}),  # kurallar kapalı (403)
+    ],
+)
+async def test_firestore_empty_false_positives(
+    names: list[str], collections: dict[str, Any]
+) -> None:
+    project = FirebaseProject(PID, api_key=KEY, collections=names)
+    findings, _, _ = await run(FirestoreReadUnauth, FakeFirebase(collections=collections), project)
+    assert findings == []
+
+
+async def test_firestore_data_beats_empty() -> None:
+    project = FirebaseProject(PID, api_key=KEY, collections=["users", "orders"])
+    fake = FakeFirebase(collections={"users": [doc(email="a@b.co")], "orders": []})
+    (finding,) = (await run(FirestoreReadUnauth, fake, project))[0]
+    assert finding.severity == Severity.CRITICAL and "empty" not in finding.evidence
 
 
 async def test_firestore_without_known_collections_is_na() -> None:

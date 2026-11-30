@@ -30,6 +30,7 @@ from launchcheck.active.errors import MutationError
 from launchcheck.active.mutation.dryrun import DryRunPlan, PlannedWrite
 from launchcheck.active.mutation.probe import FakeIdentity, ProbeLimiter, ProbeSpec, send_probe
 from launchcheck.active.mutation.sentinel import new_sentinel, payload_contains
+from launchcheck.active.pgsafe import pg_text
 from launchcheck.db.models import MutationLog, utcnow
 
 logger = logging.getLogger(__name__)
@@ -108,7 +109,7 @@ class DbMutationLog:
         self._scan_id = scan_id
 
     async def pending(self, sentinel: str, target_ref: str) -> uuid.UUID:
-        row = MutationLog(scan_id=self._scan_id, sentinel=sentinel, target_ref=target_ref)
+        row = MutationLog(scan_id=self._scan_id, sentinel=sentinel, target_ref=pg_text(target_ref))
         async with self._sessionmaker() as session:
             session.add(row)
             await session.commit()

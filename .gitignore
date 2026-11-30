@@ -23,3 +23,6 @@ Thumbs.db
 
 # Geçici tarama dosyaları
 /tmp/
+
+# Firebase CLI önbelleği (deploy/vuln-site)
+.firebase/

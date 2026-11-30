@@ -30,6 +30,9 @@ FIRESTORE = "https://firestore.googleapis.com/v1"
 STORAGE = "https://firebasestorage.googleapis.com/v0/b"
 PROJECT_CONFIG = "https://www.googleapis.com/identitytoolkit/v3/relyingparty/getProjectConfig"
 MAX_COLLECTIONS = 10
+# Kuralları açık ama henüz boş veri katmanı (RTDB kökü / hassas adlı Firestore koleksiyonu)
+EMPTY_OPEN_SEVERITY = Severity.HIGH
+EMPTY_RTDB_PROOF = "veritabanı şu an boş; kurallar kimliksiz okumaya izin veriyor"
 
 
 async def fb_get(ctx: ActiveContext, url: str) -> ActiveResponse | None:
@@ -106,7 +109,9 @@ class RtdbReadUnauth(FirebaseCheck):
                 if response is None or response.status == 404:
                     continue
                 any_db = True
-                data = json_body(response) if response.status == 200 else None
+                if response.status != 200:
+                    continue  # kurallar kapalı: 401 "Permission denied"
+                data = json_body(response)
                 if isinstance(data, dict) and data:
                     findings.append(
                         self.finding(
@@ -117,6 +122,21 @@ class RtdbReadUnauth(FirebaseCheck):
                                 top_level_keys=sorted(data)[:20],
                                 proof="üst düzey anahtar adları (veri okunmadı)",
                             )
+                        )
+                    )
+                elif data in (None, {}):
+                    # Boş ama kurallar okumaya açık (kapalıysa 401 döner): ilk kayıt yazıldığı an
+                    # herkese açık olur. Henüz veri sızmadığı için bir kademe düşük.
+                    findings.append(
+                        self.finding(
+                            self._evidence(
+                                project,
+                                response,
+                                database=urlsplit(db).hostname,
+                                empty=True,
+                                proof=EMPTY_RTDB_PROOF,
+                            ),
+                            severity=EMPTY_OPEN_SEVERITY,
                         )
                     )
         if not any_db:
@@ -185,6 +205,8 @@ class FirestoreReadUnauth(FirebaseCheck):
         for project in ctx.firebase:
             exposed = []
             proof = None
+            empty_open: list[str] = []
+            empty_proof = None
             for collection in project.collections[:MAX_COLLECTIONS]:
                 tried = True
                 key = _key_param(project)
@@ -197,6 +219,11 @@ class FirestoreReadUnauth(FirebaseCheck):
                 )
                 docs = (data or {}).get("documents") if isinstance(data, dict) else None
                 if not docs:
+                    # 200 + boş liste: kurallar okumaya açık (kapalıysa 403). Yalnızca adı hassas
+                    # koleksiyonlar; alan olmadığı için içerikten hassasiyet çıkarılamaz.
+                    if isinstance(data, dict) and sensitive_table(collection):
+                        empty_open.append(collection)
+                        empty_proof = empty_proof or response
                     continue
                 fields = dict((docs[0] or {}).get("fields") or {})
                 sensitive = sensitive_fields(fields)
@@ -212,6 +239,19 @@ class FirestoreReadUnauth(FirebaseCheck):
                             collections=exposed,
                             proof="1 belge döndü (değerler gizlendi)",
                         )
+                    )
+                )
+            elif empty_open and empty_proof is not None:
+                findings.append(
+                    self.finding(
+                        self._evidence(
+                            project,
+                            empty_proof,
+                            collections=[{"collection": c, "fields": []} for c in empty_open],
+                            empty=True,
+                            proof="koleksiyon şu an boş; kurallar kimliksiz okumaya izin veriyor",
+                        ),
+                        severity=EMPTY_OPEN_SEVERITY,
                     )
                 )
         if not tried:

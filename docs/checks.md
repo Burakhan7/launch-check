@@ -538,8 +538,8 @@ Kaçırabilir: Hosting kullanmayan projeler (kanıt için minimal bir Hosting de
 
 ## active.firebase.rtdb_read_unauth
 
-Yakalar: projeye ait RTDB örneğinde `/.json?shallow=true` kimliksiz 200 ve boş olmayan nesne döndürüyorsa. Yalnızca üst düzey anahtar adları alınır, veri okunmaz.
-Kaçırabilir: yalnızca alt yollarda açık kurallar (`/public/...` açık, kök kapalı), boş veritabanı.
+Yakalar: projeye ait RTDB örneğinde `/.json?shallow=true` kimliksiz 200 dönüyorsa. Veri varsa critical (yalnızca üst düzey anahtar adları alınır, veri okunmaz); boşsa (`null`) high, çünkü kapalı kurallar 401 döner ve ilk kayıt yazıldığı an herkese açık olur.
+Kaçırabilir: yalnızca alt yollarda açık kurallar (`/public/...` açık, kök kapalı).
 
 ## active.firebase.rtdb_write_unauth
 
@@ -548,7 +548,7 @@ Kaçırabilir: yalnızca belirli yollara yazmaya izin veren kurallar (gerçek yo
 
 ## active.firebase.firestore_read_unauth
 
-Yakalar: koddaki `collection(db, "x")` / `.collection("x")` koleksiyonlarında (en fazla 10) `pageSize=1` ile kimliksiz belge dönmesi; adı hassas koleksiyonlar ya da hassas alan taşıyan belgeler. Kanıtta yalnızca alan adları.
+Yakalar: koddaki `collection(db, "x")` / `.collection("x")` koleksiyonlarında (en fazla 10) `pageSize=1` ile kimliksiz belge dönmesi; adı hassas koleksiyonlar ya da hassas alan taşıyan belgeler (critical). Kanıtta yalnızca alan adları. Adı hassas koleksiyon boş ama 200 dönüyorsa (kapalıysa 403) high.
 Kaçırabilir: koddan adı çıkarılamayan koleksiyonlar (kök koleksiyon listesi POST ister), alt koleksiyonlar, belirli belge kimliğiyle açık kurallar.
 
 ## active.firebase.firestore_write_unauth

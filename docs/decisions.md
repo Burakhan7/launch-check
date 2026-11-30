@@ -975,3 +975,16 @@ Burakhan'ın düzeltmeleri. Çelişkide bunlar geçerlidir; spec'in başına not
   3. **Mass assignment hedeflemesi:** İlk 3 uç arasında eylem uçları vardı, gerçek oluşturma ucuna sıra gelmiyordu. Keşif artık kodda POST ile çağrılan uçları (`axios.post`, `fetch(..., {method: "POST"})`) ayrıca topluyor; test önce onları deniyor.
 - **Bilinen sınır:** Host başlığı testi Caddy arkasındaki demo sitede doğrulanamıyor. Caddy sahte Host'u yönlendiriyor ve `X-Forwarded-Host`'u eziyor; bu, doğru bir proxy davranışı. Birim testleri bu testi kapsamaya devam ediyor.
 - **Test projeleri için dosyalar:** `supabase-setup.sql` (açık/kapalı RLS, stable/volatile RPC, public bucket; tüm satırlar sahte) ve Firebase `open/`, `locked/` kural setleri. Firebase kuralları proje geneli olduğu için açık ve kapalı senaryolar iki turda.
+
+## 2026-11-30 — Faz 3 Aşama 1 / A1.10: canlı tur 1 (vuln yüzü, açık kurallar)
+
+Yerel stack'ten `vuln.sonoyun.space` hedeflendi. Site sahipliği (DNS TXT), Supabase kanıtı (`launchcheck_verify` GET) ve Firebase kanıtı (Hosting dosyası) gerçek ortamda doğrulandı. İlk deneme **canlı ortama özgü iki hata** buldu:
+
+1. **NUL baytı taramayı durdurdu.** `%00` içeren bir yük, `url_template`'te `parse_qsl` ile gerçek NUL'a decode edildi. Postgres `text` NUL'u, `jsonb` ise ` `'ı reddeder. Denetim kaydı yazılamayınca tarama fail-closed durdu (koruma doğru çalıştı). Testler SQLite kullandığı için yakalanmamıştı.
+   - Düzeltme: `active/pgsafe.py` (`pg_text`, `pg_json`). Denetim şablonu, bulgu kanıtı, `meta.phase3` ve `mutation_log.target_ref` DB'ye bu temizleyiciden geçerek yazılıyor. NUL görünür ` ` olur, eşleşmemiş vekil karakterler U+FFFD olur.
+2. **Boş ama açık Firebase "güvenli" sayılıyordu.** Test modu kurallarıyla açılmış ama henüz boş RTDB/Firestore 200 döner; kapalı kurallar 401/403 döner. Check'ler yalnızca veri döndüğünde bulgu üretiyordu. Bu bir yanlış negatifti: ilk kullanıcı kaydı herkese açık olacak.
+   - Düzeltme: 200 + boş → **high** (veri varsa critical kalır). Kanıtta `empty: true`. Firestore'da yalnızca adı hassas koleksiyonlar (boşken içerikten hassasiyet çıkarılamaz).
+3. **Supabase şeması anon'a kapalı.** Yeni Supabase projeleri OpenAPI şemasını anon'a göstermeyebiliyor (`supabase_schema_hidden`). Bu durumda tablolar ve bucket'lar yalnızca koddan bulunuyor. Taklit site kodunda yalnızca `profiles` geçtiği için `notes`, `posts` ve `invoices` test edilmemişti. Bu bir check hatası değil; gerçek siteler kullandıkları tabloları kodda anar. Taklit sitenin koduna bu tablolar eklendi.
+
+Düzeltmeden sonraki ikinci denemede tarama tamamlandı: 179 istek, 5 test kaydı oluşturuldu ve 5'i temizlendi, yetim kayıt yok, hata yok, jenerik paketteki taklit açıkların hepsi bulundu.
+

@@ -85,6 +85,14 @@ def page_html(vuln: bool) -> str:
     firebase = os.environ.get("VULN_FIREBASE_CONFIG", "")
     table = "profiles" if vuln else "secure_profiles"
     collection = "users" if vuln else "secure_users"
+    # Supabase şemayı anon'a göstermeyebilir (yeni projeler): tablolar/bucket'lar yalnızca koddan
+    # bulunur. Gerçek bir site de kullandığı tabloları kodunda anar (A1.10 canlı tur bulgusu).
+    extra = (
+        'sb.from("posts").select("title,author_token"); sb.from("notes").insert({body: "x"});'
+        ' sb.from("products").select(); sb.storage.from("invoices").getPublicUrl("a.pdf");'
+        if vuln
+        else 'sb.from("products").select();'
+    )
     return f"""<!doctype html><html lang="tr"><head><meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow"><title>Launch Check test sitesi</title></head>
 <body><h1>Launch Check Faz 3 test sitesi ({'açıkları taklit eder' if vuln else 'güvenli yapılandırma'})</h1>
@@ -92,6 +100,7 @@ def page_html(vuln: bool) -> str:
 <a href="/login">Giriş</a> <a href="/forgot-password">Şifremi unuttum</a>
 <script>window.SUPABASE_URL="{supabase}";window.SUPABASE_KEY="{key}";
 const sb = createClient("{supabase}", "{key}"); sb.from("{table}").select(); sb.rpc("get_stats");
+{extra}
 const firebaseConfig = {firebase or '{}'}; const q = collection(db, "{collection}");</script>
 <script src="/assets/app.js"></script></body></html>"""
 

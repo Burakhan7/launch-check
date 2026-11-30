@@ -49,6 +49,7 @@ from launchcheck.active.mutation.guard import DbMutationLog, MutationGuard, Muta
 from launchcheck.active.ownership.challenge import aware
 from launchcheck.active.ownership.scope import Scope
 from launchcheck.active.ownership.verify import reverify
+from launchcheck.active.pgsafe import pg_json
 from launchcheck.active.results import (
     CheckOutcomeSignal,
     CheckResult,
@@ -516,22 +517,24 @@ class ActiveOrchestrator:
                         check_id=finding.check_id,
                         severity=finding.severity,
                         category=finding.category,
-                        evidence=finding.evidence,
+                        evidence=pg_json(finding.evidence),
                         source_phase=3,
                         module=check.pack,
                     )
                 )
             scan.meta = {
                 **(scan.meta or {}),
-                "phase3": {
-                    "audit": audit.summary(),
-                    "results": {cid: r.to_json() for cid, r in sorted(state.results.items())},
-                    "groups": group_results(state.results),
-                    "summary": summary,
-                    "discovery": state.discovery,
-                    "orphans": [o.to_json() for o in state.orphans],
-                    "dry_run_plan": state.plan,
-                },
+                "phase3": pg_json(
+                    {
+                        "audit": audit.summary(),
+                        "results": {cid: r.to_json() for cid, r in sorted(state.results.items())},
+                        "groups": group_results(state.results),
+                        "summary": summary,
+                        "discovery": state.discovery,
+                        "orphans": [o.to_json() for o in state.orphans],
+                        "dry_run_plan": state.plan,
+                    }
+                ),
             }
             scan.score = summary["score"]
             scan.abort_reason = state.abort.value if state.abort else None
