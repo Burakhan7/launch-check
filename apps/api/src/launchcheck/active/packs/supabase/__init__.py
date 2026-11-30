@@ -6,6 +6,7 @@ Anon/publishable anahtar tarama başında siteden alınır, yalnızca bellekte t
 
 import json
 import re
+import uuid
 from typing import Any, ClassVar
 from urllib.parse import quote
 
@@ -27,6 +28,8 @@ from launchcheck.config import get_settings
 SCHEMA_KEY = "supabase.schema:"
 READS_KEY = "supabase.reads:"
 PK_MARKER = "<pk/>"
+# Şema gizliyken varsayılan birincil anahtar (Supabase tablo şablonu); varlığı GET ile doğrulanır
+CODE_PK = "id"
 SENSITIVE_BUCKET_RE = re.compile(
     r"invoice|document|private|kyc|passport|identity|id[-_]?card|contract|receipt|medical|"
     r"fatura|belge|kimlik|sozlesme|dekont|ozel|saglik",
@@ -254,6 +257,22 @@ class StorageListable(SupabaseCheck):
         return findings
 
 
+async def public_object_probe(
+    ctx: ActiveContext, project: SupabaseProject, bucket: str
+) -> ActiveResponse | None:
+    """Bucket bilgisi anon'a kapalıysa (RLS) herkese açıklığın yan etkisiz kanıtı: herkese açık
+    nesne yolundan VAR OLMAYAN bir dosya istenir. Açık bucket `NoSuchKey` ("Object not found"),
+    özel ya da olmayan bucket `NoSuchBucket` döner. Dosya içeriği okunmaz (adı rastgele)."""
+    path = f"/storage/v1/object/public/{quote(bucket)}/launchcheck-{uuid.uuid4().hex}.txt"
+    response = await sb_get(ctx, project, path)
+    data = json_body(response) if response is not None else None
+    if isinstance(data, dict) and (
+        data.get("code") == "NoSuchKey" or data.get("message") == "Object not found"
+    ):
+        return response
+    return None
+
+
 @register_active
 class StoragePublicBucket(SupabaseCheck):
     """Adı hassas içerik çağrıştıran (fatura, kimlik, belge, özel...) bir bucket herkese açık mı.
@@ -281,10 +300,20 @@ class StoragePublicBucket(SupabaseCheck):
                     public.append(bucket)
                     if meta_public:
                         proof = proof or response
+                    continue
+                probe = await public_object_probe(ctx, project, bucket)
+                if probe is not None:
+                    public.append(bucket)
+                    proof = proof or probe
             if public:
                 evidence: dict[str, Any] = {"project": project.ref, "buckets": public}
                 if proof is not None:
-                    evidence = self._evidence(project, proof, buckets=public, proof="public: true")
+                    how = (
+                        "public: true"
+                        if b'"public"' in proof.body
+                        else "herkese açık yol: NoSuchKey"
+                    )
+                    evidence = self._evidence(project, proof, buckets=public, proof=how)
                 findings.append(self.finding(evidence))
         if not seen_any:
             raise NotApplicable(NotApplicableReason.NO_TARGET)
@@ -342,6 +371,22 @@ def _insert_plan(spec: dict[str, Any], table: str) -> tuple[list[str], str] | No
     return (columns, pk) if columns else None
 
 
+async def _code_insert_plan(
+    ctx: ActiveContext, project: SupabaseProject, table: str
+) -> tuple[list[str], str] | None:
+    """Şema anon'a kapalıyken (yeni Supabase projeleri): sütunlar koddaki `.insert({...})`
+    çağrısından. Birincil anahtar silme için şart; `id` sütununun varlığı önce yan etkisiz GET ile
+    doğrulanır (`limit=0`: satır dönmez; sütun yoksa PostgREST 400 verir). Sütun tipi bilinmez:
+    metin olmayan sütuna sentinel yazılamaz, istek 400 ile reddedilir (kayıt oluşmaz)."""
+    columns = [c for c in project.insert_columns.get(table, []) if c != CODE_PK]
+    if not columns:
+        return None
+    response = await sb_get(ctx, project, f"/rest/v1/{quote(table)}?select={CODE_PK}&limit=0")
+    if response is None or response.status != 200:
+        return None
+    return columns, CODE_PK
+
+
 @register_active
 class RlsWriteOpen(SupabaseCheck):
     """Anon anahtarla tabloya satır eklenebiliyor mu. Guard üzerinden: sentinel satır eklenir, hemen
@@ -359,15 +404,21 @@ class RlsWriteOpen(SupabaseCheck):
         for project in ctx.supabase:
             spec = await schema(ctx, project)
             if not spec:
+                # Yalnızca koddaki insert çağrıları denenebilir; geri kalan tablolar test edilmedi
                 ctx.untested("supabase_schema_hidden")
-                continue
+                if not project.insert_columns:
+                    continue
             writable = []
             proof = None
             for table in (await tables(ctx, project))[:5]:
                 if submission_table(table):
                     ctx.untested("submission_tables")
                     continue
-                plan = _insert_plan(spec, table)
+                plan = (
+                    _insert_plan(spec, table)
+                    if spec
+                    else await _code_insert_plan(ctx, project, table)
+                )
                 if plan is None:
                     continue
                 tried = True

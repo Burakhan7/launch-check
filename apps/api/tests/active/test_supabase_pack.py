@@ -41,7 +41,7 @@ SM = async_sessionmaker[AsyncSession]
 PERSON = {"id": "u1", "email": "a@b.co", "phone": "+905321112233", "full_name": "A B"}
 
 
-def project(**names: list[str]) -> SupabaseProject:
+def project(**names: Any) -> SupabaseProject:
     return SupabaseProject(REF, ORIGIN, anon_key=ANON, **names)
 
 
@@ -219,6 +219,33 @@ async def test_storage_public_bucket(
     assert [b for f in findings for b in f.evidence["buckets"]] == expected
 
 
+@pytest.mark.parametrize(
+    "bucket",
+    ["invoices", "faturalar", "user-documents"],  # EN, TR, tireli; bucket bilgisi anon'a kapalı
+)
+async def test_storage_public_bucket_via_object_probe(bucket: str) -> None:
+    """A1.10 canlı tur: bucket bilgisi (RLS) ve kodda sabit public URL yok (`getPublicUrl` çalışma
+    anında üretir). Var olmayan dosya isteği açık bucket'ta NoSuchKey döner."""
+    fake = FakeSupabase(object_buckets={bucket: True})
+    findings, _, _ = await run(StoragePublicBucket, fake, project(buckets=[bucket]))
+    (finding,) = findings
+    assert finding.evidence["buckets"] == [bucket]
+    probes = [p for m, p in fake.calls if "/object/public/" in p]
+    assert probes and all(m == "GET" for m, p in fake.calls)  # yalnızca okuma
+
+
+@pytest.mark.parametrize(
+    ("bucket", "public"),
+    [("contracts", False), ("avatars", True)],  # özel hassas bucket; herkese açık olması normal
+)
+async def test_storage_object_probe_false_positives(bucket: str, public: bool) -> None:
+    fake = FakeSupabase(object_buckets={bucket: public})
+    findings, _, _ = await run(StoragePublicBucket, fake, project(buckets=[bucket]))
+    assert findings == []
+    if bucket == "avatars":
+        assert not any("/object/public/" in p for _, p in fake.calls)  # hassas değil: denenmez
+
+
 # --- auth ayarları (salt okunur; hesap oluşturulmaz)
 
 
@@ -279,6 +306,54 @@ async def test_rls_write_false_positives(defs: dict[str, Any], insertable: set[s
         findings = []
     assert findings == []
     assert not any(m == "POST" and "contact" in p for m, p in fake.calls)
+
+
+@pytest.mark.parametrize(
+    ("table", "columns", "inserts"),
+    [
+        ("notes", ["id", "body"], ["body"]),  # Lovable/supabase-js tipik
+        ("orders", ["id", "title", "user_id"], ["title", "user_id"]),  # çok sütunlu
+        ("mesajlar", ["id", "metin"], ["id", "metin"]),  # TR ad; koddaki id gönderilmez
+    ],
+)
+async def test_rls_write_open_with_hidden_schema_uses_code_columns(
+    table: str, columns: list[str], inserts: list[str]
+) -> None:
+    """A1.10 canlı tur: yeni Supabase projeleri şemayı anon'a göstermiyor. Sütunlar koddaki
+    insert çağrısından; `id` varlığı önce GET (limit=0) ile doğrulanır."""
+    fake = FakeSupabase(
+        columns={table: columns}, insertable={table}, deletable={table}, tables={table: []}
+    )
+    proj = project(tables=[table], insert_columns={table: inserts})
+    findings, ctx, guard = await run(RlsWriteOpen, fake, proj, write=True)
+    (finding,) = findings
+    assert finding.evidence["tables"] == [table]
+    assert await run_cleanup(guard) == [] and fake.tables[table] == []
+    assert ctx.untested_parts[RlsWriteOpen.id] == ["supabase_schema_hidden"]
+    methods = [m for m, p in fake.calls if p == f"/rest/v1/{table}"]
+    assert methods[0] == "GET" and "POST" in methods  # önce yan etkisiz pk doğrulaması
+
+
+@pytest.mark.parametrize(
+    ("columns", "insertable"),
+    [
+        (["uuid", "body"], {"notes"}),  # `id` sütunu yok: silinemez, hiç eklenmez
+        (["id", "body"], set()),  # RLS ekleme reddediyor
+    ],
+)
+async def test_rls_write_hidden_schema_false_positives(
+    columns: list[str], insertable: set[str]
+) -> None:
+    fake = FakeSupabase(columns={"notes": columns}, insertable=insertable, deletable=insertable)
+    proj = project(tables=["notes"], insert_columns={"notes": ["body"]})
+    try:
+        findings, _, guard = await run(RlsWriteOpen, fake, proj, write=True)
+        assert await run_cleanup(guard) == []
+    except NotApplicable:
+        findings = []
+    assert findings == []
+    if "id" not in columns:
+        assert not any(m == "POST" for m, _ in fake.calls)
 
 
 async def test_write_skipped_when_schema_hidden_or_pk_without_default() -> None:

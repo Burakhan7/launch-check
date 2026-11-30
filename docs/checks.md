@@ -518,7 +518,7 @@ Kaçırabilir: bucket listesi kapalı ama nesne listelemesi açık olan yapılan
 
 ## active.supabase.storage_public_bucket
 
-Yakalar: adı hassas içerik çağrıştıran (invoice, document, private, kyc, kimlik, fatura, belge, sözleşme...) bucket'ın bilgisinde `public: true` olması ya da kodda `/object/public/<bucket>/` adresinin geçmesi. Avatar/logo gibi bucket'ların açık olması bulgu değildir.
+Yakalar: adı hassas içerik çağrıştıran (invoice, document, private, kyc, kimlik, fatura, belge, sözleşme...) bucket'ın bilgisinde `public: true` olması, kodda `/object/public/<bucket>/` adresinin geçmesi ya da (bucket bilgisi anon'a kapalıysa) herkese açık nesne yolundan rastgele adlı olmayan bir dosya istendiğinde `NoSuchKey` dönmesi (özel/olmayan bucket `NoSuchBucket` döner; dosya okunmaz). Avatar/logo gibi bucket'ların açık olması bulgu değildir.
 Kaçırabilir: anlamsız adlı hassas bucket'lar, public olmayan ama geniş `storage.objects` policy'si olan bucket'lar (dosya yolu bilinmeden kanıtlanamaz).
 
 ## active.supabase.auth_signup_open
@@ -529,7 +529,8 @@ Kaçırabilir: telefonla kayıt (`phone_autoconfirm`), sosyal giriş sağlayıc�
 ## active.supabase.rls_write_open
 
 Yakalar: şemada birincil anahtarı varsayılanlı ve zorunlu sütunlarının hepsi metin olan tablolara (en fazla 5) guard üzerinden sentinel satır ekleme (`Prefer: return=representation`). Satır hemen silinir ve silindiği doğrulanır. Ekleme var ama silme yoksa (insert-only policy) satır yetim olarak tam tanımlayıcıyla raporlanır. İletişim/bülten gibi herkesin yazması tasarım gereği olan tablolara dokunulmaz (`untested: submission_tables`).
-Kaçırabilir: şeması anon'a gizli projeler (`untested: supabase_schema_hidden`), metin dışı zorunlu sütunu olan tablolar (değer uydurmak veri kirletir), birincil anahtarı istemcinin üretmesi gereken tablolar.
+Şema anon'a gizliyse (yeni projeler): sütunlar koddaki `.from("t").insert({...})` çağrısından alınır, `id` sütununun varlığı önce yan etkisiz GET (`select=id&limit=0`) ile doğrulanır.
+Kaçırabilir: şema gizliyken kodda düz nesneyle insert'i görünmeyen tablolar (`untested: supabase_schema_hidden`), birincil anahtarı `id` olmayanlar, metin dışı zorunlu sütunu olan tablolar (değer uydurmak veri kirletir), birincil anahtarı istemcinin üretmesi gereken tablolar.
 
 ## Firebase paketi — ortak not
 

@@ -16,6 +16,7 @@ from launchcheck.active.discovery import (
     extract_endpoints,
     extract_firebase,
     extract_supabase,
+    supabase_insert_columns,
 )
 from launchcheck.active.results import NotApplicable, NotApplicableReason, Skipped, SkipReason
 from launchcheck.active.scoring import summarize
@@ -341,3 +342,39 @@ def test_post_endpoints_are_marked() -> None:
         'axios.post("/api/projects", d); fetch("/api/notes", { method: "POST" }); fetch("/api/x")'
     )
     assert extract_post_endpoints([text], SITE) == [f"{SITE}/api/projects", f"{SITE}/api/notes"]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        # Lovable/supabase-js tipik
+        (
+            'await supabase.from("notes").insert({ body: text, user_id: uid })',
+            {"notes": ["body", "user_id"]},
+        ),
+        # küçültülmüş bundle, dizi + kısaltılmış anahtar + tırnaklı anahtar
+        (
+            "e.from('orders').insert([{title,'user_id':t}]).select()",
+            {"orders": ["title", "user_id"]},
+        ),
+        # upsert, satır arası, yayılım atlanır
+        (
+            "sb.from(`profiles`)\n  .upsert({\n ...p,\n full_name: n\n})",
+            {"profiles": ["full_name"]},
+        ),
+    ],
+)
+def test_supabase_insert_columns(text: str, expected: dict[str, list[str]]) -> None:
+    assert supabase_insert_columns(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        'supabase.from("notes").select("body").eq("id", x)',  # okuma: insert değil
+        'sb.from("notes").insert(payload)',  # değişken: sütunlar bilinmez
+        'sb.storage.from("docs").upload("a.pdf", file)',  # storage, tablo değil
+    ],
+)
+def test_supabase_insert_columns_false_positives(text: str) -> None:
+    assert supabase_insert_columns(text) == {}

@@ -24,6 +24,10 @@ class FakeSupabase:
     proof: str | None = None  # launchcheck_verify'ın döndürdüğü token
     insertable: set[str] = field(default_factory=set)
     deletable: set[str] = field(default_factory=set)
+    # Şema gizliyken de PostgREST sütunları bilir: bilinmeyen sütun seçimi/eklemesi 400
+    columns: dict[str, list[str]] = field(default_factory=dict)
+    # Herkese açık nesne yolu (/object/public/<b>/...): ad → bucket herkese açık mı
+    object_buckets: dict[str, bool] = field(default_factory=dict)
     calls: list[tuple[str, str]] = field(default_factory=list)
     keys_seen: set[str] = field(default_factory=set)
 
@@ -53,6 +57,12 @@ class FakeSupabase:
         if m := re.fullmatch(r"/storage/v1/bucket/([\w-]+)", path):
             bucket = next((b for b in self.buckets or [] if b["name"] == m.group(1)), None)
             return httpx.Response(200, json=bucket) if bucket else httpx.Response(400)
+        if m := re.fullmatch(r"/storage/v1/object/public/([\w-]+)/.+", path):
+            if self.object_buckets.get(m.group(1)):
+                body = {"statusCode": "404", "error": "not_found", "message": "Object not found"}
+                return httpx.Response(400, json=body | {"code": "NoSuchKey"})
+            body = {"statusCode": "404", "error": "Bucket not found", "message": "Bucket not found"}
+            return httpx.Response(400, json=body | {"code": "NoSuchBucket"})
         if path == "/auth/v1/settings":
             return httpx.Response(200, json=self.settings)
         return httpx.Response(404)
@@ -60,6 +70,15 @@ class FakeSupabase:
     def _table(self, request: httpx.Request, table: str) -> httpx.Response:
         rows = self.tables.get(table)
         params = dict(request.url.params)
+        known = self.columns.get(table)
+        if known is not None:
+            asked = set(params.get("select", "").split(",")) - {""}
+            if request.method == "POST":
+                asked |= set(json.loads(request.content))
+            if asked - set(known):
+                return httpx.Response(
+                    400, json={"code": "42703", "message": "column does not exist"}
+                )
         if request.method == "GET":
             if rows is None:
                 return httpx.Response(200, json=[])  # RLS: boş

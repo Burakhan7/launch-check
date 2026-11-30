@@ -986,5 +986,10 @@ Yerel stack'ten `vuln.sonoyun.space` hedeflendi. Site sahipliği (DNS TXT), Supa
    - Düzeltme: 200 + boş → **high** (veri varsa critical kalır). Kanıtta `empty: true`. Firestore'da yalnızca adı hassas koleksiyonlar (boşken içerikten hassasiyet çıkarılamaz).
 3. **Supabase şeması anon'a kapalı.** Yeni Supabase projeleri OpenAPI şemasını anon'a göstermeyebiliyor (`supabase_schema_hidden`). Bu durumda tablolar ve bucket'lar yalnızca koddan bulunuyor. Taklit site kodunda yalnızca `profiles` geçtiği için `notes`, `posts` ve `invoices` test edilmemişti. Bu bir check hatası değil; gerçek siteler kullandıkları tabloları kodda anar. Taklit sitenin koduna bu tablolar eklendi.
 
+4. **Supabase'te iki test şema gizliyken hiç çalışmıyordu** (taklit site güncellendikten sonraki üçüncü deneme):
+   - `rls_write_open` sütunları yalnızca şemadan alıyordu. Artık koddaki `.insert({...})` anahtarlarını kullanıyor. Birincil anahtar `id`'nin varlığı önce `select=id&limit=0` ile (satır dönmez, yoksa 400) doğrulanıyor; doğrulanmazsa ekleme yapılmıyor (silinemeyecek kayıt riski). Tip bilinmiyor; metin olmayan sütuna sentinel yazılamaz, PostgREST 400 ile reddeder, kayıt oluşmaz.
+   - `storage_public_bucket`: bucket bilgisi anon'a kapalı (RLS), kodda sabit public URL yok (`getPublicUrl` çalışma anında üretir). Herkese açık nesne yolundan rastgele adlı olmayan bir dosya isteniyor: açık bucket `NoSuchKey`, özel ya da olmayan bucket `NoSuchBucket` döner. Gerçek projede doğrulandı. Salt okuma, dosya içeriği okunmaz.
+
 Düzeltmeden sonraki ikinci denemede tarama tamamlandı: 179 istek, 5 test kaydı oluşturuldu ve 5'i temizlendi, yetim kayıt yok, hata yok, jenerik paketteki taklit açıkların hepsi bulundu.
 
+Dördüncü deneme (bütün düzeltmelerle): 188 istek, 28 bulgu, 6 test kaydı oluşturuldu ve 6'sı temizlendi (backend'de doğrudan kontrol edildi: `notes`, RTDB ve Firestore `launchcheck_tests` boş), yetim yok. `ssrf` dışında, ki yalnızca sunucuda doğrulanabilir, taklit edilen ya da kurulan her açık bulundu. Doğru olarak `safe` çıkanlar: `apikey_unrestricted`, `auth_signup_open` (e-posta onayı açık), `storage_listable`, `host_header_injection` (Caddy).

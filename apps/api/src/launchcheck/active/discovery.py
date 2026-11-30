@@ -55,6 +55,9 @@ class SupabaseProject:
     buckets: list[str] = field(default_factory=list)
     # Kodda `/storage/v1/object/public/<bucket>/` adresi geçen (yani herkese açık) bucket'lar
     public_buckets: list[str] = field(default_factory=list)
+    # Koddaki `.from("t").insert({a: .., b: ..})` çağrılarının sütun adları: şema anon'a kapalıyken
+    # yazma testinin tek bilgi kaynağı (değerler alınmaz)
+    insert_columns: dict[str, list[str]] = field(default_factory=dict)
 
 
 @dataclass
@@ -157,6 +160,28 @@ def supabase_names(text: str) -> tuple[list[str], list[str], list[str], list[str
     return tables, rpcs, buckets, public
 
 
+SB_INSERT_RE = re.compile(
+    r"""\.from\(\s*["'`]([A-Za-z_][\w-]{0,62})["'`]\s*\)\s*\.(?:insert|upsert)\(\s*\[?\s*\{([^{}]{0,400})\}"""
+)
+OBJECT_KEY_RE = re.compile(r"""^["'`]?([A-Za-z_]\w{0,62})["'`]?\s*(?::|$)""")
+MAX_INSERT_COLUMNS = 8
+
+
+def supabase_insert_columns(text: str) -> dict[str, list[str]]:
+    """Tablo → koddaki insert nesnesinin düz anahtarları (kısaltılmış `{body}` dahil, `...yayılım`
+    hariç). İç içe nesne içeren çağrılar eşleşmez; ilk görülen çağrı kullanılır."""
+    found: dict[str, list[str]] = {}
+    for m in SB_INSERT_RE.finditer(text):
+        keys = []
+        for part in m.group(2).split(","):
+            key = OBJECT_KEY_RE.match(part.strip())
+            if key and key.group(1) not in keys:
+                keys.append(key.group(1))
+        if keys and m.group(1) not in found:
+            found[m.group(1)] = keys[:MAX_INSERT_COLUMNS]
+    return found
+
+
 POST_CALL_RE = re.compile(
     r"""(?:\.post\(\s*["'`](/[^"'`\s<>{}?]+)["'`])"""
     r"""|(?:fetch\(\s*["'`](/[^"'`\s<>{}?]+)["'`]\s*,\s*\{[^}]{0,200}?method\s*:\s*["'`]POST)""",
@@ -194,9 +219,11 @@ def extract_supabase(texts: list[str]) -> list[SupabaseProject]:
         only.anon_key = only.anon_key or anon[0].value
     if projects:
         tables, rpcs, buckets, public = supabase_names(joined)
+        inserts = supabase_insert_columns(joined)
         for project in projects.values():  # çok projeli sitelerde adlar ayrıştırılamaz: hepsine
             project.tables, project.rpcs = list(tables), list(rpcs)
             project.buckets, project.public_buckets = list(buckets), list(public)
+            project.insert_columns = {t: list(c) for t, c in inserts.items()}
     return list(projects.values())
 
 

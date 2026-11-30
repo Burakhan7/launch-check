@@ -11,6 +11,7 @@
 --   get_stats()      STABLE  → rpc_unauth GET ile çağırıp veri görmeli
 --   wipe_demo()      VOLATILE → GET 405; hiç çalışmamalı (raporda "test edilmedi")
 --   storage "invoices" public bucket → storage_public_bucket bulmalı
+--   storage "private-docs" özel bucket → bulgu OLMAMALI
 
 create table if not exists public.profiles (
   id uuid primary key default gen_random_uuid(),
@@ -71,3 +72,7 @@ grant execute on function public.wipe_demo() to anon;
 
 insert into storage.buckets (id, name, public) values ('invoices', 'invoices', true)
   on conflict (id) do update set public = true;
+
+-- Özel bucket: herkese açık nesne yolunda NoSuchBucket döner → storage_public_bucket bulmamalı
+insert into storage.buckets (id, name, public) values ('private-docs', 'private-docs', false)
+  on conflict (id) do nothing;
