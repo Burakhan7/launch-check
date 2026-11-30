@@ -1142,3 +1142,25 @@ Herkese açık `api` kapalı kaldı (`/api/phase3` 404). Faz 3 yalnızca `127.0.
   - 2 yanlış pozitif: parola alanı olmayan sayfa, yanlış parola. Kapsam dışı betik isteği engelleniyor.
   - Faz 2'nin 28 tarayıcı testi değişiklikten sonra da geçiyor.
 
+## 2026-11-30 — Faz 3 Aşama 2 / B2.3: kimlik doğrulamalı keşif + iki hesap
+
+- **Nerede:** worker-active (tarayıcı yok), HTTP ile. Oturum siteye bağlıysa ana sayfa + scriptler giriş yapmış hâlde yeniden keşfediliyor; giriş sonrası açılan uçlar da bulunuyor. Oturum Supabase'e bağlıysa koddaki tablolar `apikey` (publishable) + kullanıcı JWT'siyle listeleniyor.
+- **Canlılık (§2.3'ün tarama başı karşılığı):** Kurulumdaki doğrulama adresi (`options.check_url`) taramanın başında her oturumla yeniden isteniyor. Artık giriş yapılmamış gibi dönüyorsa hesap "süresi doldu" oluyor; o hesaba bağlı testler çalışmadan atlanıyor. Ağ hatası oturumun düştüğü sayılmıyor.
+- **Hesabın kimliği:** token'ın `sub`/`user_id`/`uid` alanı (imza doğrulanmadan, yalnızca okunarak) ya da doğrulama adresinin JSON yanıtı (`id`; kökte ya da `user`/`data`/`profile` altında).
+- **Kayıtlar:**
+  - JSON liste dönen GET uçlarındaki kimlikli nesneler (`[...]` ya da `{data|items|results|rows|records: [...]}`).
+  - Tekil adres REST'te `<koleksiyon>/<id>`, Supabase'te `?<id>=eq.<id>&select=*`.
+  - Her tekil adres aynı oturumla doğrulanıyor (sarılı tekil nesne `{data: {...}}` dahil). Doğrulanamayan kayıt testlerde kullanılmıyor.
+- **"Kendi kaydı" kuralı (§6.1, gerçek müşteri verisine dokunmamak):**
+  - Sahip alanı (`LC_PHASE3_OWNER_FIELDS`; `_` ve büyük/küçük harf yok sayılarak) hesabın kimliğine eşit; ya da
+  - sahip alanı yoksa: iki hesap da listeledi ve kayıt yalnızca bu hesabın listesinde; ya da kaydın kimliği hesabın kendi kimliği (profil).
+  - İki hesabın da gördüğü kayıt ortak sayılıyor, hiç kullanılmıyor. Liste herkesin verisini döndürüyorsa sahipsiz kayıtlar iki hesapta da görüneceği için hiçbiri seçilmiyor; sahipli olanlardan yalnızca hesabın kendi kayıtları seçiliyor.
+  - Tek geçerli hesapta sahipsiz listeler karşılaştırılamadığı için kullanılmıyor.
+- **Asla çağrılmayan GET yolları:** `LC_PHASE3_AUTH_UNSAFE_PATH_WORDS` (logout, signout, cikis, delete, revoke…). GET ile çıkış yapan uygulamalar var; çağrılsaydı oturum düşerdi.
+- **Sınırlar:** hesap başına 15 uç, koleksiyon başına 5 kayıt (`LC_PHASE3_AUTH_DISCOVERY_MAX_*`).
+- **Saklanan:** kayıt kimliği, alan ADLARI ve adresler yalnızca bellekte (`ctx.account_views`). Rapora/meta'ya yalnızca sayılar giriyor (`discovery.accounts`). Değerler hiçbir yere yazılmıyor.
+- **Bilinen sınırlar:**
+  - Tekil adres REST'te yalnızca `<koleksiyon>/<id>` biçiminde deneniyor (`?id=` sorgu biçimi denenmiyor).
+  - Sayfalanmış listelerde yalnızca ilk sayfa görülüyor.
+  - GraphQL kayıtları bu adımda keşfedilmiyor.
+

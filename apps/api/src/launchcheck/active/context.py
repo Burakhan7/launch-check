@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from launchcheck.active.auth.client import AuthedClient
 from launchcheck.active.auth.vault import ACCOUNTS, Account, AuthSession
@@ -13,6 +13,9 @@ from launchcheck.active.mutation.guard import MutationGuard
 from launchcheck.active.ownership.scope import Scope
 from launchcheck.active.results import Skipped, SkipReason
 from launchcheck.deep.events import EventSink
+
+if TYPE_CHECKING:
+    from launchcheck.active.auth.discovery import AccountView
 
 
 class SessionState(StrEnum):
@@ -54,6 +57,8 @@ class ActiveContext:
     sessions: dict[Account, AuthSession] = field(default_factory=dict, repr=False)
     session_state: dict[Account, SessionState] = field(default_factory=dict)
     b_skipped_by_user: bool = False
+    # Kimlik doğrulamalı keşif (B2.3): hesap → kimliği, uçları, KENDİ kayıtları
+    account_views: dict[Account, "AccountView"] = field(default_factory=dict)
     cache: dict[str, Any] = field(default_factory=dict)
     current_check: str | None = None
     untested_parts: dict[str, list[str]] = field(default_factory=dict)

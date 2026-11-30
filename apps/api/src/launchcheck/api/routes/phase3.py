@@ -651,6 +651,8 @@ async def create_scan(
             **(scan.options or {}),
             "b_skipped": meta.skipped,
             "sessions": {a: st.state for a, st in meta.accounts.items()},
+            # Kimlik doğrulamalı keşif oturumun canlılığını ve hesabın kimliğini bununla ölçer
+            "check_url": meta.check_url,
         }
     session.add(scan)
     await session.flush()

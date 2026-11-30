@@ -17,6 +17,7 @@ from typing import Any
 from launchcheck.active.auth.vault import Account, AuthSession, origin_of
 from launchcheck.active.engine.client import ActiveClient, ActiveResponse
 from launchcheck.active.errors import OutOfScopeError
+from launchcheck.active.ownership.scope import Scope
 
 
 def session_headers(
@@ -44,6 +45,15 @@ class AuthedClient:
     @property
     def account(self) -> Account:
         return self._session.account
+
+    @property
+    def scope(self) -> Scope:
+        return self._client.scope
+
+    @property
+    def origins(self) -> frozenset[str]:
+        """Oturumun gönderilebileceği origin'ler."""
+        return self._session.origins
 
     def headers_for(self, url: str, extra: Mapping[str, str] | None = None) -> dict[str, str]:
         return session_headers(self._session, url, extra)

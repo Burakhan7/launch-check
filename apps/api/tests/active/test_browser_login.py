@@ -21,7 +21,7 @@ playwright = pytest.importorskip("playwright")
 
 UA = "LaunchCheckBot/1.0 (+https://launchcheck.example/bot)"
 JWT = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0LWEifQ.dGFyYXlpY2ktaW16YXNpLTEyMzQ1Njc4"
-PASSWORD = "Test-Parola-123!"  # noqa: S105 (test değeri)
+PASSWORD = "Test-Parola-123!"
 
 
 def guard() -> UrlGuard:
@@ -79,19 +79,19 @@ async def test_server_session_with_httponly_cookie() -> None:
     assert not any(b"evil.js" in r for r in requests)  # kapsam dışı host'a gidilmedi
 
 
-SPA = f"""<!doctype html><title>Uygulama</title>
+SPA = b"""<!doctype html><title>Uygulama</title>
 <form id="f"><input type="email" id="email"><input type="password" id="pw">
 <button type="submit">Sign in</button></form>
 <script>
-document.getElementById("f").addEventListener("submit", async (e) => {{
+document.getElementById("f").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const r = await fetch("/auth/v1/token", {{ method: "POST" }});
+  const r = await fetch("/auth/v1/token", { method: "POST" });
   const d = await r.json();
-  localStorage.setItem("sb-abc-auth-token", JSON.stringify({{ access_token: d.access_token,
-    refresh_token: "yenileme-tokeni-alinmamali-123" }}));
+  localStorage.setItem("sb-abc-auth-token", JSON.stringify({ access_token: d.access_token,
+    refresh_token: "yenileme-tokeni-alinmamali-123" }));
   document.getElementById("f").remove();
-}});
-</script>""".encode()
+});
+</script>"""
 
 
 async def test_spa_token_in_local_storage() -> None:

@@ -333,3 +333,49 @@ async def test_without_vault_b_tests_are_not_verified(sessionmaker: SM) -> None:
     result = scan.meta["phase3"]["results"]["active.fake.private"]
     assert result["reason"] == SkipReason.SESSION_NOT_VERIFIED
     assert scan.meta["phase3"]["vault"] == "none"
+
+
+# --- B2.3: tarama başında kimlik doğrulamalı keşif
+
+
+async def test_auth_discovery_in_scan_detects_expired_session(sessionmaker: SM) -> None:
+    scan_id, token = await seed(
+        sessionmaker,
+        level="A+B",
+        options={"check_url": f"{SITE}/api/me", "sessions": {"a": "valid", "b": "valid"}},
+    )
+
+    def app(request: httpx.Request) -> httpx.Response:
+        auth = request.headers.get("authorization", "")
+        if request.url.path == "/":
+            return httpx.Response(200, html='<script>fetch("/api/notes")</script>')
+        if auth == f"Bearer {JWT_B}":
+            return httpx.Response(401, json={"error": "jwt expired"})  # B kurulumdan sonra düştü
+        if auth != f"Bearer {JWT_A}":
+            return httpx.Response(401, json={})
+        if request.url.path == "/api/me":
+            return httpx.Response(200, json={"id": "user-a"})
+        if request.url.path == "/api/notes":
+            return httpx.Response(200, json=[{"id": 1, "user_id": "user-a-12345"}])
+        if request.url.path == "/api/notes/1":
+            return httpx.Response(200, json={"id": 1, "user_id": "user-a-12345"})
+        return httpx.Response(404)
+
+    v, _ = await seeded_vault(scan_id, {"a": session("a"), "b": session("b", JWT_B)})
+    h = Harness(sessionmaker, token, handler=app, vault=v)
+    seen: list[int] = []
+
+    async def single(ctx: ActiveContext) -> None:
+        seen.append(len(ctx.account_views["a"].resources))
+
+    h.registry.register(b_check("active.fake.single", body=single))
+    h.registry.register(b_check("active.fake.cross", accounts=2))
+    scan = await h.run(scan_id)
+    phase3 = scan.meta["phase3"]
+    assert phase3["results"]["active.fake.cross"]["reason"] == SkipReason.SESSION_EXPIRED
+    assert phase3["results"]["active.fake.single"]["status"] == "vulnerable"  # fake her zaman bulgu
+    assert seen == [1]  # A'nın kendi kaydı bulundu
+    accounts = phase3["discovery"]["accounts"]
+    assert accounts["a"] == {"user_id_known": True, "endpoints": 1, "resources": 1}
+    assert accounts["b"] == {"state": "expired"}
+    assert "user-a" not in json.dumps(phase3)  # kimlik/kayıt değerleri rapora girmez

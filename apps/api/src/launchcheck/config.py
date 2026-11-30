@@ -989,6 +989,49 @@ class Settings(BaseSettings):
     # ve kuyrukta/tarayıcıda takılan girişin zaman aşımı
     phase3_password_max_attempts: int = 3
     phase3_login_timeout_s: int = 240
+    # Kimlik doğrulamalı keşif (B2.3): hesap başına denenecek uç ve koleksiyon başına kayıt sınırı
+    phase3_auth_discovery_max_endpoints: int = 15
+    phase3_auth_discovery_max_items: int = 5
+    # Kaydın sahibini gösteren alan adları (küçük harf, `_` yok sayılarak karşılaştırılır)
+    phase3_owner_fields: list[str] = Field(
+        default_factory=lambda: [
+            "user_id",
+            "owner_id",
+            "author_id",
+            "created_by",
+            "creator_id",
+            "account_id",
+            "profile_id",
+            "member_id",
+            "customer_id",
+            "uid",
+            "userid",
+            "owner",
+            "user",
+            "kullanici_id",
+            "uye_id",
+            "sahip_id",
+        ]
+    )
+    # GET ile bile çağrılmayacak yollar: oturumu sonlandırır ya da durum değiştirebilir
+    phase3_auth_unsafe_path_words: list[str] = Field(
+        default_factory=lambda: [
+            "logout",
+            "log-out",
+            "signout",
+            "sign-out",
+            "sign_out",
+            "cikis",
+            "oturumu-kapat",
+            "delete",
+            "remove",
+            "destroy",
+            "revoke",
+            "unsubscribe",
+            "deactivate",
+            "sil",
+        ]
+    )
 
 
 @lru_cache

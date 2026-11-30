@@ -26,6 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from launchcheck.active.audit import AuditLog, AuditSink, AuditWriteError, DbAuditSink
+from launchcheck.active.auth.discovery import AccountDiscovery
 from launchcheck.active.auth.vault import SessionVault, VaultError, redact, redaction_terms
 from launchcheck.active.backends import (
     KEY_REQUIRED,
@@ -448,6 +449,9 @@ class ActiveOrchestrator:
                             **ctx.discovery.summary(),
                             "backends": dict(ctx.backend_status),
                         }
+                        if "B" in ctx.level and ctx.valid_accounts():
+                            accounts = await self._discover_accounts(ctx, scan)
+                            state.discovery["accounts"] = accounts
                     to_run, decided = select_checks(candidates, ctx)
                     state.results.update(decided)
                     await self._run_checks(to_run, ctx, killswitch, events, state)
@@ -462,6 +466,36 @@ class ActiveOrchestrator:
                 state.plan = guard.plan.to_json()
                 if state.orphans:
                     await events.emit(MODULE, "active.event.orphans", count=len(state.orphans))
+
+    async def _discover_accounts(self, ctx: ActiveContext, scan: Scan) -> dict[str, Any]:
+        """Seviye B (§4): her geçerli oturumla canlılık, kimlik, uçlar ve KENDİ kayıtları.
+        Düşmüş oturum burada "süresi doldu" olur; özet yalnızca sayılardır."""
+        s = self._s
+        clients = {a: ctx.authed(a) for a in ctx.valid_accounts()}
+        finder = AccountDiscovery(
+            clients,
+            {a: ctx.sessions[a] for a in clients},
+            site_origin=ctx.site_origin,
+            check_url=(scan.options or {}).get("check_url"),
+            endpoints=ctx.discovery.endpoints,
+            supabase=ctx.supabase,
+            owner_fields=s.phase3_owner_fields,
+            unsafe_words=s.phase3_auth_unsafe_path_words,
+            max_endpoints=s.phase3_auth_discovery_max_endpoints,
+            max_items=s.phase3_auth_discovery_max_items,
+            max_scripts=s.phase3_discovery_max_scripts,
+        )
+        for account in list(clients):
+            if not await finder.alive(account):
+                ctx.session_state[account] = SessionState.EXPIRED
+                del clients[account]
+        views = await finder.run()
+        await finder.verify_items(views)
+        ctx.account_views = views
+        return {
+            a: views[a].summary() if a in views else {"state": ctx.session_state[a].value}
+            for a in ctx.session_state
+        }
 
     async def _verify_backends(self, ctx: ActiveContext) -> None:
         """Vendor backend kanıtını tarama başında yeniden kontrol eder (anahtar keşiften, bellekte).
