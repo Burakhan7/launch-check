@@ -26,3 +26,7 @@ Thumbs.db
 
 # Firebase CLI önbelleği (deploy/vuln-site)
 .firebase/
+
+# Faz 3 sunucu ölçümü (scripts/phase3_probe.py)
+.phase3-probe.json
+phase3-capacity-*.csv

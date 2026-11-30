@@ -1,0 +1,35 @@
+# Faz 3 sunucu ölçümü (A1.10 §5): Faz 3 HERKESE AÇILMADAN kapasite + SSRF kanaryası doğrulaması.
+#
+# Herkese açık `api` kapalı kalır (.env'de LC_PHASE3_ENABLED=false → /api/phase3 404). Faz 3 yalnızca
+# aşağıdaki `api-p3` kopyasında açıktır ve o da yalnızca sunucunun kendi 127.0.0.1:18000 adresinde
+# dinler (Caddy'ye bağlı değil). Göreli yollar ilk compose dosyasının klasörüne (repo kökü) göredir.
+# Kullanım ve kapatma: scripts/phase3_probe.py.
+services:
+  api-p3:
+    profiles: ["phase3probe"]
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile.api
+    restart: "no"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      LC_DATABASE_URL: ${LC_DATABASE_URL:-postgresql+asyncpg://launchcheck:launchcheck@postgres:5432/launchcheck}
+      LC_REDIS_URL: ${LC_REDIS_URL:-redis://redis:6379/0}
+      LC_PHASE3_ENABLED: "true"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    ports: ["127.0.0.1:18000:8000"]
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 384m }
+
+  worker-active:
+    environment:
+      LC_PHASE3_ENABLED: "true"
+
+  canary:
+    environment:
+      LC_PHASE3_ENABLED: "true"
