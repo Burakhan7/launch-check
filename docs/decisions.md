@@ -1002,3 +1002,27 @@ Firebase `locked/` kurallarıyla deploy edildi, Supabase kanıt fonksiyonu yeni 
    - Düzeltme: tablo testleriyle aynı ölçüt. Fonksiyonun adı hassas veri çağrıştırmalı (`sensitive_tables` anahtar kelimeleri) ya da yanıt hassas alan taşımalı (`sensitive_fields`).
    - Taklit projeye hassas veri döndüren `get_users()` eklendi (yalnızca vuln yüzünün kodunda).
 
+Son düzeltmeden sonra iki yüz tekrar tarandı:
+- `secure`: 0 bulgu, puan 100. 30 test güvenli, 7 test kaydı oluşturuldu ve 7'si temizlendi.
+- `vuln`: 28 bulgu, `rpc_unauth` yalnızca `get_users`. 6 test kaydı oluşturuldu ve 6'sı temizlendi; backend'de doğrudan kontrol edildi.
+
+### A1.10 sunucu ölçümü (CX23, Faz 3 herkese açılmadan)
+
+Herkese açık `api` kapalı kaldı (`/api/phase3` 404). Faz 3 yalnızca `127.0.0.1:18000`'de dinleyen `api-p3` kopyasında açıldı (`deploy/phase3-probe.yml`, `scripts/phase3_probe.py`). Hedef `vuln.sonoyun.space`, jenerik paket; backend kanıtı verilmedi, bu yüzden Supabase/Firebase testleri "atlandı" oldu (bunlar yerelde doğrulandı).
+
+- **Sonuç:** 101 sn, 179 istek, 19 bulgu. 2 test kaydı oluşturuldu ve 2'si temizlendi, yetim yok, hata yok.
+- **SSRF kanaryası canlıda doğrulandı:** `active.generic.ssrf` → vulnerable. Kör SSRF, `*.oob.sonoyun.space` isabetiyle kanıtlandı; yerelde doğrulanamayan tek parça buydu.
+- **Kapasite (tepe değerler):**
+  - `worker-active` 77 MiB (sınır 256 MiB), CPU %19.
+  - `api-p3` 98 MiB.
+  - `canary` 35 MiB.
+  - Swap 66 MiB, OOM 0.
+  - Faz 3 taraması `LC_PHASE3_MAX_CONCURRENT=1` ile CX23'te rahat çalışıyor; tarayıcı (worker-deep) kullanmadığı için Faz 2'den çok hafif.
+- Ölçümden sonra `phase3_probe.py down` ile kapatıldı.
+
+**A1.10 geçiş kapısı tamamlandı.** Canlı turlar 5 hata buldu, hepsi düzeltildi:
+- 2 yanlış negatif: boş-açık Firebase, şema gizli Supabase.
+- 1 yanlış pozitif: sayaç döndüren RPC.
+- 1 çökme: NUL baytı.
+- 1 hedefleme eksiği: bucket açıklığı.
+

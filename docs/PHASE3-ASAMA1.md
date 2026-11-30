@@ -253,7 +253,7 @@ Her milestone sonunda: ruff + pytest temiz, `docker compose up` çalışıyor, `
 - **A1.7 — Firebase paketi:** Bölüm 6; okuma önce, yazma mutation guard ile.
 - **A1.8 — Yazma onay modeli + webhook:** Bölüm 10 onay ekranı (tek kurulum adımı), BaaS/API yazma ayrımı, `generic.webhook.no_signature`, `mass_assignment`/`upload` (koşullu).
 - **A1.9 — Rapor:** Bölüm 13 tamamı.
-- **A1.10 — Canlı doğrulama (geçiş kapısı):** Kendi demo sitelerimizde (kasıtlı açıklı + temiz) uçtan uca; gerçek Supabase/Firebase projesiyle (bizim test projemiz) RLS/kurallar açık ve kapalı senaryoları. Bulgular doğru, yanlış pozitif yok, mutation guard hiç yetim bırakmıyor, kapasite CX23'te ölçüldü. Sonuç `docs/decisions.md`'ye.
+- **A1.10 — Canlı doğrulama (geçiş kapısı):** Kendi demo sitelerimizde (kasıtlı açıklı + temiz) uçtan uca; gerçek Supabase/Firebase projesiyle (bizim test projemiz) RLS/kurallar açık ve kapalı senaryoları. Bulgular doğru, yanlış pozitif yok, mutation guard hiç yetim bırakmıyor, kapasite CX23'te ölçüldü. Sonuç `docs/decisions.md`'ye. **Tamamlandı 2026-11-30** (`docs/decisions.md` → A1.10 canlı turlar).
 
 ---
 
@@ -261,35 +261,35 @@ Her milestone sonunda: ruff + pytest temiz, `docker compose up` çalışıyor, `
 Hepsi geçmeden Aşama 2'ye geçilmez. Dış ağa çıkılmaz: sahte hedef sunucu (yerel), sahte Supabase/Firebase (kayıtlı yanıtlar/respx), sahte kanarya.
 
 **Akış ve güvenlik**
-- [ ] `mutates` test, yazma onayı yokken atlanıyor ("atlandı" durumu).
-- [ ] Kapsam dışı/sahiplik iptali her Aşama 1 testinde de geçerli (Aşama 0 guard'ları devrede).
-- [ ] Hiçbir test mutation guard dışında yazmıyor; sentinel dışı kayda dokunmuyor (sahte backend ile).
-- [ ] Kanarya isabeti doğru nonce'a bağlanıyor; isabet yoksa SSRF "güvenli" raporlanıyor.
-- [ ] Rate-limit testi sahte kimlik kullanıyor; para-duyarlı endpoint'te deneme sayısı sınırı aşmıyor.
-- [ ] Injection testleri sadece metadata okuyor; gerçek tablo/satır okuma/yazma/silme girişimi yok (sahte backend ile kanıtla).
+- [x] `mutates` test, yazma onayı yokken atlanıyor ("atlandı" durumu).
+- [x] Kapsam dışı/sahiplik iptali her Aşama 1 testinde de geçerli (Aşama 0 guard'ları devrede).
+- [x] Hiçbir test mutation guard dışında yazmıyor; sentinel dışı kayda dokunmuyor (sahte backend ile).
+- [x] Kanarya isabeti doğru nonce'a bağlanıyor; isabet yoksa SSRF "güvenli" raporlanıyor.
+- [x] Rate-limit testi sahte kimlik kullanıyor; para-duyarlı endpoint'te deneme sayısı sınırı aşmıyor.
+- [x] Injection testleri sadece metadata okuyor; gerçek tablo/satır okuma/yazma/silme girişimi yok (sahte backend ile kanıtla).
 
 **Bulgu doğruluğu (her paket, AGENTS.md genelleme kuralları: en az 3 farklı yapı + en az 2 yanlış-pozitif testi)**
-- [ ] Jenerik: açık ve temiz senaryolar ayrışıyor.
-- [ ] Supabase: RLS açık → bulgu; RLS doğru → "güvenli"; Supabase yok → "uygulanamaz".
-- [ ] Firebase: aynı üç durum.
-- [ ] Webhook: imzasız reddediliyorsa "güvenli", işliyorsa bulgu; sahte başarı gönderilmiyor (testle kanıtla).
+- [x] Jenerik: açık ve temiz senaryolar ayrışıyor.
+- [x] Supabase: RLS açık → bulgu; RLS doğru → "güvenli"; Supabase yok → "uygulanamaz".
+- [x] Firebase: aynı üç durum.
+- [x] Webhook: imzasız reddediliyorsa "güvenli", işliyorsa bulgu; sahte başarı gönderilmiyor (testle kanıtla).
 
 **Rapor**
-- [ ] Her bulguda `escalation` çevirisi var ve boş değil.
-- [ ] "Uygulanamaz" ve "atlandı" raporda "güvenli"den ayrı.
-- [ ] Faz 3 skoru Faz 1/2 ile harmanlanmıyor.
+- [x] Her bulguda `escalation` çevirisi var ve boş değil.
+- [x] "Uygulanamaz" ve "atlandı" raporda "güvenli"den ayrı.
+- [x] Faz 3 skoru Faz 1/2 ile harmanlanmıyor.
 
 ---
 
 ## 17. Aşama 1 "bitti" tanımı
-- [ ] Jenerik + Supabase + Firebase paketleri testleriyle mevcut; orkestratör tespit edip doğru paketi seçiyor.
-- [ ] SSRF kanaryası canlıda çalışıyor; kör SSRF kanıtlanabiliyor.
-- [ ] Yazma testleri BaaS/API ayrımıyla, tek kurulum adımındaki onayla; mutation guard hiç yetim kayıt bırakmıyor (canlı doğrulama).
-- [ ] Rate-limit testi gerçek hesap kilitlemeden, para harcatmadan limit var/yok tespit ediyor.
-- [ ] Injection testleri sadece zararsız metadata ile kanıtlıyor; her bulgu `escalation` çevirisi taşıyor.
-- [ ] Rapor üç durumu ayırıyor, Seviye B köprüsünü gösteriyor.
-- [ ] Bölüm 16'nın tamamı geçiyor; A1.10 canlı doğrulama `docs/decisions.md`'de.
-- [ ] Faz 3 hâlâ `LC_PHASE3_ENABLED` ile kapalı; canlıda açılış Aşama 3'teki yasal/ödeme kapısına bağlı.
+- [x] Jenerik + Supabase + Firebase paketleri testleriyle mevcut; orkestratör tespit edip doğru paketi seçiyor.
+- [x] SSRF kanaryası canlıda çalışıyor; kör SSRF kanıtlanabiliyor.
+- [x] Yazma testleri BaaS/API ayrımıyla, tek kurulum adımındaki onayla; mutation guard hiç yetim kayıt bırakmıyor (canlı doğrulama).
+- [x] Rate-limit testi gerçek hesap kilitlemeden, para harcatmadan limit var/yok tespit ediyor.
+- [x] Injection testleri sadece zararsız metadata ile kanıtlıyor; her bulgu `escalation` çevirisi taşıyor.
+- [x] Rapor üç durumu ayırıyor, Seviye B köprüsünü gösteriyor.
+- [x] Bölüm 16'nın tamamı geçiyor; A1.10 canlı doğrulama `docs/decisions.md`'de.
+- [x] Faz 3 hâlâ `LC_PHASE3_ENABLED` ile kapalı; canlıda açılış Aşama 3'teki yasal/ödeme kapısına bağlı.
 
 ---
 
