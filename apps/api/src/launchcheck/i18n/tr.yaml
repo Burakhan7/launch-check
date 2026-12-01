@@ -52,6 +52,7 @@ errors:
   session_setup_required: "Giriş yapmış kullanıcı testleri için önce giriş erişimi ver ya da bu testleri atlamayı seç."
   session_setup_not_found: "Giriş kurulumu bulunamadı ya da süresi doldu. Lütfen yeniden başlat."
   sessions_not_ready: "Henüz doğrulanmış bir giriş oturumu yok. Tekrar dene, başka bir yöntem seç ya da giriş testlerini atla."
+  retry_not_available: "Bu tarama için ücretsiz giriş testi tekrarı kullanılamıyor (süre dolmuş, hak kullanılmış ya da giriş testleri zaten çalışmış olabilir)."
   check_url_out_of_scope: "Doğrulama adresi, sahipliğini kanıtladığın sitede (ya da kanıtladığın backend'de) olmalı ve https ile başlamalı."
   credentials_invalid: "Yapıştırdığın oturum bilgisi okunamadı. Authorization değerini ya da Cookie satırını olduğu gibi yapıştır."
   helper_origin_not_allowed: "Bu istek yalnızca Launch Check'in yardımcı sayfasından gönderilebilir."

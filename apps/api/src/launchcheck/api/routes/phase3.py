@@ -24,6 +24,7 @@ from launchcheck.active.auth.login import (
     login_secret_id,
     store_login_secret,
 )
+from launchcheck.active.auth.report import b_summary
 from launchcheck.active.auth.setup import (
     HELPER_WRONG_SITE,
     SetupError,
@@ -85,6 +86,7 @@ from launchcheck.api.schemas import (
     EventsResponse,
     HelperSubmit,
     PasswordLoginRequest,
+    RetryBRequest,
     SessionSetupOut,
     SessionSetupStart,
     SessionTokenRequest,
@@ -817,9 +819,98 @@ async def get_scan(
         results=_localized_results(phase3.get("results") or {}, normalize_lang(lang)),
         summary=phase3.get("summary") or {},
         findings=await _findings(session, scan.id, normalize_lang(lang)),
+        level_b=_level_b(scan, phase3.get("results") or {}, normalize_lang(lang)),
+        verification_id=scan.ownership_id,
         created_at=scan.created_at,
         finished_at=scan.finished_at,
     )
+
+
+def _level_b(scan: Scan, results: dict[str, Any], lang: str) -> dict[str, Any] | None:
+    summary = b_summary(
+        level=scan.level,
+        options=scan.options or {},
+        results=results,
+        status=str(scan.status),
+        finished_at=aware(scan.finished_at) if scan.finished_at else None,
+        now=utcnow(),
+        retry_days=get_settings().phase3_b_free_retry_days,
+    )
+    if summary is not None:
+        texts = load_catalog(lang).get("phase3_reasons") or {}
+        summary["reason_texts"] = [str(texts.get(r, r)) for r in summary["reasons"]]
+    return summary
+
+
+@router.post("/scans/{scan_id}/retry-b", status_code=202)
+async def retry_level_b(
+    scan_id: str,
+    body: RetryBRequest,
+    request: Request,
+    session: SessionDep,
+    queue: QueueDep,
+) -> dict[str, Any]:
+    """§7.2: A+B'de B çalışmadıysa (ya da oturum yüzünden yarım kaldıysa) 7 gün içinde BİR kez,
+    ücretsiz, yalnızca B testleriyle yeniden. Aynı onay kaydı ve kapsam; sahiplik hâlâ geçerli
+    olmalı; yeni oturumlar yeni kurulumdan."""
+    settings = get_settings()
+    original = await _phase3_scan(session, scan_id)
+    summary = _level_b(
+        original, ((original.meta or {}).get("phase3") or {}).get("results") or {}, "tr"
+    )
+    if summary is None or not summary["retry"]["eligible"]:
+        raise ApiError("retry_not_available", 409)
+    verification = await _verified_site(session, original.ownership_id)  # type: ignore[arg-type]
+    if await _waiting(session) >= settings.phase3_queue_max:
+        raise ApiError("queue_full", 503)
+    store = get_setup_store(request)
+    setup = await store.load(str(body.session_setup_id))
+    if setup is None or setup.verification_id != str(verification.id):
+        raise ApiError("session_setup_not_found", 404)
+    if setup.skipped or not any(st.state == "valid" for st in setup.accounts.values()):
+        raise ApiError("sessions_not_ready", 409)
+    claimed = await store.claim(setup.setup_id, str(verification.id))
+    if claimed is None:
+        raise ApiError("session_setup_not_found", 404)
+    meta, sessions = claimed
+    options = dict(original.options or {})
+    scan = Scan(
+        target_type=TargetType.WEB,
+        target_label=original.target_label,
+        status=ScanStatus.QUEUED,
+        phase=3,
+        scope=original.scope,
+        ownership_id=original.ownership_id,
+        consent_id=original.consent_id,
+        level=original.level,
+        options={
+            **{k: options[k] for k in ("write_baas", "write_api", "backends") if k in options},
+            "b_only": True,
+            "retry_of": str(original.id),
+            "b_skipped": False,
+            "sessions": {a: st.state for a, st in meta.accounts.items()},
+            "check_url": meta.check_url,
+        },
+    )
+    session.add(scan)
+    await session.flush()
+    try:
+        await store.vault.put(str(scan.id), sessions)
+    except VaultError:
+        raise ApiError("phase3_unavailable", 503) from None
+    original.options = {**options, "b_retry_scan": str(scan.id)}
+    await session.commit()
+    try:
+        await queue.enqueue_job(
+            RUN_ACTIVE_SCAN_JOB, str(scan.id), _job_id=str(scan.id), _queue_name=ACTIVE_QUEUE
+        )
+    except Exception as exc:
+        logger.error("Faz 3 B tekrarı kuyruğa eklenemedi (%s)", type(exc).__name__)
+        scan.status = ScanStatus.FAILED
+        scan.error_code = "queue_unavailable"
+        await session.commit()
+        raise ApiError("queue_unavailable", 503) from exc
+    return {"scan_id": str(scan.id)}
 
 
 @router.get("/scans/{scan_id}/events", response_model=EventsResponse)

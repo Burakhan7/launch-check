@@ -62,6 +62,18 @@ export interface ActiveResult {
   status_text: string;
   reason_text: string | null;
   untested_texts: string[];
+  level?: "B";
+  authed_findings?: number;
+}
+
+/** Rapordaki Seviye B bölümü (PHASE3-ASAMA2 §7.2). "Atlandı" asla "güvenli" gibi okunmaz. */
+export interface LevelB {
+  state: "ran" | "user_skipped" | "not_run";
+  ran: number;
+  vulnerable: number;
+  reasons: string[];
+  reason_texts: string[];
+  retry: { eligible: boolean; until: string | null; scan_id: string | null };
 }
 
 export interface Orphan {
@@ -91,6 +103,8 @@ export interface ActiveScan {
   orphans: Orphan[];
   created_at: string;
   finished_at: string | null;
+  level_b?: LevelB | null;
+  verification_id?: string | null;
 }
 
 const JSON_HEADERS = { "content-type": "application/json" };
@@ -208,6 +222,11 @@ export const phase3 = {
     body: { account: Account; login_url: string; email: string; password: string },
     lang: string,
   ) => post<SessionSetup>(`/sessions/${encodeURIComponent(id)}/password`, lang, body),
+  /** B ücretsiz tekrarı: yalnızca giriş yapmış testler, aynı onay ve kapsam. */
+  retryB: (scanId: string, setupId: string, lang: string) =>
+    post<{ scan_id: string }>(`/scans/${encodeURIComponent(scanId)}/retry-b`, lang, {
+      session_setup_id: setupId,
+    }),
   sessionSkip: (id: string, lang: string) =>
     post<SessionSetup>(`/sessions/${encodeURIComponent(id)}/skip`, lang, {}),
   getScan: (id: string, lang: string) =>
@@ -260,4 +279,14 @@ export function isFinished(status: ScanStatus): boolean {
 export function scopeList(scope: ActiveScan["scope"]): string[] {
   if (!scope) return [];
   return [...scope.origins, ...(scope.paths ?? []).map(([origin, prefix]) => `${origin}${prefix}`)];
+}
+
+/** B testlerinin sonuçları (rapor B bölümü), önce açıklar. */
+export function levelBResults(scan: Pick<ActiveScan, "results">): [string, ActiveResult][] {
+  return Object.entries(scan.results)
+    .filter(([, r]) => r.level === "B")
+    .sort(
+      ([a, x], [b, y]) =>
+        STATUS_ORDER.indexOf(x.status) - STATUS_ORDER.indexOf(y.status) || a.localeCompare(b),
+    );
 }

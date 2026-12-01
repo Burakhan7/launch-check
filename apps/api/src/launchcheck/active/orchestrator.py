@@ -196,6 +196,7 @@ class RunState:
     # Seviye B: kanıttan silinecek oturum parçaları (yalnızca bellekte) ve kasa imha sonucu
     redact_terms: list[str] = field(default_factory=list, repr=False)
     vault: str = "none"  # none | destroyed | destroy_failed
+    levels: dict[str, str] = field(default_factory=dict)  # test → "A"/"B" (rapor B bölümü)
 
 
 VAULT_NONE, VAULT_DESTROYED, VAULT_DESTROY_FAILED = "none", "destroyed", "destroy_failed"
@@ -434,6 +435,10 @@ class ActiveOrchestrator:
                 await self._load_sessions(scan, ctx, state)
             # A taramasında B testleri hiç yok (rapor dahil); A+B'de B'ler oturuma göre çalışır
             candidates = [c for c in self._registry.all() if c.level == "A" or "B" in ctx.level]
+            if options.get("b_only"):
+                # B ücretsiz tekrarı (B2.7): A zaten koştu; yalnızca giriş yapmış testler
+                candidates = [c for c in candidates if c.level == "B"]
+            state.levels = {c.id: c.level for c in candidates}
             state.results = {
                 c.id: CheckResult(c.pack, CheckStatus.SKIPPED, SkipReason.SCAN_STOPPED)
                 for c in candidates
@@ -460,7 +465,7 @@ class ActiveOrchestrator:
                     to_run.sort(key=lambda c: (c.order, c.id))
                     state.results.update(decided)
                     await self._run_checks(to_run, ctx, killswitch, events, state)
-                    if "B" in ctx.level:
+                    if "B" in ctx.level and not options.get("b_only"):
                         await self._rerun_authed(to_run, ctx, killswitch, state)
             except TimeoutError as exc:
                 raise ScanAborted(AbortReason.TIMEOUT) from exc
@@ -692,7 +697,11 @@ class ActiveOrchestrator:
                         {
                             "audit": audit.summary(),
                             "results": {
-                                cid: r.to_json() for cid, r in sorted(state.results.items())
+                                cid: {
+                                    **r.to_json(),
+                                    **({"level": "B"} if state.levels.get(cid) == "B" else {}),
+                                }
+                                for cid, r in sorted(state.results.items())
                             },
                             "groups": group_results(state.results),
                             "summary": summary,

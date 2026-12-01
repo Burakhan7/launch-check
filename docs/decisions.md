@@ -1223,3 +1223,19 @@ Herkese açık `api` kapalı kaldı (`/api/phase3` 404). Faz 3 yalnızca `127.0.
   - Tekrar turundaki hata ya da "uygulanamaz" ilk turun sonucunu değiştirmiyor.
 - **Hesap:** ilk geçerli hesap. Uç listesi tüm geçerli hesapların uçlarının birleşimi.
 
+## 2026-12-01 — Faz 3 Aşama 2 / B2.7: rapor B bölümü + 7 gün ücretsiz tekrar
+
+- **Rapor (`level_b`):** üç durum: `ran` / `user_skipped` / `not_run`. Hiçbiri "güvenli" gibi okunmuyor.
+  - Çalışmadıysa: "çalıştırılmadı — şu yüzden" (nedenler metinli), "bu açık olmadığı anlamına gelmez" notu ve üç giriş yönteminin hatırlatması.
+  - Kısmen çalıştıysa (bazı B testleri oturum yüzünden atlandıysa) nedenler gösteriliyor ve tekrar hakkı veriliyor.
+  - B testleri ana gruplardan çıkarılıp ayrı bölümde listeleniyor (sonuçlarda `level: "B"`).
+- **Ücretsiz tekrar (`POST /phase3/scans/<id>/retry-b`):**
+  - Koşul: B hiç çalışmadı ya da oturum nedenleriyle yarım kaldı; tarama `done`; bitişten itibaren `LC_PHASE3_B_FREE_RETRY_DAYS` (7) gün; tarama başına BİR kez.
+  - Tekrar taramasının kendisi yeniden tekrarlanmıyor.
+  - Yeni tarama aynı onay kaydını, kapsamı ve yazma onaylarını kullanıyor; yeni oturumlar yeni kurulumdan geliyor.
+  - Yalnızca B testleri koşuyor (`options.b_only`); A tekrar koşmuyor, A'nın oturumlu tekrarı da yok.
+  - Sahiplik hâlâ geçerli olmalı.
+  - Ödeme kapısı yok (Aşama 3); günlük tarama sınırına da tabi değil (ücretsiz hak). Kötüye kullanım sınırı: tek hak.
+- **Pencere ile saklama aynı:** Faz 3 kayıtları 7 günde siliniyor; tekrar penceresi de 7 gün. Saklama süresi Aşama 3'te uzarsa pencere ayrıca ayarlanabilir.
+- **Web:** raporda B bölümü; tekrar düğmesi kurulumdaki giriş erişimi adımını "yalnızca A+B" kipinde açıyor (kapsam seçimi ve "atla" yok). Rapor yanıtına `verification_id` eklendi (yeni oturum kurulumu için; rapor bağlantısına sahip olan zaten görüyor).
+

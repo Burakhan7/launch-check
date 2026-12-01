@@ -31,13 +31,16 @@ function errorOf(err: unknown): string {
 export function SessionsStep({
   verificationId,
   onDone,
+  abOnly = false,
 }: {
   verificationId: string;
   onDone: (level: Level, setupId: string | null) => void;
+  /** B ücretsiz tekrarı: kapsam seçimi yok, "atla" yok (yalnızca giriş erişimi). */
+  abOnly?: boolean;
 }) {
   const t = useTranslations("Phase3.sessions");
   const lang = useLocale();
-  const [level, setLevel] = useState<Level>("A");
+  const [level, setLevel] = useState<Level>(abOnly ? "A+B" : "A");
   const [checkUrl, setCheckUrl] = useState("");
   const [setup, setSetup] = useState<SessionSetup | null>(null);
   const [busy, setBusy] = useState(false);
@@ -70,7 +73,7 @@ export function SessionsStep({
 
   return (
     <section className="flex flex-col gap-4 rounded-2xl border border-line bg-background p-5">
-      <fieldset className="flex flex-col gap-3">
+      <fieldset className={abOnly ? "hidden" : "flex flex-col gap-3"}>
         <legend className="mb-2 font-semibold">{t("tierTitle")}</legend>
         {(["A", "A+B"] as Level[]).map((value) => (
           <label key={value} className="flex items-start gap-3 rounded-xl border border-line p-3">
@@ -143,11 +146,13 @@ export function SessionsStep({
             >
               {t("next")}
             </button>
-            <button type="button" disabled={busy || !setup} onClick={skip} className={SECONDARY}>
-              {t("skip")}
-            </button>
+            {!abOnly && (
+              <button type="button" disabled={busy || !setup} onClick={skip} className={SECONDARY}>
+                {t("skip")}
+              </button>
+            )}
           </div>
-          <p className="text-xs text-muted">{t("skipHelp")}</p>
+          {!abOnly && <p className="text-xs text-muted">{t("skipHelp")}</p>}
         </>
       )}
       {error && (

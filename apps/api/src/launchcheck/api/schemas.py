@@ -238,8 +238,16 @@ class ActiveScanOut(BaseModel):
     results: dict[str, Any] = Field(default_factory=dict)
     summary: dict[str, Any] = Field(default_factory=dict)
     findings: list[dict[str, Any]] = Field(default_factory=list)
+    # Seviye B bölümü (PHASE3-ASAMA2 §7.2): durum, nedenler (metinli), ücretsiz tekrar hakkı
+    level_b: dict[str, Any] | None = None
+    # Taramanın bağlı olduğu sahiplik doğrulaması (B tekrarında yeni oturum kurulumu için)
+    verification_id: uuid.UUID | None = None
     created_at: datetime
     finished_at: datetime | None
+
+
+class RetryBRequest(BaseModel):
+    session_setup_id: uuid.UUID
 
 
 class AbortResult(BaseModel):

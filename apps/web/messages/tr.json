@@ -827,7 +827,7 @@
       },
       "skippedHint": "Bu testler çalışabilirdi ama bilinçli olarak çalıştırılmadı. Onay veya kanıt vererek açabilirsin.",
       "levelBTitle": "Test edilmemiş kapılar",
-      "levelB": "IDOR, yetki yükseltme, ücretli özellik atlatma gibi açıklar için giriş erişimi vermedin; bunlar test edilmedi. Giriş gerektiren testler yakında açılacak.",
+      "levelB": "IDOR, yetki yükseltme, ücretli özellik atlatma gibi açıklar giriş yapmış kullanıcı gerektirir ve bu taramada test edilmedi. Bunlar için yeni taramada “Seviye A + B” seçeneğini seç.",
       "auditTitle": "Ne yaptık?",
       "requests": "{count} istek gönderildi",
       "scope": "Yalnızca şu adreslere istek atıldı:",
@@ -837,7 +837,18 @@
       "record": "Kayıt kimliği",
       "where": "Yer",
       "events": "Son adımlar",
-      "untestedNotes": "Güvenlik gereği denenmeyenler"
+      "untestedNotes": "Güvenlik gereği denenmeyenler",
+      "b": {
+        "title": "Giriş yapmış kullanıcı testleri (Seviye B)",
+        "userSkipped": "Çalıştırılmadı: kurulumda giriş testlerini atlamayı seçtin.",
+        "notRun": "Çalıştırılmadı: giriş oturumu kullanılamadı.",
+        "notSafe": "Bu, giriş yapmış kullanıcıya özgü açıkların olmadığı anlamına gelmez; yalnızca bakılamadı.",
+        "ran": "{ran} giriş testi çalıştı, {vulnerable} tanesinde açık bulundu.",
+        "retryTitle": "Giriş testlerini {until} tarihine kadar ücretsiz yeniden çalıştırabilirsin.",
+        "retryHow": "İki test hesabı için giriş erişimini token yapıştırarak, yardımcı kodla ya da e-posta + parolayla ver. Yalnızca giriş testleri çalışır; aynı onay ve kapsam geçerlidir.",
+        "retryStart": "Giriş testlerini yeniden çalıştır",
+        "retryReport": "Giriş testleri tekrarının raporunu aç"
+      }
     },
     "sessions": {
       "tierTitle": "Hangi testler çalışsın?",

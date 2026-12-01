@@ -52,6 +52,7 @@ errors:
   session_setup_required: "For logged-in tests, first provide login access or choose to skip these tests."
   session_setup_not_found: "The login setup was not found or has expired. Please start again."
   sessions_not_ready: "There is no verified login session yet. Try again, choose another method, or skip the logged-in tests."
+  retry_not_available: "The free logged-in test rerun isn't available for this scan (the window may have passed, it may have been used, or the logged-in tests already ran)."
   check_url_out_of_scope: "The check address must be on the site (or backend) whose ownership you proved, and must start with https."
   credentials_invalid: "We could not read the session you pasted. Paste the Authorization value or the Cookie line exactly as it is."
   helper_origin_not_allowed: "This request can only be sent from Launch Check's helper page."

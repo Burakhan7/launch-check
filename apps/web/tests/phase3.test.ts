@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { type ActiveResult, groupResults, headline, isFinished, scopeList } from "@/lib/phase3";
+import {
+  type ActiveResult,
+  groupResults,
+  headline,
+  isFinished,
+  levelBResults,
+  scopeList,
+} from "@/lib/phase3";
 
 function result(status: ActiveResult["status"], title = "t"): ActiveResult {
   return {
@@ -55,5 +62,28 @@ describe("Faz 3 raporu", () => {
   it("bitmiş durumları tanır", () => {
     expect(isFinished("done") && isFinished("failed")).toBe(true);
     expect(isFinished("running") || isFinished("queued")).toBe(false);
+  });
+});
+
+describe("levelBResults", () => {
+  it("yalnızca B testlerini, önce açıkları sıralar", () => {
+    const r = (status: string, level?: "B") =>
+      ({
+        pack: "authz",
+        status,
+        title: status,
+        status_text: status,
+        reason_text: null,
+        untested_texts: [],
+        level,
+      }) as never;
+    const out = levelBResults({
+      results: {
+        "active.generic.x": r("vulnerable"),
+        "active.authz.s": r("skipped", "B"),
+        "active.authz.v": r("vulnerable", "B"),
+      },
+    });
+    expect(out.map(([id]) => id)).toEqual(["active.authz.v", "active.authz.s"]);
   });
 });

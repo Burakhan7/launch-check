@@ -3,7 +3,9 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { SessionsStep } from "@/components/phase3/Phase3Sessions";
 import { FindingCard, SeverityBadge } from "@/components/report/FindingCard";
+import { Link, useRouter } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api";
 import {
   type ActiveResult,
@@ -12,6 +14,8 @@ import {
   groupResults,
   headline,
   isFinished,
+  type LevelB,
+  levelBResults,
   phase3,
   scopeList,
 } from "@/lib/phase3";
@@ -97,7 +101,10 @@ export function Phase3Report() {
 function FinishedReport({ scan }: { scan: ActiveScan }) {
   const t = useTranslations("Phase3.report");
   const top = headline(scan);
-  const groups = groupResults(scan.results);
+  // B testleri ayrı bölümde (PHASE3-ASAMA2 §7.2); burada yalnızca A
+  const groups = groupResults(
+    Object.fromEntries(Object.entries(scan.results).filter(([, r]) => r.level !== "B")),
+  );
   // Açık bulunan testlerin güvenlik gereği denemediği alt kısımlar (ör. POST injection)
   const vulnerableNotes = groups.vulnerable.flatMap(([, r]) =>
     r.untested_texts.map((note) => `${r.title}: ${note}`),
@@ -160,6 +167,7 @@ function FinishedReport({ scan }: { scan: ActiveScan }) {
           <p className="text-sm">{t("levelB")}</p>
         </section>
       )}
+      {scan.level_b && <LevelBSection scan={scan} levelB={scan.level_b} />}
 
       <AuditSummary scan={scan} />
     </>
@@ -233,6 +241,98 @@ function AuditSummary({ scan }: { scan: ActiveScan }) {
               </li>
             ))}
           </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function LevelBSection({ scan, levelB }: { scan: ActiveScan; levelB: LevelB }) {
+  const t = useTranslations("Phase3.report.b");
+  const lang = useLocale();
+  const router = useRouter();
+  const [retrying, setRetrying] = useState(false);
+  const [error, setError] = useState("");
+  const results = levelBResults(scan);
+  const notRun = levelB.state !== "ran";
+  const until = levelB.retry.until
+    ? new Date(levelB.retry.until).toLocaleDateString(lang, { dateStyle: "long" })
+    : "";
+
+  async function start(setupId: string | null) {
+    if (!setupId) return;
+    try {
+      const { scan_id } = await phase3.retryB(scan.scan_id, setupId, lang);
+      router.push(`/phase3/report/${scan_id}`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message || err.code : String(err));
+    }
+  }
+
+  return (
+    <section
+      className={`flex flex-col gap-3 rounded-2xl border p-5 ${notRun ? "border-sev-medium bg-sev-medium-soft" : "border-line bg-background"}`}
+    >
+      <h2 className="text-xl font-semibold">{t("title")}</h2>
+      {notRun ? (
+        <>
+          <p className="font-medium">
+            {t(levelB.state === "user_skipped" ? "userSkipped" : "notRun")}
+          </p>
+          <p className="text-sm">{t("notSafe")}</p>
+        </>
+      ) : (
+        <p className="text-sm">{t("ran", { ran: levelB.ran, vulnerable: levelB.vulnerable })}</p>
+      )}
+      {levelB.reason_texts.length > 0 && (
+        <ul className="flex flex-col gap-1 text-sm">
+          {levelB.reason_texts.map((text) => (
+            <li key={text}>• {text}</li>
+          ))}
+        </ul>
+      )}
+      {results.length > 0 && (
+        <ul className="flex flex-col gap-1 text-sm">
+          {results.map(([id, r]) => (
+            <li key={id} className="flex flex-wrap gap-2">
+              <span className="font-medium">{r.title}</span>
+              <span className="text-muted">— {r.status_text}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {levelB.retry.scan_id && (
+        <Link
+          href={`/phase3/report/${levelB.retry.scan_id}`}
+          className="text-sm font-semibold text-brand underline"
+        >
+          {t("retryReport")}
+        </Link>
+      )}
+      {levelB.retry.eligible && scan.verification_id && (
+        <div className="flex flex-col gap-2 rounded-xl bg-background p-4">
+          <p className="font-medium">{t("retryTitle", { until })}</p>
+          <p className="text-sm text-muted">{t("retryHow")}</p>
+          {retrying ? (
+            <SessionsStep
+              verificationId={scan.verification_id}
+              abOnly
+              onDone={(_level, setupId) => void start(setupId)}
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setRetrying(true)}
+              className="self-start rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-brand-contrast hover:bg-brand-strong"
+            >
+              {t("retryStart")}
+            </button>
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-sev-high">
+              {error}
+            </p>
+          )}
         </div>
       )}
     </section>

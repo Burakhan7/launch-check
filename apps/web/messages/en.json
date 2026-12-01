@@ -827,7 +827,7 @@
       },
       "skippedHint": "These tests could have run but were deliberately not run. You can enable them by giving consent or proof.",
       "levelBTitle": "Untested doors",
-      "levelB": "You didn't give login access, so vulnerabilities like IDOR, privilege escalation and paywall bypass were not tested. Tests that need a login are coming soon.",
+      "levelB": "Flaws like IDOR, privilege escalation and paywall bypass need a logged-in user and weren't tested in this scan. Choose “Level A + B” in a new scan to test them.",
       "auditTitle": "What did we do?",
       "requests": "{count} requests sent",
       "scope": "Requests went only to these addresses:",
@@ -837,7 +837,18 @@
       "record": "Record ID",
       "where": "Location",
       "events": "Latest steps",
-      "untestedNotes": "Not tried, for safety"
+      "untestedNotes": "Not tried, for safety",
+      "b": {
+        "title": "Logged-in user tests (Level B)",
+        "userSkipped": "Not run: you chose to skip the logged-in tests during setup.",
+        "notRun": "Not run: the login session couldn't be used.",
+        "notSafe": "This doesn't mean there are no logged-in user flaws; we just couldn't look.",
+        "ran": "{ran} logged-in tests ran; {vulnerable} found a flaw.",
+        "retryTitle": "You can rerun the logged-in tests for free until {until}.",
+        "retryHow": "Give login access for the two test accounts by pasting a token, with the helper code, or with email + password. Only the logged-in tests run; the same consent and scope apply.",
+        "retryStart": "Rerun logged-in tests",
+        "retryReport": "Open the report of the logged-in test rerun"
+      }
     },
     "sessions": {
       "tierTitle": "Which tests should run?",
