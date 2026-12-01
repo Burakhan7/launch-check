@@ -65,3 +65,49 @@ active.jwt.tampered_identity:
     2. Algoritmayı sabit bir listeyle sınırla, alg=none'ı reddet.
     3. Kullanıcı kimliğini yalnızca doğrulanmış token'dan oku.
     4. Değiştirilmiş ve imzasız token'ların 401 aldığını kanıtlayan testler yaz.
+
+active.authz.idor_write:
+  title: "Bir kullanıcı başka bir kullanıcının kaydını değiştirebiliyor (IDOR)"
+  description: "Test hesaplarından biri, diğer test hesabına ait bir kaydı değiştirebildi. Değişikliği hemen geri aldık ve geri alındığını doğruladık."
+  why_it_matters: "Uygulaman bir kaydı güncellerken \"bu kayıt bu kullanıcıya mı ait?\" diye kontrol etmiyor. Giriş yapmış herhangi biri başka müşterilerin kayıtlarını değiştirebilir."
+  escalation: "Biz yalnızca kendi iki test hesabın arasında tek bir metin alanını işaretli bir değerle değiştirip hemen geri aldık. Gerçek bir saldırgan aynı yolla tüm müşterilerinin kayıtlarını bozabilir, siparişlerin adresini değiştirebilir, profillere zararlı içerik yazabilir; geri dönüşü olmayan veri kaybı ve güven kaybı demektir."
+  fix_steps:
+    - "Güncelleme yapan her uçta kaydın giriş yapmış kullanıcıya ait olduğunu sunucuda kontrol et (UPDATE … WHERE id = ? AND user_id = <oturumdaki kullanıcı>)."
+    - "Supabase kullanıyorsan UPDATE için ayrı bir RLS politikası yaz: USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id)."
+    - "Başka kullanıcının kaydı güncellenmek istendiğinde 404 döndür."
+  fix_prompt: |
+    Uygulamamda IDOR açığı var: giriş yapmış bir kullanıcı başka bir kullanıcının kaydını güncelleyebiliyor. Lütfen:
+    1. Kayıt güncelleyen ve silen tüm API uçlarını bul; her birine sunucuda sahip kontrolü ekle (yalnızca oturumdaki kullanıcının kaydı).
+    2. Supabase kullanıyorsam UPDATE/DELETE için USING ve WITH CHECK içeren RLS politikaları yaz.
+    3. Başka kullanıcının kaydında 404 döndür.
+    4. A kullanıcısının B'nin kaydını güncelleyemediğini kanıtlayan test yaz.
+
+active.authz.privilege_escalation:
+  title: "Kullanıcı kendi yetkisini ya da planını yükseltebiliyor"
+  description: "Test hesabın, kendi kaydındaki yetki alanlarını (ör. rol, yönetici bayrağı, plan, kredi) kendisi değiştirebildi. Değişikliği hemen geri aldık ve geri alındığını doğruladık."
+  why_it_matters: "Kullanıcının kendi profilini güncellerken hangi alanları değiştirebileceği sınırlanmamış. Herkes kendini yönetici yapabilir ya da ücretli plana geçirebilir."
+  escalation: "Biz değeri anında eski hâline döndürdük. Gerçek bir saldırgan kendini yönetici yapıp tüm kullanıcıların verisine erişir, ayarları değiştirir; ya da kendine sınırsız kredi/ücretli plan verip ürünü bedava kullanır. Uygulamanın tamamen ele geçirilmesine kadar gider."
+  fix_steps:
+    - "Profil güncelleme uçlarında yalnızca izin verilen alanları kabul et (ör. ad, avatar); rol, plan, kredi gibi alanları istekten asla alma."
+    - "Yetki ve plan değişikliklerini yalnızca sunucu tarafındaki yönetici işlemleri ya da ödeme webhook'u yapsın."
+    - "Supabase kullanıyorsan bu sütunları ayrı bir tabloya taşı ya da sütun düzeyinde UPDATE izni ver."
+  fix_prompt: |
+    Uygulamamda kullanıcı kendi rolünü/planını/kredisini güncelleyebiliyor (yetki yükseltme). Lütfen:
+    1. Kullanıcı kaydını güncelleyen uçlarda izin verilen alanlar listesi (allowlist) kullan; role, is_admin, plan, credits gibi alanları istek gövdesinden alma.
+    2. Bu alanları yalnızca sunucu tarafındaki yönetici işlemleri ve ödeme webhook'u değiştirsin.
+    3. Supabase kullanıyorsam bu sütunlar için UPDATE iznini kaldır ya da ayrı bir tabloya taşı.
+    4. Kullanıcının kendi rolünü değiştiremediğini kanıtlayan test yaz.
+
+active.authz.mass_assignment:
+  title: "Uygulaman kayda istenmeyen fazladan alanlar ekletiyor (mass assignment)"
+  description: "Test hesabın kendi kaydını güncellerken gönderdiğimiz ve kayıtta olmayan bir yetki alanını (ör. is_admin) uygulaman kabul edip kaydetti. Alanı hemen geri çektik."
+  why_it_matters: "Sunucu, istekte gelen bütün alanları olduğu gibi veritabanına yazıyor. Saldırgan bilmediğin gizli alanları (yönetici bayrağı, doğrulanmış hesap, kredi) kendisi ekleyebilir."
+  escalation: "Biz yalnızca tek bir alanı ekleyip hemen geri çektik. Uygulamanın başka bir yerinde bu alan okunuyorsa (ör. yönetici paneli is_admin'e bakıyorsa) saldırgan kendini yönetici yapar; doğrulama ve ödeme kontrolleri de aynı yolla atlatılabilir."
+  fix_steps:
+    - "İstek gövdesini doğrudan veritabanına yazma; yalnızca beklenen alanları seçip kopyala (allowlist / şema doğrulama, ör. zod)."
+    - "ORM'de toplu atamayı kapat ya da yazılabilir alanları açıkça listele."
+  fix_prompt: |
+    Uygulamamda mass assignment açığı var: istekteki fazladan alanlar (ör. is_admin) kayda yazılıyor. Lütfen:
+    1. Kayıt oluşturan/güncelleyen tüm uçlarda istek gövdesini bir şema (ör. zod) ile doğrula ve yalnızca izin verilen alanları al.
+    2. ORM'de yazılabilir alanları açıkça listele.
+    3. Fazladan alan gönderildiğinde kaydedilmediğini kanıtlayan test yaz.

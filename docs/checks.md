@@ -602,3 +602,18 @@ Kaçırabilir: kodda adı geçmeyen çıkış uçları, yalnızca arayüzde (tok
 Yakalar: A hesabının JWT'sinde kullanıcı kimliği (`sub`/`user_id`/`uid`) B'ninkiyle değiştirilip (eski imza ya da `alg: none`) doğrulama adresine gönderildiğinde yanıtın B hesabı olarak dönmesi.
 Kaçırabilir: JWT olmayan oturumlar (sunucu tarafı çerez; uygulanamaz), kimliği yanıtta göstermeyen doğrulama adresleri, yalnızca başka uçlarda imza doğrulamayan uygulamalar.
 
+## active.authz.idor_write
+
+Yakalar: A hesabının oturumuyla B'nin KENDİ kaydının güvenli bir metin alanına (başlık, not…; kimlik/iletişim/yetki/zaman alanlarına asla) PATCH ile işaretli değer yazılabilmesi; değişiklik B'nin oturumuyla okunarak kanıtlanır, B'nin oturumuyla hemen geri yüklenir ve doğrulanır. "API yazma" onayı şart.
+Kaçırabilir: yalnızca PUT ya da POST ile güncellenen kayıtlar, güvenli metin alanı olmayan kayıtlar, kendi kaydı keşfedilemeyen koleksiyonlar.
+
+## active.authz.privilege_escalation
+
+Yakalar: hesabın KENDİ kaydında zaten var olan yetki alanlarının (role, is_admin, plan, credits…) PATCH ile yükseltilebilmesi; hemen eski değere döndürülür ve doğrulanır. "API yazma" onayı şart (yönetici listesine düşme gibi yan etki riski).
+Kaçırabilir: yetki alanı ayrı bir tabloda/uçta tutulan uygulamalar (kayıtta görünmez), enum dışı değeri reddeden ama başka geçerli değere izin veren şemalar.
+
+## active.authz.mass_assignment
+
+Yakalar: hesabın KENDİ kaydına, kayıtta OLMAYAN bir yetki alanının (is_admin, yoksa role) PATCH ile eklenip kaydedilmesi (şemasız depolar, toplu atama yapan ORM'ler); alan hemen null'a çekilir.
+Kaçırabilir: yalnızca oluşturma (POST) sırasında toplu atama yapan uçlar, gizli alanı yanıtta göstermeyen uygulamalar (değişiklik kanıtlanamaz).
+

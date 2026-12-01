@@ -138,6 +138,8 @@ phase3_reasons:
   applies_when_error: "Technology detection couldn't be completed."
   no_target: "No endpoint to test was found."
 phase3_untested:
+  no_text_field: "No safe text field (e.g. title, note) to change was found on the test accounts' records; changing another user's record wasn't tried."
+  no_privilege_fields: "No permission field such as role, admin, plan or credits appeared on the test account's own records; privilege escalation wasn't tried."
   no_owned_resources: "No records of the test accounts were found (make sure each account created a sample record); access to another user's record couldn't be tried."
   plan_unknown: "We couldn't tell that the test account is on a free plan (the check address returns no plan info); the paywall wasn't tried."
   check_url_missing: "The check address doesn't belong to this session; whether the session dies after logout couldn't be tried."

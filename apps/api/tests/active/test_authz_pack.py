@@ -73,10 +73,12 @@ def make_ctx(
     check_url: str | None = f"{SITE}/api/me",
     discovery: Discovery | None = None,
     supabase: list[SupabaseProject] | None = None,
+    kinds: frozenset[str] = frozenset(),
+    dry_run: bool = False,
 ) -> tuple[ActiveContext, Recorder]:
     client, recorder, _ = make_client(handler, origins=(SITE, SUPA), max_requests=200)
     guard = MutationGuard(
-        client, MemoryMutationLog(), SCAN_ID, allowed_kinds=frozenset(), dry_run=False
+        client, MemoryMutationLog(), SCAN_ID, allowed_kinds=kinds, dry_run=dry_run
     )
     ctx = ActiveContext(
         scan_id=SCAN_ID,
@@ -95,6 +97,7 @@ def make_ctx(
     ctx.check_url = check_url
     ctx.discovery = discovery or Discovery()
     ctx.supabase = supabase or []
+    ctx.write_kinds = kinds
     return ctx, recorder
 
 

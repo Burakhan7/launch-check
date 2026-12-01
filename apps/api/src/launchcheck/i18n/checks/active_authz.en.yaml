@@ -65,3 +65,49 @@ active.jwt.tampered_identity:
     2. Restrict algorithms to a fixed list and reject alg=none.
     3. Read the user ID only from the verified token.
     4. Write tests proving modified and unsigned tokens get 401.
+
+active.authz.idor_write:
+  title: "A user can change another user's record (IDOR)"
+  description: "One of your test accounts could change a record belonging to the other test account. We undid the change immediately and verified it was undone."
+  why_it_matters: "Your app doesn't check \"does this record belong to this user?\" when updating it. Anyone logged in can change other customers' records."
+  escalation: "We only changed one text field to a marked value between your own two test accounts and reverted it at once. A real attacker can corrupt all your customers' records the same way, change order addresses, or write harmful content into profiles; irreversible data loss and lost trust."
+  fix_steps:
+    - "On every endpoint that updates, check on the server that the record belongs to the logged-in user (UPDATE … WHERE id = ? AND user_id = <session user>)."
+    - "If you use Supabase, write a separate RLS policy for UPDATE: USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id)."
+    - "Return 404 when someone tries to update another user's record."
+  fix_prompt: |
+    My app has an IDOR flaw: a logged-in user can update another user's record. Please:
+    1. Find all API endpoints that update or delete records; add a server-side ownership check to each (only the session user's records).
+    2. If I use Supabase, write RLS policies for UPDATE/DELETE with USING and WITH CHECK.
+    3. Return 404 for another user's record.
+    4. Write a test proving user A cannot update user B's record.
+
+active.authz.privilege_escalation:
+  title: "A user can raise their own role or plan"
+  description: "Your test account could change the permission fields on its own record (e.g. role, admin flag, plan, credits). We undid the change immediately and verified it was undone."
+  why_it_matters: "Which fields a user may change when updating their own profile isn't restricted. Anyone can make themselves an administrator or move to a paid plan."
+  escalation: "We restored the value instantly. A real attacker can make themselves an administrator and reach every user's data and settings, or grant themselves unlimited credits or a paid plan and use the product for free. It goes as far as full takeover of the app."
+  fix_steps:
+    - "On profile update endpoints, accept only allowed fields (e.g. name, avatar); never take fields like role, plan or credits from the request."
+    - "Let only server-side admin actions or the payment webhook change permissions and plans."
+    - "If you use Supabase, move these columns to a separate table or grant column-level UPDATE."
+  fix_prompt: |
+    In my app a user can update their own role/plan/credits (privilege escalation). Please:
+    1. Use an allowlist on endpoints that update the user record; never take role, is_admin, plan, credits from the request body.
+    2. Let only server-side admin actions and the payment webhook change these fields.
+    3. If I use Supabase, remove UPDATE permission on these columns or move them to a separate table.
+    4. Write a test proving a user cannot change their own role.
+
+active.authz.mass_assignment:
+  title: "Your app lets requests add unexpected extra fields (mass assignment)"
+  description: "When your test account updated its own record, your app accepted and saved a permission field we sent that the record didn't have (e.g. is_admin). We removed it immediately."
+  why_it_matters: "The server writes every field in the request straight to the database. An attacker can add hidden fields you don't know about (admin flag, verified account, credits) themselves."
+  escalation: "We only added one field and removed it at once. If another part of the app reads that field (e.g. the admin panel checks is_admin), the attacker becomes an administrator; verification and payment checks can be bypassed the same way."
+  fix_steps:
+    - "Don't write the request body straight to the database; copy only the expected fields (allowlist / schema validation, e.g. zod)."
+    - "Turn off bulk assignment in your ORM or list writable fields explicitly."
+  fix_prompt: |
+    My app has a mass assignment flaw: extra fields in requests (e.g. is_admin) get saved to the record. Please:
+    1. On all endpoints that create/update records, validate the body with a schema (e.g. zod) and take only allowed fields.
+    2. List writable fields explicitly in the ORM.
+    3. Write a test proving extra fields are not saved.

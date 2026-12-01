@@ -13,6 +13,7 @@ Kurallar (koda gömülü, testli):
 - Kuru modda hiçbir istek gitmez; yalnızca plan çıkar.
 """
 
+import contextlib
 import json
 import logging
 import uuid
@@ -37,6 +38,8 @@ logger = logging.getLogger(__name__)
 # Çıkış yolu sinyalleri (session_not_invalidated); başka hiçbir yol end_session ile çağrılamaz
 LOGOUT_WORDS = ("logout", "log-out", "signout", "sign-out", "sign_out", "cikis", "oturumu-kapat")
 CREATE_METHOD = "POST"
+MODIFY_METHOD = "PATCH"
+MAX_MODIFY_FIELDS = 5
 DELETE_METHODS = frozenset({"DELETE", "POST", "PATCH"})  # bazı API'ler silmeyi POST/PATCH ile yapar
 
 
@@ -69,6 +72,31 @@ class CreateSpec:
     # Yanıt gerçekten bir kayıt oluşturduğunu gösteriyor mu (varsayılan: 2xx). Kimlik dönmeyen
     # "200 ok" yanıtları (ör. bir eylem ucu) oluşturma sayılmaz; aksi hâlde sahte yetim raporlanır.
     created: Callable[[ActiveResponse], bool] | None = None
+
+
+@dataclass(frozen=True)
+class ModifySpec:
+    """Seviye B yazma testleri (B2.5): VAR OLAN bir test hesabı kaydında alanları değiştir, kanıtla,
+    eski değerlere geri yükle, doğrula. `original`: değişen alanların önceki değerleri (alan yoksa
+    None). Değişikliği yapan oturum (`write_headers`) ile geri yükleyen/okuyan oturum (kaydın
+    sahibi, `owner_headers`) farklı olabilir (idor_write)."""
+
+    label: str
+    url: str  # tekil kaydın adresi
+    record_id: str
+    id_field: str
+    changes: dict[str, Any]
+    original: dict[str, Any]
+    write_headers: dict[str, str] = field(repr=False)
+    owner_headers: dict[str, str] = field(repr=False)
+    kind: str = "api"
+
+
+@dataclass(frozen=True)
+class ModifyResult:
+    changed: bool  # değişiklik kaydın sahibinin okumasında görüldü
+    response: ActiveResponse  # değişiklik isteğinin yanıtı (kanıt)
+    restored: bool
 
 
 @dataclass(frozen=True)
@@ -223,6 +251,66 @@ class MutationGuard:
             return None
         return await self._client.write(self._permit, method, url, headers=headers)
 
+    async def modify(self, spec: ModifySpec) -> ModifyResult | None:
+        """Yap → kanıtla → HEMEN geri al → doğrula. Geri yükleme tutmazsa tarama sonu temizliğine
+        (run_cleanup) bırakılır; orada da tutmazsa yetim raporlanır. Kuru modda None."""
+        if spec.kind not in self.allowed_kinds:
+            raise MutationError(f"{spec.kind} yazma testleri için onay verilmedi")
+        if not spec.changes or set(spec.changes) != set(spec.original):
+            raise MutationError("değişen ve geri yüklenecek alanlar aynı olmalı")
+        if len(spec.changes) > MAX_MODIFY_FIELDS:
+            raise MutationError("tek seferde en fazla 5 alan")
+        if not self._client.scope.is_in_scope(spec.url):
+            raise MutationError("kapsam dışı yazma")
+        if not _references(WriteRequest(MODIFY_METHOD, spec.url), spec.record_id):
+            raise MutationError("değişiklik yalnızca hedef kaydın adresine")
+        target_ref = url_template(spec.url)
+        if self.dry_run:
+            self.plan.add(PlannedWrite(spec.label, MODIFY_METHOD, target_ref))
+            return None
+        sentinel = new_sentinel(self._scan_id)
+        try:
+            log_id = await self._log.pending(sentinel, target_ref)
+        except Exception as exc:
+            raise MutationError("telafi kaydı yazılamadı; yazma yapılmadı") from exc
+        response = await self._client.write(
+            self._permit, MODIFY_METHOD, spec.url, json=spec.changes, headers=spec.write_headers
+        )
+        if not 200 <= response.status < 300:
+            await self._log.finish(log_id, "done")  # reddedildi: geri alınacak bir şey yok
+            return ModifyResult(False, response, True)
+        changed = _has_values(await self._read(spec), spec.id_field, spec.record_id, spec.changes)
+        restore = WriteRequest(
+            MODIFY_METHOD, spec.url, json=dict(spec.original), headers=spec.owner_headers
+        )
+        check = WriteRequest("GET", spec.url, headers=spec.owner_headers)
+
+        def restored(r: ActiveResponse) -> bool:
+            return _has_values(r, spec.id_field, spec.record_id, spec.original)
+
+        comp = Compensation(spec.record_id, restore, check, restored)
+        done = False
+        with contextlib.suppress(Exception):
+            await self._client.write(
+                self._permit,
+                MODIFY_METHOD,
+                spec.url,
+                json=dict(spec.original),
+                headers=spec.owner_headers,
+                cleanup=True,
+            )
+            done = restored(await self._read(spec))
+        if done:
+            await self._log.finish(log_id, "done")
+        else:
+            self.pending.append(PendingUndo(log_id, sentinel, target_ref, comp))
+        return ModifyResult(changed, response, done)
+
+    async def _read(self, spec: ModifySpec) -> ActiveResponse:
+        return await self._client.write(
+            self._permit, "GET", spec.url, headers=spec.owner_headers, cleanup=True
+        )
+
     async def create(self, spec: CreateSpec) -> CreatedRecord | None:
         """İşaretli yeni bir kayıt oluşturur. Kuru modda ya da oluşturma başarısızsa None."""
         if spec.kind not in ("baas", "api"):
@@ -294,3 +382,35 @@ class MutationGuard:
     @property
     def log(self) -> MutationLogSink:
         return self._log
+
+
+def _record_in(response: ActiveResponse, id_field: str, record_id: str) -> dict[str, Any] | None:
+    """Yanıttaki hedef kayıt: düz nesne, `{data: {...}}`, ya da liste (Supabase)."""
+    try:
+        data = json.loads(response.body)
+    except ValueError:
+        return None
+    candidates: list[Any] = []
+    if isinstance(data, list):
+        candidates = data
+    elif isinstance(data, dict):
+        candidates = [data] + [v for v in data.values() if isinstance(v, dict)]
+        candidates += [x for v in data.values() if isinstance(v, list) for x in v]
+    return next(
+        (c for c in candidates if isinstance(c, dict) and str(c.get(id_field)) == record_id), None
+    )
+
+
+def _has_values(
+    response: ActiveResponse, id_field: str, record_id: str, values: dict[str, Any]
+) -> bool:
+    """Kayıt `values`'u taşıyor mu. Beklenen None: alan yok ya da null (eklenen alanın geri
+    alınması)."""
+    if not 200 <= response.status < 300:
+        return False
+    record = _record_in(response, id_field, record_id)
+    if record is None:
+        return False
+    return all(
+        record.get(k) == v if v is not None else record.get(k) is None for k, v in values.items()
+    )

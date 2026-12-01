@@ -139,6 +139,8 @@ phase3_reasons:
   no_target: "Test edilecek bir uç bulunamadı."
 # Testlerin güvenlik gereği bilinçli olarak denemediği alt kısımlar
 phase3_untested:
+  no_text_field: "Test hesaplarının kayıtlarında değiştirilebilecek güvenli bir metin alanı (ör. başlık, not) bulunamadı; başkasının kaydını değiştirme denenmedi."
+  no_privilege_fields: "Test hesabının kendi kayıtlarında rol, yönetici, plan ya da kredi gibi bir yetki alanı görünmedi; yetki yükseltme denenmedi."
   no_owned_resources: "Test hesaplarının kendi kaydı bulunamadı (her hesapla bir örnek kayıt oluşturduğundan emin ol); başkasının kaydına erişim denenemedi."
   plan_unknown: "Test hesabının ücretsiz planda olduğu anlaşılamadı (doğrulama adresi plan bilgisi döndürmüyor); ödeme duvarı denenmedi."
   check_url_missing: "Doğrulama adresi bu oturuma ait değil; çıkıştan sonra oturumun düşüp düşmediği denenemedi."

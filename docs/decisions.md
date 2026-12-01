@@ -1187,3 +1187,20 @@ Herkese açık `api` kapalı kaldı (`/api/phase3` 404). Faz 3 yalnızca `127.0.
   - Değiştirilmiş token yalnızca o istekte bellekte; kanıta girmiyor.
 - **Paket adları:** `authz` ve `jwt` (id biçimi `active.<paket>.<ad>`). Metinler `i18n/checks/active_authz.*.yaml`.
 
+## 2026-12-01 — Faz 3 Aşama 2 / B2.5: authz yazma testleri
+
+- **guard.modify (yeni dar yol):**
+  - Var olan kayıtta yalnızca PATCH; yalnızca hedef kaydın adresi; en fazla 5 alan; değişen alanlar ile geri yüklenecek alanlar birebir aynı.
+  - Sıra: önce `mutation_log`, sonra değişiklik, sonra kaydın SAHİBİNİN oturumuyla geri okuyup kanıt. Ardından hemen sahibin oturumuyla eski değerler yazılıyor ve geri okunarak doğrulanıyor.
+  - Geri yükleme tutmazsa kayıt `run_cleanup`'a bırakılıyor (tarama sonunda tekrar deneniyor); orada da tutmazsa yetim olarak kimliğiyle raporlanıyor.
+  - Değişiklik reddedilirse (4xx) geri alınacak bir şey yok.
+  - Geri okuma ve geri yükleme iptal/bütçe engellerine takılmıyor (`cleanup=True`), kapsam ve denetim logu geçerli.
+  - Kuru modda yalnızca plan.
+- **Onay:** üç test de `write_kind="api"`. "Uygulama API'ne yazma" onayı yoksa hiç çalışmıyor ("atlandı"). Spec §6.3: yetki yükseltme yan etki taşıyabilir.
+- **Alan seçimi (asla dokunulmayanlar):** kimlik, e-posta, parola/token/secret, rol/admin/plan (yalnızca yetki testinde), durum, zaman damgası, sahip, telefon.
+  - `idor_write` önce başlık/not/içerik gibi alanları seçiyor; değer `launchcheck-test-<tarama>`.
+  - `privilege_escalation` yalnızca kayıtta ZATEN olan yetki alanlarını uyumlu türde yükseltiyor (rol → admin, bayrak → true, plan → enterprise, kredi → +1.000.000).
+  - `mass_assignment` kayıtta OLMAYAN `is_admin` (varsa `role`) alanını ekliyor; geri alma null'a çekmek (yok/null eşdeğer).
+- **Elde edilen yetki kullanılmıyor:** değişiklikten sonra yalnızca kanıt okuması ve geri yükleme yapılıyor; başka hiçbir istek atılmıyor (§6.3).
+- **Kanıt:** değişen alan adları, geri alındı mı, kim kimin kaydında. Değerler yok.
+
