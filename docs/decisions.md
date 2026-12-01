@@ -1273,3 +1273,16 @@ Yerel stack (Faz 3 + Seviye B açık, kasa anahtarı, worker-active + worker-dee
   - Faz 3 yayına açılırken (Aşama 3) bookmarklet ilk canlı kontrol listesinde.
 - **Aşama 2 tamamlandı.** Faz 3 hâlâ `LC_PHASE3_ENABLED` ile kapalı; açılış Aşama 3'teki ödeme/yasal kapısına bağlı.
 
+### B2.8 ek: yardımcı kod (bookmarklet) canlıda
+
+- Yerel stack + yerel web (`http://localhost:3300`, Faz 3 ve Seviye B açık). Burakhan kendi Chrome'unda kurulum arayüzünün tamamını izledi:
+  1. site sahipliği (DNS TXT),
+  2. backend'siz devam,
+  3. "Seviye A + B",
+  4. doğrulama adresi,
+  5. "Yardımcı kod" sekmesi, bağlantıyı yer imlerine sürükleme,
+  6. gerçek HTTPS demo uygulamada (`vuln.sonoyun.space/app/login`) A ve B ile giriş,
+  7. yer imine tıklama.
+- Sonuç: yardımcı sekme açıldı ve "doğrulandı" dedi; kurulum ekranı kendiliğinden güncellendi. Kurulum kayıtlarında iki hesap `valid / helper`. Bu, bookmarklet'in localStorage'dan token'ı bulduğunu, `#` ile taşıdığını, yardımcı sayfanın aynı origin'den gönderdiğini ve sunucunun gerçek siteye karşı doğruladığını kanıtlıyor.
+- Yol üstünde düzeltilen: `apps/web/Dockerfile`, `next.config` rewrites'ı derlemede sabitliyordu ve varsayılan `localhost:8000` kapsayıcı içinde yanlıştı. Derleme aşamasına `API_INTERNAL_URL=http://api:8000` eklendi. Prod'da Caddy `/api`'yi doğrudan api'ye verdiği için davranış değişmiyor; bu yalnızca Caddy'siz çalışmada doğru yedek.
+
