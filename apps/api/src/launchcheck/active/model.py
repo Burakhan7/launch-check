@@ -32,6 +32,10 @@ class ActiveCheck(Check):
     accounts: ClassVar[int] = 0
     # Çalışma sırası (küçük önce). Oturumu sonlandıran test (çıkış) en sona kalır
     order: ClassVar[int] = 0
+    # A+B taramasında giriş yapmış hâlde TEKRAR koşulur mu (B2.6). Yalnızca uçları/parametreleri
+    # yoklayan, sonucu "kimin verisi" yorumuna bağlı olmayan testler (injection, hata sızıntısı,
+    # yönlendirme). "Giriş yapmadan veri" gibi testler oturumla koşarsa kendi veriyi açık sanar.
+    authed_rerun: ClassVar[bool] = False
     mutates: ClassVar[bool] = False  # yazma yapıyorsa ayrı onay gerekir
     # Yazmanın türü (§10.1): "baas" = Supabase/Firebase veri katmanı (varsayılan açık onay),
     # "api" = uygulamanın kendi API'si (yan etki riski; varsayılan kapalı onay)
@@ -77,6 +81,8 @@ def _validate(cls: type[ActiveCheck]) -> None:
         raise ValueError(f"{check_id}: pack, id'deki paket adıyla uyuşmuyor")
     if cls.level not in ("A", "B"):
         raise ValueError(f"{check_id}: level A veya B olmalı")
+    if cls.authed_rerun and (cls.level != "A" or cls.mutates):
+        raise ValueError(f"{check_id}: oturumla tekrar yalnızca yazmayan A testlerinde")
     accounts_ok = cls.accounts == 0 if cls.level == "A" else cls.accounts in (1, 2)
     if not accounts_ok:
         raise ValueError(f"{check_id}: A testi oturum istemez; B testi 1 ya da 2 oturum ister")

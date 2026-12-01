@@ -384,3 +384,93 @@ async def test_auth_discovery_in_scan_detects_expired_session(sessionmaker: SM) 
     }
     assert accounts["b"] == {"state": "expired"}
     assert "user-a" not in json.dumps(phase3)  # kimlik/kayıt değerleri rapora girmez
+
+
+# --- B2.6: A testlerinin giriş yapmış hâlde tekrarı
+
+
+def rerun_check(check_id: str, rerun: bool = True) -> Any:
+    """Uç listesindeki her adrese gider; 'SQL hatası' görürse bulgu (yol başına)."""
+
+    async def body(ctx: ActiveContext) -> None:
+        return None
+
+    cls = fake_check(check_id, body)
+
+    async def run(self: Any, ctx: ActiveContext) -> list[Any]:
+        found = []
+        for url in ctx.discovery.endpoints:
+            response = await ctx.client.get(url)
+            if "SQL hatası" in response.text():
+                found.append(self.finding({"path": url.removeprefix(SITE), "param": "q"}))
+        return found
+
+    cls.run = run
+    cls.authed_rerun = rerun
+    return cls
+
+
+def rerun_app(request: httpx.Request) -> httpx.Response:
+    authed = request.headers.get("authorization") == f"Bearer {JWT_A}"
+    path = request.url.path
+    if path == "/":
+        script = '<script>fetch("/api/public");fetch("/api/private")</script>'
+        return httpx.Response(
+            200, html=script if authed else '<script>fetch("/api/public")</script>'
+        )
+    if path == "/api/me":
+        return httpx.Response(200, json={"id": "user-a"}) if authed else httpx.Response(401)
+    if path == "/api/public":
+        return httpx.Response(200, text="SQL hatası: syntax error")  # iki turda da görülür
+    if path == "/api/private":
+        return httpx.Response(200, text="SQL hatası" if authed else "giriş gerekli")
+    return httpx.Response(404)
+
+
+async def test_a_checks_rerun_with_session_add_only_new_findings(sessionmaker: SM) -> None:
+    scan_id, token = await seed(
+        sessionmaker,
+        level="A+B",
+        options={"check_url": f"{SITE}/api/me", "sessions": {"a": "valid"}},
+    )
+    v, _ = await seeded_vault(scan_id, {"a": session("a")})
+    h = Harness(sessionmaker, token, handler=rerun_app, vault=v)
+    h.registry.register(rerun_check("active.fake.sqlish"))
+    h.registry.register(rerun_check("active.fake.not_rerun", rerun=False))
+    scan = await h.run(scan_id)
+    results = scan.meta["phase3"]["results"]
+    assert results["active.fake.sqlish"]["findings"] == 2  # public (iki turda bir kez) + private
+    assert results["active.fake.sqlish"]["authed_findings"] == 1
+    assert results["active.fake.not_rerun"]["findings"] == 1  # tekrar koşmadı
+    async with sessionmaker() as s:
+        rows = (await s.scalars(select(FindingRow))).all()
+    private = [r for r in rows if r.evidence.get("path") == "/api/private"]
+    assert len(private) == 1 and private[0].evidence["as_account"] == "a"
+    assert sum(r.evidence.get("path") == "/api/public" for r in rows) == 2  # her test bir kez
+    authed_requests = [r for r in h.recorder.requests if "authorization" in r.headers]
+    assert authed_requests and all(r.url.host == "siten.com" for r in authed_requests)
+
+
+async def test_session_injecting_client_only_for_bound_origin() -> None:
+    from launchcheck.active.auth.client import SessionInjectingClient
+
+    client, recorder, _ = make_client(origins=(SITE, SUPA))
+    wrapped = SessionInjectingClient(client, session("a"))
+    await wrapped.get(f"{SITE}/x")
+    await wrapped.get(f"{SUPA}/rest/v1/t")
+    assert recorder.requests[0].headers["authorization"] == f"Bearer {JWT_A}"
+    assert "authorization" not in recorder.requests[1].headers
+    assert wrapped.scope is client.scope
+
+
+def test_rerun_flag_only_on_non_writing_a_checks() -> None:
+    from launchcheck.active.model import ActiveRegistry
+
+    registry = ActiveRegistry()
+    writer = fake_check("active.fake.writer", get_one, write_kind="api")
+    writer.authed_rerun = True
+    b_level = fake_check("active.fake.blevel", get_one, level="B")
+    b_level.authed_rerun = True
+    for cls in (writer, b_level):
+        with pytest.raises(ValueError):
+            registry.register(cls)

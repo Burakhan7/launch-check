@@ -71,6 +71,8 @@ class CheckResult:
     findings: int = 0
     # Testin güvenlik gereği bilinçli olarak yapmadığı alt kısımlar (ör. "volatile_rpc")
     untested: list[str] = field(default_factory=list)
+    # Seviye B (B2.6): giriş yapmış tekrar turunda bulunan, oturumsuz turda olmayan bulgu sayısı
+    authed_findings: int = 0
 
     def to_json(self) -> dict[str, Any]:
         data = asdict(self)

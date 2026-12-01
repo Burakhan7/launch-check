@@ -74,6 +74,7 @@ class RedirectOpen(GenericCheck):
 
     id: ClassVar[str] = "active.generic.redirect_open"
     default_severity: ClassVar[Severity] = Severity.MEDIUM
+    authed_rerun: ClassVar[bool] = True
 
     async def run(self, ctx: ActiveContext) -> list[Finding]:  # type: ignore[override]
         """Yol başına tüm parametreler TEK istekte denenir; yönlendirme görülürse parametre

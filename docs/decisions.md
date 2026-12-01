@@ -1204,3 +1204,22 @@ Herkese açık `api` kapalı kaldı (`/api/phase3` 404). Faz 3 yalnızca `127.0.
 - **Elde edilen yetki kullanılmıyor:** değişiklikten sonra yalnızca kanıt okuması ve geri yükleme yapılıyor; başka hiçbir istek atılmıyor (§6.3).
 - **Kanıt:** değişen alan adları, geri alındı mı, kim kimin kaydında. Değerler yok.
 
+## 2026-12-01 — Faz 3 Aşama 2 / B2.6: A testlerini giriş yapmış hâlde tekrar koşma
+
+- **Hangi testler (`ActiveCheck.authed_rerun`):** yalnızca uçları/parametreleri yoklayan ve sonucu "kimin verisi" yorumuna bağlı olmayan, yazmayan A testleri:
+  - injection ailesi (SQL, NoSQL, komut, SSTI),
+  - ayrıntılı hata mesajları,
+  - açık yönlendirme.
+  - Model bu işareti B testlerinde ve yazan testlerde kayıt anında reddediyor.
+- **Neden hepsi değil:**
+  - "Giriş yapmadan veri" (`api_unauth_data`, `idor_unauth_object_read`) ve Supabase/Firebase okuma testleri oturumla koşarsa kullanıcının KENDİ verisini açık sanar (yanlış pozitif).
+  - Yazan A testleri (mass assignment, upload, webhook) Seviye B'nin kendi yazma testleriyle zaten kapsanıyor.
+- **Nasıl:**
+  - Bağlam kopyalanıyor. İstemci, oturumun bağlı olduğu origin'lere giden okuma isteklerine oturumu ekleyen bir sarmalayıcıyla değiştiriliyor (`SessionInjectingClient`; başka origin'lere oturumsuz). Uç listesi giriş yapınca bulunan uçlarla genişletiliyor.
+  - Test kodu değişmiyor.
+  - Yalnızca oturumsuz turda SAFE/VULNERABLE olan testler tekrar koşuyor; "uygulanamaz/atlandı/hata" olanlar koşmuyor.
+- **Bulgular:**
+  - Yalnızca oturumsuz turda OLMAYAN bulgular ekleniyor (anahtar: yol/parametre/yöntem/tür). Kanıtta `as_account`, sonuçta `authed_findings`.
+  - Tekrar turundaki hata ya da "uygulanamaz" ilk turun sonucunu değiştirmiyor.
+- **Hesap:** ilk geçerli hesap. Uç listesi tüm geçerli hesapların uçlarının birleşimi.
+

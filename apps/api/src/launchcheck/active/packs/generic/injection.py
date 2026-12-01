@@ -83,6 +83,7 @@ def different(a: ActiveResponse, b: ActiveResponse) -> bool:
 
 class InjectionCheck(GenericCheck):
     default_severity: ClassVar[Severity] = Severity.CRITICAL
+    authed_rerun: ClassVar[bool] = True
 
     async def _targets(self, ctx: ActiveContext) -> list[tuple[Target, ActiveResponse]]:
         ctx.untested("post_injection")

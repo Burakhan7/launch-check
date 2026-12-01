@@ -40,6 +40,7 @@ class VerboseErrors(GenericCheck):
 
     id: ClassVar[str] = "active.generic.verbose_errors"
     default_severity: ClassVar[Severity] = Severity.MEDIUM
+    authed_rerun: ClassVar[bool] = True
 
     async def run(self, ctx: ActiveContext) -> list[Finding]:  # type: ignore[override]
         base = root(ctx)

@@ -13,6 +13,8 @@ collector'lar) import etmez ve çağırmaz (tests/active/test_phase_separation.p
 
 import asyncio
 import contextlib
+import dataclasses
+import json
 import logging
 import time
 import uuid
@@ -26,6 +28,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from launchcheck.active.audit import AuditLog, AuditSink, AuditWriteError, DbAuditSink
+from launchcheck.active.auth.client import SessionInjectingClient
 from launchcheck.active.auth.discovery import AccountDiscovery
 from launchcheck.active.auth.vault import SessionVault, VaultError, redact, redaction_terms
 from launchcheck.active.backends import (
@@ -457,6 +460,8 @@ class ActiveOrchestrator:
                     to_run.sort(key=lambda c: (c.order, c.id))
                     state.results.update(decided)
                     await self._run_checks(to_run, ctx, killswitch, events, state)
+                    if "B" in ctx.level:
+                        await self._rerun_authed(to_run, ctx, killswitch, state)
             except TimeoutError as exc:
                 raise ScanAborted(AbortReason.TIMEOUT) from exc
             finally:
@@ -580,6 +585,59 @@ class ActiveOrchestrator:
             state.results[check.id] = result
             state.findings += [(check, f) for f in found]
 
+    async def _rerun_authed(
+        self,
+        checks: list[ActiveCheck],
+        ctx: ActiveContext,
+        killswitch: KillSwitch,
+        state: RunState,
+    ) -> None:
+        """B2.6: işaretli A testleri giriş yapmış hâlde, giriş yapınca bulunan uçlar da eklenerek
+        tekrar koşar. Yalnızca oturumsuz turda OLMAYAN bulgular eklenir (`as_account`). Hata ya da
+        "uygulanamaz" tekrar turunda sonucu değiştirmez."""
+        valid = ctx.valid_accounts()
+        if not valid:
+            return
+        account = valid[0]
+        endpoints = list(
+            dict.fromkeys(
+                [u for a in valid if a in ctx.account_views for u in ctx.account_views[a].endpoints]
+                + ctx.discovery.endpoints
+            )
+        )
+        authed = dataclasses.replace(
+            ctx,
+            client=SessionInjectingClient(ctx.client, ctx.sessions[account]),  # type: ignore[arg-type]
+            discovery=dataclasses.replace(ctx.discovery, endpoints=endpoints),
+            untested_parts={},
+        )
+        for check in checks:
+            result = state.results.get(check.id)
+            if not check.authed_rerun or result is None:
+                continue
+            if result.status not in (CheckStatus.SAFE, CheckStatus.VULNERABLE):
+                continue
+            await killswitch.check()
+            authed.current_check = check.id
+            try:
+                found = [f for f in await check.run(authed) if f.check_id == check.id]
+            except CheckOutcomeSignal:
+                continue
+            except (ScanAborted, AuditWriteError):
+                raise
+            except Exception as exc:
+                logger.warning("oturumlu tekrar başarısız: %s (%s)", check.id, type(exc).__name__)
+                continue
+            seen = {_finding_key(f) for c, f in state.findings if c.id == check.id}
+            new = [f for f in found if _finding_key(f) not in seen]
+            for finding in new:
+                finding.evidence["as_account"] = account
+                state.findings.append((check, finding))
+            if new:
+                result.status = CheckStatus.VULNERABLE
+                result.findings += len(new)
+                result.authed_findings = len(new)
+
     async def _watchdog(
         self,
         killswitch: KillSwitch,
@@ -680,3 +738,13 @@ async def _fingerprint(session: AsyncSession, origin: str) -> dict[str, Any]:
         "framework": meta.get("framework"),
         "detected": {k: v for k, v in meta.items() if k in ("supabase", "firebase", "backends")},
     }
+
+
+def _finding_key(finding: Finding) -> str:
+    """Aynı açığın iki turda iki kez sayılmaması için: yol/parametre/yöntem/tür."""
+    evidence = finding.evidence
+    return json.dumps(
+        {k: evidence.get(k) for k in ("path", "param", "method", "kinds", "url") if k in evidence},
+        sort_keys=True,
+        default=str,
+    )

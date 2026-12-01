@@ -75,3 +75,47 @@ class AuthedClient:
 
     async def head(self, url: str, **kwargs: Any) -> ActiveResponse:
         return await self.request("HEAD", url, **kwargs)
+
+
+class SessionInjectingClient:
+    """B2.6: Seviye A testlerini giriş yapmış hâlde tekrar koşmak için `ActiveClient` yerine geçer.
+    Oturumun bağlı olduğu origin'lere giden OKUMA isteklerine oturum başlığını ekler; diğer
+    origin'lere oturumsuz gider (oturum asla bağlı olmadığı yere gitmez). Yazma yolu (guard) ve
+    diğer her şey alttaki istemciye aynen devredilir."""
+
+    def __init__(self, client: ActiveClient, session: AuthSession) -> None:
+        self._client = client
+        self._session = session
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._client, name)
+
+    @property
+    def scope(self) -> Scope:
+        return self._client.scope
+
+    def _headers(self, url: str, headers: Mapping[str, str] | None) -> Mapping[str, str] | None:
+        if origin_of(url) in self._session.origins:
+            return session_headers(self._session, url, headers)
+        return headers
+
+    async def request(
+        self,
+        method: str,
+        url: str,
+        *,
+        headers: Mapping[str, str] | None = None,
+        params: Mapping[str, str] | None = None,
+    ) -> ActiveResponse:
+        return await self._client.request(
+            method, url, headers=self._headers(url, headers), params=params
+        )
+
+    async def get(self, url: str, **kwargs: Any) -> ActiveResponse:
+        return await self.request("GET", url, **kwargs)
+
+    async def head(self, url: str, **kwargs: Any) -> ActiveResponse:
+        return await self.request("HEAD", url, **kwargs)
+
+    async def options(self, url: str, **kwargs: Any) -> ActiveResponse:
+        return await self.request("OPTIONS", url, **kwargs)
