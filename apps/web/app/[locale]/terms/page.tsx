@@ -56,7 +56,7 @@ export default async function TermsPage() {
             {CONTACT_EMAIL}
           </a>
           {" · "}
-          {legal.controllerName}, {legal.controllerCity}
+          {legal.controllerName} ({legal.brand}), {legal.address}
         </p>
       </section>
     </article>

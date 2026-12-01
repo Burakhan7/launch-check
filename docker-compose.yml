@@ -22,7 +22,6 @@ services:
       args:
         # Derleme sırasında sayfalara gömülür: sitedeki tek iletişim adresi ve sitenin kökü
         # (canonical, hreflang, paylaşım görselleri)
-        NEXT_PUBLIC_CONTACT_EMAIL: ${NEXT_PUBLIC_CONTACT_EMAIL:-}
         NEXT_PUBLIC_SITE_URL: ${LC_PUBLIC_BASE_URL:-}
     restart: unless-stopped
     environment:

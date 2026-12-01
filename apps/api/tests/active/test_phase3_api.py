@@ -155,7 +155,7 @@ async def test_scan_created_with_immutable_consent_record(
     vid = await verified_id(p3)
     response = await p3.post(
         "/api/phase3/scans",
-        json={"verification_id": vid, "consent": True, "consent_text_version": 1},
+        json={"verification_id": vid, "consent": True, "consent_text_version": 2},
     )
     assert response.status_code == 202
     scan_id = response.json()["scan_id"]
@@ -169,7 +169,7 @@ async def test_scan_created_with_immutable_consent_record(
         assert scan.scope == {"origins": ["https://siten.com"]}
         consent = await session.get(ConsentRecord, scan.consent_id)
         assert consent is not None
-        assert consent.consent_text_version == "1"
+        assert consent.consent_text_version == "2"
         # Varsayılan yazma onayları: BaaS açık, uygulama API'si kapalı (§10.1)
         assert consent.allow_baas_writes is True and consent.allow_api_writes is False
         assert scan.options == {"write_baas": True, "write_api": False, "backends": []}
@@ -194,11 +194,43 @@ async def test_scan_refused_when_salt_missing(
 
 
 async def test_consent_text_versions(p3: AsyncClient) -> None:
-    for lang in ("tr", "en"):
+    """v2 (PHASE3-UYUM U5): IP özeti, yazma türleri ve geri alma, Seviye B test hesabı uyarısı,
+    oturum/parola işleme, çıkış testi, saklama süresi."""
+    must = {
+        "tr": (
+            "özet",
+            "launchcheck-test",
+            "geri al",
+            "gerçek müşteri",
+            "parola",
+            "çıkış testi",
+            "7 gün",
+        ),
+        "en": (
+            "digest",
+            "launchcheck-test",
+            "undo",
+            "real customer",
+            "password",
+            "logout test",
+            "7 days",
+        ),
+    }
+    for lang, words in must.items():
         data = (await p3.get(f"/api/phase3/consent?lang={lang}")).json()
-        assert data["version"] == "1" and len(data["body"]) >= 5
+        assert data["version"] == "2" and len(data["body"]) >= 8
         joined = " ".join(data["body"]).lower()
-        assert ("özet" in joined) if lang == "tr" else ("summary" in joined)
+        assert [w for w in words if w not in joined] == []
+
+
+async def test_consent_v1_is_outdated(p3: AsyncClient) -> None:
+    """Metin değişti: eski sürümü (v1) okuyup onaylayan istek yeni metni görmeli."""
+    vid = await verified_id(p3)
+    response = await p3.post(
+        "/api/phase3/scans",
+        json={"verification_id": vid, "consent": True, "consent_text_version": 1},
+    )
+    assert response.status_code == 409 and response.json()["error"]["code"] == "consent_outdated"
 
 
 async def _scan(sessionmaker: SM, status: ScanStatus, phase: int = 3) -> uuid.UUID:

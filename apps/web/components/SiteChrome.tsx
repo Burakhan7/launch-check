@@ -1,6 +1,5 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { CONTACT_URL } from "@/lib/site";
 import { LazyThemeSwitcher } from "./LazyThemeSwitcher";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { LogoMark } from "./Logo";
@@ -44,12 +43,15 @@ export async function Footer() {
           <Link href="/terms" className={`${TAP} hover:text-brand`}>
             {t("terms")}
           </Link>
+          <Link href="/cookies" className={`${TAP} hover:text-brand`}>
+            {t("cookies")}
+          </Link>
           <Link href="/bot" className={`${TAP} hover:text-brand`}>
             {t("bot")}
           </Link>
-          <a href={CONTACT_URL} className={`${TAP} hover:text-brand`}>
+          <Link href="/contact" className={`${TAP} hover:text-brand`}>
             {t("contact")}
-          </a>
+          </Link>
           {/* Rare UI lisansı görünür atıf ister */}
           <a href="https://rareui.com" className={`${TAP} hover:text-brand`} rel="noopener">
             {t("rareUi")}

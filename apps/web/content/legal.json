@@ -1,16 +1,127 @@
 {
-  "_note": "TASLAK: Gizlilik ve kullanım şartları metinleri hukukçu kontrolünden geçmeden Faz 3'te ödeme açılmayacak (docs/PRE_PHASE3.md A4). Bu dosya yasal bilgilerin tek kaynağıdır; iletişim adresi NEXT_PUBLIC_CONTACT_EMAIL'den gelir. Boş veya köşeli parantezli yer tutucu alan varsa prod derlemesi durur (scripts/check-legal.mjs).",
-  "updated": "2026-11-28",
+  "_note": "Yasal ve iletişim bilgilerinin TEK kaynağı (docs/PHASE3-UYUM-ILETISIM-KVKK.md). Sitede hiçbir yere e-posta/adres/unvan sabit yazılmaz; hepsi buradan okunur. Boş, biçimsiz ya da yer tutucu alan varsa derleme durur (scripts/check-legal.mjs). Saklama süreleri backend sabitleriyle testte eşleştirilir (apps/api/tests/test_legal_retention.py).",
+  "updated": "2026-12-01",
   "controller": {
+    "type": "gercek_kisi",
     "name": "Burakhan Gültoplar",
-    "city": "Yunusemre, Manisa"
+    "brand": "Bglabs",
+    "address": "Yunusemre, Manisa",
+    "email": "burakhangultoplar777@gmail.com",
+    "kvkkEmail": "burakhangultoplar777@gmail.com",
+    "phone": ""
   },
   "hosting": {
     "provider": "Hetzner Online GmbH",
-    "country": { "tr": "Almanya", "en": "Germany" }
+    "country": {
+      "tr": "Finlandiya",
+      "en": "Finland"
+    }
   },
   "transferBasis": {
-    "tr": "KVKK m.9 kapsamında, sunucu sağlayıcımız Hetzner Online GmbH ile imzalanan ve Kişisel Verileri Koruma Kurulu'na bildirilen standart sözleşme.",
-    "en": "A standard contract under Article 9 of the Turkish Personal Data Protection Law (KVKK), signed with our hosting provider Hetzner Online GmbH and notified to the Personal Data Protection Board."
-  }
+    "tr": "Bu aktarım, hizmeti kullanırken yaptığın açık talep ve verdiğin onay kapsamında gerçekleşir. Aktarımın hukuki değerlendirmesi kendi durumuna göre değişebilir.",
+    "en": "This transfer takes place within the scope of the explicit request you make and the consent you give when using the service. The legal assessment of the transfer may differ depending on your own situation."
+  },
+  "thirdParties": [
+    {
+      "name": "Google (Chrome UX Report)",
+      "purpose": {
+        "tr": "Derin taramada gerçek kullanıcı hız verisi",
+        "en": "Real-user speed data in the deep scan"
+      },
+      "shared": {
+        "tr": "yalnızca taranan sitenin adresi",
+        "en": "only the scanned site's address"
+      },
+      "country": {
+        "tr": "ABD / AB",
+        "en": "USA / EU"
+      }
+    },
+    {
+      "name": "crt.sh (Sectigo)",
+      "purpose": {
+        "tr": "Derin taramada sertifika kayıtlarından alt alan adlarını bulma",
+        "en": "Finding subdomains from certificate logs in the deep scan"
+      },
+      "shared": {
+        "tr": "yalnızca taranan sitenin alan adı",
+        "en": "only the scanned site's domain name"
+      },
+      "country": {
+        "tr": "Birleşik Krallık",
+        "en": "United Kingdom"
+      }
+    },
+    {
+      "name": "SSLMate (Cert Spotter)",
+      "purpose": {
+        "tr": "Derin taramada sertifika kayıtlarından alt alan adlarını bulma",
+        "en": "Finding subdomains from certificate logs in the deep scan"
+      },
+      "shared": {
+        "tr": "yalnızca taranan sitenin alan adı",
+        "en": "only the scanned site's domain name"
+      },
+      "country": {
+        "tr": "ABD",
+        "en": "USA"
+      }
+    },
+    {
+      "name": "Internet Archive (Wayback Machine)",
+      "purpose": {
+        "tr": "Derin taramada sitenin eski adreslerini bulma",
+        "en": "Finding the site's old addresses in the deep scan"
+      },
+      "shared": {
+        "tr": "yalnızca taranan sitenin alan adı",
+        "en": "only the scanned site's domain name"
+      },
+      "country": {
+        "tr": "ABD",
+        "en": "USA"
+      }
+    },
+    {
+      "name": "rdap.org ve alan adının kayıt kuruluşu",
+      "purpose": {
+        "tr": "Derin taramada alan adının bitiş tarihini öğrenme",
+        "en": "Finding the domain's expiry date in the deep scan"
+      },
+      "shared": {
+        "tr": "yalnızca taranan sitenin alan adı",
+        "en": "only the scanned site's domain name"
+      },
+      "country": {
+        "tr": "kayıt kuruluşuna göre değişir",
+        "en": "depends on the registry"
+      }
+    },
+    {
+      "name": "YouTube (oEmbed)",
+      "purpose": {
+        "tr": "Derin taramada sayfadaki videoların hâlâ yayında olup olmadığını denetleme",
+        "en": "Checking in the deep scan whether videos on the page are still available"
+      },
+      "shared": {
+        "tr": "yalnızca sayfada gömülü videonun kimliği",
+        "en": "only the ID of the video embedded on the page"
+      },
+      "country": {
+        "tr": "ABD",
+        "en": "USA"
+      }
+    }
+  ],
+  "retention": {
+    "reportDays": 7,
+    "consentDays": 7,
+    "sessionMaxMinutes": 30,
+    "passwordMaxSeconds": 300
+  },
+  "verbis": {
+    "registered": false,
+    "number": ""
+  },
+  "responseDays": 30
 }

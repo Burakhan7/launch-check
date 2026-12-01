@@ -60,14 +60,9 @@ case "$BOT_UA" in
   *) warn "LC_BOT_USER_AGENT https://$DOMAIN/bot adresini içermiyor (botun tanıtım sayfası)" ;;
 esac
 
-case "$CONTACT" in
-  "") fail "NEXT_PUBLIC_CONTACT_EMAIL boş (sitedeki iletişim e-postası)" ;;
-  *launchcheck.example* | *.example) fail "NEXT_PUBLIC_CONTACT_EMAIL hâlâ örnek adres" ;;
-  *@*.*) ;;
-  *) fail "NEXT_PUBLIC_CONTACT_EMAIL bir e-posta adresi olmalı (ör. destek@alanadin.com)" ;;
-esac
-if [ -n "$OLD_CONTACT" ]; then
-  warn "NEXT_PUBLIC_CONTACT_URL artık kullanılmıyor; NEXT_PUBLIC_CONTACT_EMAIL'e taşı ve satırı sil"
+# İletişim e-postası artık apps/web/content/legal.json'da (tek kaynak; derleme doğrular)
+if [ -n "$CONTACT" ] || [ -n "$OLD_CONTACT" ]; then
+  warn "NEXT_PUBLIC_CONTACT_EMAIL/URL artık kullanılmıyor (adres apps/web/content/legal.json'da); satırı sil"
 fi
 
 # Faz 3 (aktif test) açıksa: onay kaydının IP özeti için ayrı, uzun bir tuz şart

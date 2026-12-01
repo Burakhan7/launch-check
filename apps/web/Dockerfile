@@ -6,11 +6,10 @@ RUN npm ci
 FROM node:22-alpine AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
-# Sayfalara derlemede gömülür. Boşsa lib/site.ts'teki yer tutucular kullanılır; prod'da
-# deploy/check-env.sh ve scripts/check-legal.mjs (https adresli derleme) bunu engeller.
-ARG NEXT_PUBLIC_CONTACT_EMAIL=""
+# Sitenin kökü derlemede gömülür (canonical, hreflang). İletişim ve yasal bilgiler content/legal.json'da
+# (tek kaynak); scripts/check-legal.mjs boş/yer tutucu alanda derlemeyi durdurur.
 ARG NEXT_PUBLIC_SITE_URL=""
-ENV NEXT_PUBLIC_CONTACT_EMAIL=$NEXT_PUBLIC_CONTACT_EMAIL NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 # next.config rewrites derlemede sabitlenir: /api/* compose ağındaki api servisine (prod'da Caddy
 # /api'yi doğrudan api'ye verir; bu, Caddy'siz çalışmada doğru yedek). Varsayılan localhost:8000
 # kapsayıcı içinde yanlıştı.

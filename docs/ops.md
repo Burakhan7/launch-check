@@ -336,3 +336,8 @@ Deneme: `curl -s http://test-1.oob.sonoyun.space/` → `ok` (geçersiz ad; kayde
 Dinleyici dışarıya hiç istek atmaz, dakikada en fazla `LC_PHASE3_CANARY_RATE_PER_MIN` kayıt yazar.
 Kayıtlar (hedef sunucunun IP'si, yol, zaman) 7 gün sonra Redis'ten düşer. Kanarya yalnızca HTTP'dir
 (wildcard sertifika gerekmez). Faz 3 kapalıyken servis çalışmaz; Caddy bu adlara 502 döner.
+
+## İletişim e-postası (PHASE3-UYUM U2)
+
+- Sitedeki iletişim ve KVKK başvuru adresi `apps/web/content/legal.json` → `controller.email` / `controller.kvkkEmail` (tek kaynak; değiştirince web yeniden derlenir). Şu an Burakhan'ın kişisel adresi (karar: 2026-12-01).
+- `sonoyun.space` alan adından e-posta gönderilmiyor: SPF `v=spf1 -all` ve DMARC `p=reject` kayıtları başkalarının bu alan adı adına e-posta göndermesini engeller (mevcut). İleride `destek@sonoyun.space` kurulursa önce SPF/DKIM güncellenmeli, sonra `legal.json` değiştirilmeli.

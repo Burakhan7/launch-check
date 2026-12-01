@@ -24,6 +24,8 @@ PAGES = {
     "privacy": ("Privacy.title", "Meta.privacyDescription"),
     "bot": ("Bot.title", "Meta.botDescription"),
     "terms": ("Terms.title", "Meta.termsDescription"),
+    "contact": ("Contact.title", "Meta.contactDescription"),
+    "cookies": ("Cookies.title", "Meta.cookiesDescription"),
     "sample": ("Sample.title", "Sample.badge"),
 }
 

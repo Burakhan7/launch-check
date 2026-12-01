@@ -831,7 +831,7 @@ class Settings(BaseSettings):
     phase3_max_check_errors: int = 3
     # Onay metni sürümü (i18n phase3_consent.v<n>) ve onay kaydındaki IP özeti için sistem geneli
     # sabit tuz (HMAC anahtarı). Tuz .env'de durur, repoda değil; boşsa Faz 3 taraması açılmaz.
-    phase3_consent_text_version: int = 1
+    phase3_consent_text_version: int = 2  # v2: Seviye B ve geri alınan yazmalar (PHASE3-UYUM U5)
     phase3_consent_ip_salt: str = ""
     # --- Faz 3 Aşama 1 (docs/PHASE3-ASAMA1.md §14) ---
     # Yazma onayı varsayılanları (§10.1): BaaS veri katmanı açık, uygulama API'si kapalı

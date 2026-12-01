@@ -1,3 +1,5 @@
+import legal from "../content/legal.json";
+
 /** Site geneli ayarlar. NEXT_PUBLIC_ değişkenleri build sırasında gömülür (Dockerfile ARG'ları).
  * Prod'da deploy/check-env.sh bunların yer tutucu kalmadığını doğrular. */
 
@@ -7,9 +9,9 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3
   "",
 );
 
-/** Sitedeki tek iletişim adresi (PRE_PHASE3 A5): footer, rapor, gizlilik, bot, kullanım şartları.
- * Kaynakta sabit e-posta adresi yazılmaz; değer sadece ortam değişkeninden gelir. */
-export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "destek@launchcheck.example";
+/** Sitedeki tek iletişim adresi (PRE_PHASE3 A5, PHASE3-UYUM U1): footer, rapor, gizlilik, bot,
+ * kullanım şartları, iletişim. Kaynakta sabit adres yok; tek kaynak content/legal.json. */
+export const CONTACT_EMAIL = legal.controller.email;
 export const CONTACT_URL = `mailto:${CONTACT_EMAIL}`;
 
 export const POLL_INTERVAL_MS = 2000;

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { locale as rootLocale } from "next/root-params";
-import { pageMetadata } from "@/lib/seo";
 import type { ReactNode } from "react";
+import { Link } from "@/i18n/navigation";
 import { legalInfo } from "@/lib/legal";
-import { CONTACT_EMAIL, CONTACT_URL } from "@/lib/site";
+import { pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Meta");
@@ -14,18 +14,9 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-const STORED = ["report", "evidence", "rate"] as const;
-const NOT_STORED = ["apk", "filename", "account", "secrets"] as const;
-const DEEP = [
-  "screenshots",
-  "visitors",
-  "competitors",
-  "google",
-  "services",
-  "ai",
-  "values",
-  "local",
-] as const;
+const FREE = ["report", "evidence", "apk", "rate", "screenshots"] as const;
+const ACTIVE = ["consent", "ownership", "sessions", "evidence"] as const;
+const NOT_STORED = ["account", "filename", "secrets", "password"] as const;
 const RIGHTS = [
   "learn",
   "info",
@@ -47,11 +38,21 @@ const CREDITS = [
   "rareui",
 ] as const;
 
+/** KVKK m.10 aydınlatma metni (PHASE3-UYUM U3). Kimlik, süreler ve üçüncü taraflar
+ * content/legal.json'dan (tek kaynak); süreler backend sabitleriyle testte eşleştirilir. */
 export default async function PrivacyPage() {
   const t = await getTranslations("Privacy");
   const locale = await rootLocale();
   const legal = legalInfo(locale);
   const format = await getFormatter();
+  const mail = (email: string) => (
+    <a
+      href={`mailto:${email}`}
+      className="font-medium text-brand underline-offset-4 hover:underline"
+    >
+      {email}
+    </a>
+  );
   return (
     <article className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-12">
       <header className="flex flex-col gap-3">
@@ -62,109 +63,103 @@ export default async function PrivacyPage() {
         </p>
       </header>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card title={t("storedTitle")} tone="brand">
-          {STORED.map((key) => (
-            <li key={key}>{t(`stored.${key}`)}</li>
-          ))}
-        </Card>
-        <Card title={t("notStoredTitle")} tone="good">
-          {NOT_STORED.map((key) => (
-            <li key={key}>{t(`notStored.${key}`)}</li>
-          ))}
-        </Card>
-      </div>
-
-      <Block title={t("retentionTitle")} text={t("retention")} />
-      <Block title={t("scanTitle")} text={t("scan")} />
-      <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">{t("deepTitle")}</h2>
-        <ul className="flex list-disc flex-col gap-2 pl-5 text-muted">
-          {DEEP.map((key) => (
-            <li key={key}>{t(`deep.${key}`)}</li>
-          ))}
-        </ul>
-      </section>
-      <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">{t("controllerTitle")}</h2>
-        <p className="text-muted">
-          {t("controller", { name: legal.controllerName, city: legal.controllerCity })}{" "}
-          <a
-            href={CONTACT_URL}
-            className="font-medium text-brand underline-offset-4 hover:underline"
-          >
-            {CONTACT_EMAIL}
-          </a>
-        </p>
-      </section>
-      <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">{t("rightsTitle")}</h2>
-        <p className="text-muted">{t("rightsIntro")}</p>
-        <ul className="flex list-disc flex-col gap-1 pl-5 text-muted">
-          {RIGHTS.map((key) => (
-            <li key={key}>{t(`rights.${key}`)}</li>
-          ))}
-        </ul>
-        <p className="text-muted">{t("rightsHow")}</p>
-      </section>
-      <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">{t("hostingTitle")}</h2>
-        <p className="text-muted">
-          {t("hosting", {
-            provider: legal.hostingProvider,
-            country: legal.hostingCountry,
-            basis: legal.transferBasis,
+      <Section title={t("controllerTitle")}>
+        <p>
+          {t("controller", {
+            name: legal.controllerName,
+            type: t(`controllerType.${legal.controllerType}`),
+            brand: legal.brand,
+            address: legal.address,
           })}
         </p>
-        <p className="text-muted">{t("hostingGoogle")}</p>
-      </section>
-      <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">{t("creditsTitle")}</h2>
-        <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-muted">
+        <p>
+          {t("controllerEmail")} {mail(legal.email)}
+        </p>
+        {legal.verbis.registered && <p>{t("verbis", { number: legal.verbis.number })}</p>}
+      </Section>
+
+      <Section title={t("dataTitle")}>
+        <h3 className="font-semibold text-foreground">{t("freeTitle")}</h3>
+        <List items={FREE.map((key) => t(`free.${key}`))} />
+        <h3 className="font-semibold text-foreground">{t("activeTitle")}</h3>
+        <List items={ACTIVE.map((key) => t(`active.${key}`))} />
+        <h3 className="font-semibold text-foreground">{t("basisTitle")}</h3>
+        <p>{t("basis")}</p>
+        <h3 className="font-semibold text-foreground">{t("notStoredTitle")}</h3>
+        <List items={NOT_STORED.map((key) => t(`notStored.${key}`))} />
+      </Section>
+
+      <Section title={t("retentionTitle")}>
+        <List
+          items={[
+            t("retention.report", { days: legal.retention.reportDays }),
+            t("retention.consent", { days: legal.retention.consentDays }),
+            t("retention.session", { minutes: legal.retention.sessionMaxMinutes }),
+            t("retention.password", { seconds: legal.retention.passwordMaxSeconds }),
+            t("retention.apk"),
+          ]}
+        />
+        <p>{t("retention.link")}</p>
+      </Section>
+
+      <Section title={t("scanTitle")}>
+        <p>{t("scan")}</p>
+      </Section>
+
+      <Section title={t("transferTitle")}>
+        <p>{t("hosting", { provider: legal.hostingProvider, country: legal.hostingCountry })}</p>
+        <p>{t("transferBasis", { basis: legal.transferBasis })}</p>
+        <p>{t("thirdIntro")}</p>
+        <List items={legal.thirdParties.map((party) => t("thirdRow", { ...party }))} />
+        <p>{t("ai")}</p>
+      </Section>
+
+      <Section title={t("rightsTitle")}>
+        <p>{t("rightsIntro")}</p>
+        <List items={RIGHTS.map((key) => t(`rights.${key}`))} />
+      </Section>
+
+      <Section title={t("applyTitle")}>
+        <p>{t("apply", { days: legal.responseDays })}</p>
+        <p>
+          {t("applyEmail")} {mail(legal.kvkkEmail)}
+        </p>
+        <p>
+          <Link
+            href="/cookies"
+            className="font-medium text-brand underline-offset-4 hover:underline"
+          >
+            {t("cookies")}
+          </Link>
+        </p>
+      </Section>
+
+      <Section title={t("creditsTitle")}>
+        <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
           {CREDITS.map((key) => (
             <li key={key}>{t(`credits.${key}`)}</li>
           ))}
         </ul>
-      </section>
-      <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">{t("contactTitle")}</h2>
-        <p className="text-muted">
-          {t("contact")}{" "}
-          <a
-            href={CONTACT_URL}
-            className="font-medium text-brand underline-offset-4 hover:underline"
-          >
-            {CONTACT_EMAIL}
-          </a>
-        </p>
-      </section>
+      </Section>
     </article>
   );
 }
 
-function Card({
-  title,
-  tone,
-  children,
-}: {
-  title: string;
-  tone: "brand" | "good";
-  children: ReactNode;
-}) {
-  const accent = tone === "brand" ? "text-brand" : "text-score-good";
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-5">
-      <h2 className={`font-semibold ${accent}`}>{title}</h2>
-      <ul className="flex list-disc flex-col gap-2 pl-5 text-sm">{children}</ul>
+    <section className="flex flex-col gap-2 text-muted">
+      <h2 className="text-xl font-semibold text-foreground">{title}</h2>
+      {children}
     </section>
   );
 }
 
-function Block({ title, text }: { title: string; text: string }) {
+function List({ items }: { items: string[] }) {
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-xl font-semibold">{title}</h2>
-      <p className="text-muted">{text}</p>
-    </section>
+    <ul className="flex list-disc flex-col gap-2 pl-5">
+      {items.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
   );
 }

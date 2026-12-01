@@ -10,7 +10,11 @@
     "sampleTitle": "Örnek rapor — Launch Check",
     "sampleDescription": "Kasıtlı hatalar içeren demo sitemizin gerçek hızlı ve derin tarama raporu: bulgular, etki kartları, rakip kıyası, öncelik planı ve test edilmemiş kapılar.",
     "termsTitle": "Kullanım şartları — Launch Check",
-    "termsDescription": "Launch Check'i kullanma koşulları: hizmetin kapsamı, hangi siteleri tarayabileceğin, kötüye kullanım yasağı ve sorumluluk sınırı."
+    "termsDescription": "Launch Check'i kullanma koşulları: hizmetin kapsamı, hangi siteleri tarayabileceğin, kötüye kullanım yasağı ve sorumluluk sınırı.",
+    "contactTitle": "İletişim ve KVKK başvurusu",
+    "contactDescription": "Launch Check iletişim bilgileri ve KVKK başvuru adresi.",
+    "cookiesTitle": "Çerezler ve tarayıcı depolama",
+    "cookiesDescription": "Launch Check'in tarayıcında neleri sakladığı."
   },
   "Nav": {
     "home": "Ana sayfa",
@@ -341,56 +345,65 @@
     "contact": "İletişim",
     "bot": "Bot",
     "rareUi": "UI: Rare UI",
-    "terms": "Kullanım şartları"
+    "terms": "Kullanım şartları",
+    "cookies": "Çerezler"
   },
   "Privacy": {
-    "title": "Gizlilik",
-    "intro": "Launch Check, ürününü yayına çıkarmadan önce sık yapılan hataları bulmana yardım eden ücretsiz bir araçtır. Mümkün olan en az veriyle çalışırız.",
-    "storedTitle": "Ne saklıyoruz?",
-    "stored": {
-      "report": "Tarama raporu: taranan sitenin ana adresi (ör. https://siten.com) veya uygulamanın paket adı, skor ve bulgular.",
-      "evidence": "Bulgu kanıtları: dosya yolu, header adı gibi bilgiler. Bulunan anahtarlar sadece maskeli hâlde (ilk 6 ve son 4 karakter) saklanır.",
-      "rate": "Kötüye kullanımı önlemek için IP adresinin tek yönlü özeti (hash) sadece Redis'te, süreli olarak tutulur: hızlı tarama için en fazla 1 saat, derin tarama için en fazla 24 saat. Sonra kendiliğinden silinir."
-    },
-    "notStoredTitle": "Ne saklamıyoruz?",
-    "notStored": {
-      "apk": "Yüklediğin APK dosyası: tarama biter bitmez (hata olsa bile) silinir.",
-      "filename": "Dosya adın, tam site adresin veya sayfa içeriğin.",
-      "account": "Hesap, e-posta veya kişisel bilgi: kayıt yok.",
-      "secrets": "Bulunan anahtarların tam hâli: asla saklanmaz, loglanmaz."
-    },
-    "retentionTitle": "Ne kadar süre?",
-    "retention": "Raporlar 7 gün sonra otomatik olarak silinir. Rapor linkine sahip olan herkes raporu bu süre içinde görebilir; linki dikkatli paylaş.",
-    "scanTitle": "Taramayı nasıl yapıyoruz?",
-    "scan": "Sadece herkese açık dosyalara bakarız. Sitenin veya uygulamanın arka ucuna (Supabase, Firebase, API) yazma veya okuma denemesi yapmayız. Botumuz kendini LaunchCheckBot olarak tanıtır.",
-    "contactTitle": "İletişim",
-    "contact": "Sorun veya silme talebi için bize yazabilirsin.",
-    "deepTitle": "Derin taramada (Faz 2) ek olarak",
-    "deep": {
-      "screenshots": "Siteni gerçek bir tarayıcıda açar ve ekran görüntüleri alırız. Görüntüler raporla birlikte 7 gün sonra silinir.",
-      "visitors": "Siteni ilk kez gelen bir ziyaretçi gibi gezeriz: sayfaları açar, çerez banner'ında \"Reddet\"e tıklarız. Hiçbir forma yazmaz, form göndermez, giriş denemeyiz.",
-      "competitors": "Rakip olarak girdiğin sitelerin ve kategorindeki örnek sitelerin herkese açık sayfalarını açarız (robots.txt'e uyarak). Onlarda güvenlik kontrolü yapmayız; sonuçları 24 saat boyunca tüm kullanıcılar için önbellekte tutarız.",
-      "google": "Gerçek kullanıcı hız verisi (CrUX) için Google'a sadece sitenin adresi gönderilir.",
-      "services": "Alt alan adları ve arşiv kontrolü için crt.sh, Cert Spotter, Internet Archive ve RDAP'a; video kontrolü için YouTube'a sadece alan adı veya video kimliği gönderilir.",
-      "ai": "Sayfa içeriği üçüncü taraf bir yapay zekâ servisine gönderilmez. İçerik yorumu (açıldığında) kendi sunucumuzda çalışan yerel bir modelle yapılır.",
-      "values": "Çerez ve tarayıcı depolama DEĞERLERİNİ okumayız; sadece adlarını ve güvenlik ayarlarını kaydederiz.",
-      "local": "Tema tercihin ve öncelik planında işaretlediğin maddeler sadece bu tarayıcıda (localStorage) tutulur; sunucumuza gönderilmez. Tarayıcı verilerini silince kaybolur."
-    },
-    "creditsTitle": "Kullandığımız açık veriler ve araçlar",
-    "credits": {
-      "easyprivacy": "EasyPrivacy takipçi listesi (easylist.to), CC BY-SA 3.0",
-      "retire": "retire.js açıklı kütüphane veritabanı, Apache-2.0",
-      "axe": "axe-core erişilebilirlik motoru (Deque), MPL-2.0",
-      "takeover": "can-i-take-over-xyz (EdOverflow), CC BY 4.0",
-      "majestic": "Majestic Million popülerlik listesi, CC BY 3.0",
-      "playwright": "Playwright ve Lighthouse, Apache-2.0",
-      "rareui": "Rare UI arayüz bileşenleri (rareui.com, Swami Malode), MIT + Commons Clause + Attribution"
-    },
+    "title": "Gizlilik ve KVKK aydınlatma metni",
+    "intro": "Launch Check, ürününü yayına çıkarmadan önce sık yapılan hataları bulmana yardım eden bir araçtır. Mümkün olan en az veriyle çalışırız. Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) m.10 kapsamında hangi verileri, neden ve ne kadar süreyle işlediğimizi anlatır.",
     "updated": "Son güncelleme: {date}",
-    "controllerTitle": "Veri sorumlusu",
-    "controller": "6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında veri sorumlusu {name} ({city}). Bize aşağıdaki e-posta adresinden ulaşabilirsin:",
-    "rightsTitle": "KVKK kapsamındaki hakların",
-    "rightsIntro": "KVKK m.11 uyarınca şu haklara sahipsin:",
+    "controllerTitle": "1. Veri sorumlusu",
+    "controllerType": {
+      "gercek_kisi": "gerçek kişi",
+      "tuzel_kisi": "tüzel kişi"
+    },
+    "controller": "Veri sorumlusu: {name} ({type}), {brand} markasıyla. Adres: {address}.",
+    "controllerEmail": "E-posta:",
+    "verbis": "VERBİS kayıt numarası: {number}",
+    "dataTitle": "2. İşlediğimiz veriler ve amaçları",
+    "freeTitle": "Ücretsiz tarama (hızlı ve derin tarama)",
+    "free": {
+      "report": "Taranan sitenin ana adresi (ör. https://siten.com) ya da uygulamanın paket adı, skor ve bulgular. Amaç: istediğin raporu üretmek ve sana göstermek.",
+      "evidence": "Bulgu kanıtları: dosya yolu, başlık adı gibi teknik bilgiler. Bulunan anahtarlar yalnızca maskeli hâlde (ilk 6 ve son 4 karakter) saklanır.",
+      "apk": "Yüklediğin APK dosyası: yalnızca tarama süresince işlenir, tarama biter bitmez (hata olsa bile) silinir.",
+      "rate": "Kötüye kullanımı önlemek için IP adresinin geri çözülemeyen özeti (hash) yalnızca geçici bir sayaçta tutulur: hızlı tarama için en fazla 1 saat, derin tarama ve aktif test için en fazla 24 saat. IP adresi veritabanına yazılmaz.",
+      "screenshots": "Derin taramada sitenin ekran görüntüleri: raporla birlikte silinir."
+    },
+    "activeTitle": "Aktif güvenlik testi (yalnızca sen başlatırsan)",
+    "active": {
+      "consent": "Onay kaydı: hangi kapsamı ve hangi yazma türlerini onayladığın, onay metninin sürümü ve IP adresinin geri çözülemeyen özeti (HMAC). Amaç: testi senin talebinle yaptığımızı kayıt altına almak ve kötüye kullanımı önlemek.",
+      "ownership": "Sahiplik doğrulaması: sitenin adresi ve DNS'e eklediğin doğrulama kodu; istersen backend (Supabase/Firebase) sahiplik kanıtı. Amaç: yalnızca sahibi olduğun sistemi test etmek.",
+      "sessions": "Giriş yapmış kullanıcı testlerini seçersen: iki test hesabının oturum bilgisi (token/çerez) ve e-posta + parola yolunu seçersen giriş bilgisi. Şifreli tutulur, yalnızca test için kullanılır, tarama sonunda imha edilir; raporda ve kanıtlarda görünmez.",
+      "evidence": "Test kanıtları ve denetim kaydı: hangi adrese hangi testin yapıldığı (değerler maskeli). Amaç: sana sonucu göstermek ve testin kapsam içinde kaldığını kanıtlamak."
+    },
+    "basisTitle": "Hukuki sebep",
+    "basis": "Tarama ve güvenlik testi, senin açık talebin ve onayınla, istediğin hizmeti sunmak için yapılır (KVKK m.5/2-c). Kötüye kullanımı önlemek ve onay kaydını saklamak meşru menfaatimize dayanır (KVKK m.5/2-f).",
+    "notStoredTitle": "Neleri saklamıyoruz?",
+    "notStored": {
+      "account": "Hesap, kayıt veya pazarlama amaçlı e-posta: yok.",
+      "filename": "Dosya adın, sayfa içeriğin, çerez ve tarayıcı depolama değerlerin.",
+      "secrets": "Bulunan anahtarların ve oturum bilgilerinin tam hâli: asla saklanmaz, loglanmaz.",
+      "password": "Parola: hiçbir zaman veritabanına ya da loglara yazılmaz."
+    },
+    "retentionTitle": "3. Saklama süreleri",
+    "retention": {
+      "report": "Raporlar, bulgular, test kanıtları ve denetim kaydı: {days} gün sonra otomatik silinir.",
+      "consent": "Onay kaydı ve IP özeti, sahiplik doğrulaması: en fazla {days} gün.",
+      "session": "Test hesabı oturum bilgisi: tarama bitince imha edilir; her durumda en fazla {minutes} dakika.",
+      "password": "E-posta + parola ile girişte giriş bilgisi: en fazla {seconds} saniye, tek bir giriş için kullanılıp hemen silinir.",
+      "apk": "APK dosyası: tarama biter bitmez.",
+      "link": "Rapor bağlantısına sahip olan herkes raporu bu süre içinde görebilir; bağlantıyı dikkatli paylaş."
+    },
+    "scanTitle": "Testleri nasıl yapıyoruz?",
+    "scan": "Ücretsiz taramada yalnızca herkese açık sayfalara ve dosyalara bakarız; forma yazmaz, giriş denemeyiz. Aktif güvenlik testini yalnızca sahipliğini doğruladığın sistemde ve onayınla yaparız; test kayıtları hemen geri alınır. Botumuz kendini LaunchCheckBot olarak tanıtır.",
+    "transferTitle": "4. Yurt dışına aktarım ve üçüncü taraflar",
+    "hosting": "Site ve raporlar {provider} sağlayıcısının {country} bulunan sunucularında tutulur.",
+    "transferBasis": "{basis}",
+    "thirdIntro": "Derin taramada aşağıdaki servislere yalnızca belirtilen bilgi gönderilir; senin IP adresin veya kişisel bilgin gönderilmez:",
+    "thirdRow": "{name}: {shared} ({purpose}; {country})",
+    "ai": "Sayfa içeriği üçüncü taraf bir yapay zekâ servisine gönderilmez; içerik yorumu (açıldığında) kendi sunucumuzda çalışan yerel bir modelle yapılır.",
+    "rightsTitle": "5. KVKK m.11 kapsamındaki hakların",
+    "rightsIntro": "Şu haklara sahipsin:",
     "rights": {
       "learn": "Kişisel verilerinin işlenip işlenmediğini öğrenme",
       "info": "İşlenmişse buna ilişkin bilgi isteme",
@@ -402,10 +415,20 @@
       "object": "Yalnızca otomatik sistemlerle analiz edilmesi sonucu aleyhine bir sonuç çıkmasına itiraz etme",
       "damages": "Kanuna aykırı işleme nedeniyle zarara uğrarsan zararın giderilmesini isteme"
     },
-    "rightsHow": "Başvurunu yukarıdaki e-posta adresine yazarak yapabilirsin. Başvurun en geç 30 gün içinde ücretsiz olarak yanıtlanır. Kayıt sistemi olmadığı için hangi verilerin sana ait olduğunu ayırt edebilmemiz adına başvuruda ilgili rapor linkini veya taranan adresi belirtmeni rica ederiz.",
-    "hostingTitle": "Sunucu konumu ve yurt dışına aktarım",
-    "hosting": "Site ve raporlar {provider} sağlayıcısının {country} bulunan sunucularında tutulur. Yurt dışına aktarımın dayanağı: {basis}",
-    "hostingGoogle": "Derin taramadaki hız ölçümü için Google'ın Chrome UX Report servisine yalnızca taranan sayfanın veya sitenin adresi gönderilir; senin IP adresin veya kişisel bilgin gönderilmez."
+    "applyTitle": "6. Başvuru",
+    "apply": "Başvurunu aşağıdaki e-posta adresine yazarak yapabilirsin. Başvurun en geç {days} gün içinde ücretsiz olarak yanıtlanır. Kayıt sistemimiz olmadığı için hangi verilerin sana ait olduğunu ayırt edebilmemiz adına başvuruda ilgili rapor bağlantısını veya taranan adresi belirtmeni rica ederiz.",
+    "applyEmail": "Başvuru adresi:",
+    "cookies": "Tarayıcında neleri sakladığımızı Çerezler sayfasında anlatıyoruz.",
+    "creditsTitle": "Kullandığımız açık veriler ve araçlar",
+    "credits": {
+      "easyprivacy": "EasyPrivacy takipçi listesi (easylist.to), CC BY-SA 3.0",
+      "retire": "retire.js açıklı kütüphane veritabanı, Apache-2.0",
+      "axe": "axe-core erişilebilirlik motoru (Deque), MPL-2.0",
+      "takeover": "can-i-take-over-xyz (EdOverflow), CC BY 4.0",
+      "majestic": "Majestic Million popülerlik listesi, CC BY 3.0",
+      "playwright": "Playwright ve Lighthouse, Apache-2.0",
+      "rareui": "Rare UI arayüz bileşenleri (rareui.com, Swami Malode), MIT + Commons Clause + Attribution"
+    }
   },
   "NotFound": {
     "title": "Sayfa bulunamadı",
@@ -731,9 +754,9 @@
     "title": "Kullanım şartları",
     "intro": "Launch Check'i kullanarak bu şartları kabul etmiş olursun. Şartlar sade tutuldu; sorun yaşarsan bize yaz.",
     "serviceTitle": "Hizmetin kapsamı",
-    "service": "Launch Check, web siteleri ve Android uygulamaları için ücretsiz bir yayın öncesi kontrol aracıdır. Tarama sadece herkese açık sayfalara ve dosyalara bakar; hiçbir sisteme giriş yapmaz, form göndermez ve bulduğu anahtarları kullanmaz.",
+    "service": "Launch Check, web siteleri ve Android uygulamaları için bir yayın öncesi kontrol aracıdır. Ücretsiz tarama yalnızca herkese açık sayfalara ve dosyalara bakar; hiçbir sisteme giriş yapmaz, form göndermez ve bulduğu anahtarları kullanmaz. Aktif güvenlik testi yalnızca sahipliğini doğruladığın sistemde ve açık onayınla yapılır; yaptığı test kayıtlarını hemen geri alır.",
     "allowedTitle": "Hangi siteleri tarayabilirsin?",
-    "allowed": "Sadece sahibi olduğun veya taramak için izin aldığın siteleri ve uygulamaları tara. Tarama pasif olsa da başkasının sitesini onun haberi olmadan incelemek için kullanma. Android uygulaması yüklerken uygulamanın sahibi olduğunu veya izin aldığını onaylarsın.",
+    "allowed": "Yalnızca sahibi olduğun veya test etmek için izin aldığın siteleri, uygulamaları ve backend'leri tara. Aktif güvenlik testinde başkasına ait bir sistemi gösterirsen sahiplik doğrulaması bunu engeller; yine de denemek yasaktır. Giriş yapmış kullanıcı testlerinde yalnızca test için açtığın hesapları kullan, gerçek müşteri hesabı kullanma.",
     "misuseTitle": "Kötüye kullanım yasağı",
     "misuse": {
       "attack": "Aracı başkalarının sitelerine saldırı hazırlamak, açık aramak veya bulunan bilgileri istismar etmek için kullanmak yasaktır.",
@@ -917,5 +940,30 @@
         "b": "B hesabı"
       }
     }
+  },
+  "Contact": {
+    "title": "İletişim",
+    "intro": "Soru, sorun, silme talebi veya KVKK başvurusu için bize e-postayla ulaşabilirsin.",
+    "controllerTitle": "Veri sorumlusu",
+    "emailTitle": "E-posta",
+    "kvkkTitle": "KVKK başvuruları",
+    "kvkk": "KVKK kapsamındaki başvurularını bu adrese gönderebilirsin; en geç {days} gün içinde yanıtlanır. Ayrıntılar Gizlilik sayfasında.",
+    "phoneTitle": "Telefon"
+  },
+  "Cookies": {
+    "title": "Çerezler ve tarayıcı depolama",
+    "intro": "Bu site çerezleri asgari düzeyde kullanır. Reklam, analitik veya takip çerezi yoktur; üçüncü taraf çerezi yazılmaz.",
+    "cookieTitle": "Çerez",
+    "cookie": "NEXT_LOCALE: seçtiğin dili (Türkçe/İngilizce) hatırlar. Yalnızca bu siteye aittir, kişisel veri içermez; tarayıcı ayarlarından silebilirsin.",
+    "storageTitle": "Tarayıcı depolama (localStorage)",
+    "storageIntro": "Aşağıdakiler teknik olarak çerez değildir ama dürüst olmak için yazıyoruz. Yalnızca bu tarayıcıda tutulur, sunucumuza gönderilmez:",
+    "storage": {
+      "theme": "lc-theme: açık/koyu tema tercihin.",
+      "plan": "Öncelik planı işaretleri: derin tarama raporundaki yapılacaklar listesinde işaretlediğin maddeler."
+    },
+    "serverTitle": "Sunucu tarafı",
+    "server": "Aktif güvenlik testinde verdiğin test hesabı oturumu sunucumuzda şifreli tutulur ve tarama sonunda imha edilir; tarayıcına bunun için çerez yazılmaz. Yardımcı kod (yer imi) bulduğu bilgiyi adres çubuğundan ve tarayıcı geçmişinden hemen siler.",
+    "clearTitle": "Nasıl silinir?",
+    "clear": "Tarayıcının site verileri ayarlarından bu site için çerezleri ve depolamayı silebilirsin. Silersen yalnızca dil ve tema tercihlerin ile plan işaretlerin sıfırlanır."
   }
 }

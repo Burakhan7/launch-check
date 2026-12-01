@@ -1286,3 +1286,40 @@ Yerel stack (Faz 3 + Seviye B açık, kasa anahtarı, worker-active + worker-dee
 - Sonuç: yardımcı sekme açıldı ve "doğrulandı" dedi; kurulum ekranı kendiliğinden güncellendi. Kurulum kayıtlarında iki hesap `valid / helper`. Bu, bookmarklet'in localStorage'dan token'ı bulduğunu, `#` ile taşıdığını, yardımcı sayfanın aynı origin'den gönderdiğini ve sunucunun gerçek siteye karşı doğruladığını kanıtlıyor.
 - Yol üstünde düzeltilen: `apps/web/Dockerfile`, `next.config` rewrites'ı derlemede sabitliyordu ve varsayılan `localhost:8000` kapsayıcı içinde yanlıştı. Derleme aşamasına `API_INTERNAL_URL=http://api:8000` eklendi. Prod'da Caddy `/api`'yi doğrudan api'ye verdiği için davranış değişmiyor; bu yalnızca Caddy'siz çalışmada doğru yedek.
 
+## 2026-12-01 — Uyum temeli: iletişim + KVKK (PHASE3-UYUM-ILETISIM-KVKK, U1–U6)
+
+- **Burakhan'ın kararları:**
+  1. Yurt dışı aktarım cümlesi temkinli ifadeye çevrildi. Eski metin "Hetzner ile imzalanan ve Kurul'a bildirilen standart sözleşme" diyordu; böyle bir sözleşme/bildirim yok, yanlış taahhüttü. Yeni metin: "hizmeti kullanırken yaptığın açık talep ve verdiğin onay kapsamında; hukuki değerlendirme kendi durumuna göre değişebilir".
+  2. Tek kaynak mevcut `apps/web/content/legal.json` (iki dil tek dosyada), spec'teki `legal.{tr,en}.yaml` yerine. Backend bu dosyayı okumuyor: API ve web ayrı imajlarda derleniyor; açık rıza metni veri sorumlusunu tekrar etmek yerine gizlilik sayfasına yönlendiriyor.
+  3. Onay kaydı + IP özeti en fazla 7 gün (mevcut cron davranışı; ayrı süre yok).
+  4. Barındırma: Hetzner, Finlandiya.
+  5. İletişim ve KVKK başvuru adresi Burakhan'ın kişisel e-postası (`legal.json`'da). Spec'in "kaynakta @gmail.com kalmaz" kuralı, adresin kaynak koda sabit yazılmaması olarak uygulandı: adres yalnızca tek kaynakta; test diğer bütün dosyalarda e-posta arıyor.
+  6. İletişim formu yok, yalnızca e-posta.
+  7. Çerez metni koddan doğrulandı.
+- **U1 — `legal.json` genişledi:**
+  - Veri sorumlusu türü/adı/markası/adresi/e-postası/KVKK e-postası/telefon (opsiyonel); barındırma; aktarım dayanağı; üçüncü taraflar; saklama süreleri; VERBİS; yanıt süresi.
+  - `NEXT_PUBLIC_CONTACT_EMAIL` ortam değişkeni kaldırıldı (compose, Dockerfile, `.env.example`; `check-env.sh` artık yalnızca "satırı sil" uyarısı veriyor).
+  - Doğrulama artık her derlemede (yalnızca prod değil): boş alan, e-posta biçimi, tür, saklama değerleri, yanıt süresi ≤ 30, VERBİS numarası.
+  - Yer tutucu kalıpları genişledi: `[...]`, `{{...}}`, TODO, `.example`, `alanadiniz`. Yasal sayfaların mesajları da taranıyor.
+- **Üçüncü taraf listesi koddan çıkarıldı:**
+  - spec yalnızca CrUX'u sayıyordu; derin tarama alan adını ayrıca crt.sh (Sectigo), Cert Spotter (SSLMate), Internet Archive (Wayback) ve rdap.org'a, video kimliğini YouTube oEmbed'e gönderiyor.
+  - Retire.js veritabanı ve Majestic listesi yalnızca indiriliyor (veri gönderilmiyor).
+  - LLM yerel.
+- **U2:** `/[dil]/contact` (veri sorumlusu, e-posta, KVKK başvurusu, varsa telefon). Footer: Gizlilik, Kullanım Şartları, Çerezler, Bot, İletişim (artık `mailto` değil sayfa). Sayfa adresleri mevcut düzende İngilizce (`/tr/privacy` gibi); spec'teki `/gizlilik`, `/iletisim` gibi TR adresler eklenmedi.
+- **U3:** gizlilik sayfası KVKK m.10 bölümlerine göre yeniden kuruldu (veri sorumlusu, işlenen veriler ve amaçlar, hukuki sebep, saklama, aktarım, haklar, başvuru).
+  - Ücretsiz tarama ve aktif test ayrı.
+  - Eski "arka uca yazma veya okuma denemesi yapmayız" cümlesi Faz 3 açısından yanlıştı; düzeltildi.
+  - Süreler `legal.json`'dan; `apps/api/tests/test_legal_retention.py` bunları backend sabitleriyle eşleştiriyor (rapor/onay 7 gün, oturum 30 dk, parola 300 sn).
+- **U4:** `/[dil]/cookies`.
+  - Tek çerez `NEXT_LOCALE` (next-intl, dil tercihi); localStorage `lc-theme` ve plan işaretleri. Analitik/takip yok.
+  - Test: tarayıcıya yazan tek dosyalar `lib/theme.ts` ve `lib/planStorage.ts`; yeni bir yazıcı eklenirse test düşer ve çerez sayfasının güncellenmesi gerekir.
+- **U5 — açık rıza v2** (`LC_PHASE3_CONSENT_TEXT_VERSION=2`):
+  - v1'deki "mevcut verilerin değiştirilmez" cümlesi Seviye B (B2.5) ile yanlış olmuştu.
+  - v2 şunları kapsıyor: kapsam (backend dahil), yazma türleri ve geri alma, geri alınamayan kayıtların raporlanması, Seviye B test hesabı uyarısı, oturum/parola işleme, çıkış testi, zarar vermeme, yetki, tavsiye niteliği ("tespit edebildiğimiz kadarıyla"), IP özeti ve en fazla 7 gün.
+  - v1 metni silinmedi (eski onay kayıtları o sürümü gösteriyor); v1'i onaylayan istek 409.
+- **U6:** başvuru kanalı gizlilik ve iletişim sayfalarında (KVKK e-postası, en geç 30 gün). VERBİS kayıtlıysa numara gösteriliyor; şu an `registered: false`, hiçbir şey gösterilmiyor (muafiyet iddiası da yok).
+- **Paylaşım görselleri** yeniden üretildi (gizlilik başlığı değişti; iletişim/çerez eklendi).
+- **Açık:**
+  - Açık adres: şu an "Yunusemre, Manisa" (ilçe/il); tam adres verilirse yalnızca `legal.json` değişir.
+  - U7 (kendi sitemizi tarama) yayına aldıktan sonra.
+

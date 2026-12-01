@@ -10,7 +10,11 @@
     "sampleTitle": "Sample report — Launch Check",
     "sampleDescription": "A real quick and deep scan of our demo site with deliberate mistakes: findings, impact cards, competitor comparison, priority plan and untested entry points.",
     "termsTitle": "Terms of use — Launch Check",
-    "termsDescription": "The terms for using Launch Check: what the service covers, which sites you may scan, misuse, and limitation of liability."
+    "termsDescription": "The terms for using Launch Check: what the service covers, which sites you may scan, misuse, and limitation of liability.",
+    "contactTitle": "Contact and data requests",
+    "contactDescription": "Launch Check contact details and personal data application address.",
+    "cookiesTitle": "Cookies and browser storage",
+    "cookiesDescription": "What Launch Check keeps in your browser."
   },
   "Nav": {
     "home": "Home",
@@ -341,41 +345,80 @@
     "contact": "Contact",
     "bot": "Bot",
     "rareUi": "UI: Rare UI",
-    "terms": "Terms of use"
+    "terms": "Terms of use",
+    "cookies": "Cookies"
   },
   "Privacy": {
-    "title": "Privacy",
-    "intro": "Launch Check is a free tool that helps you find common mistakes before you launch. We work with as little data as possible.",
-    "storedTitle": "What do we store?",
-    "stored": {
-      "report": "The scan report: the scanned site's base address (e.g. https://yoursite.com) or the app's package name, the score and the findings.",
-      "evidence": "Finding evidence: things like file paths and header names. Keys we find are stored only in masked form (first 6 and last 4 characters).",
-      "rate": "To prevent abuse, a one-way hash of the IP address is kept only in Redis, with an expiry: up to 1 hour for quick scans and up to 24 hours for deep scans. It is then deleted automatically."
+    "title": "Privacy and personal data notice",
+    "intro": "Launch Check is a tool that helps you find common mistakes before you release your product. We work with as little data as possible. This notice explains which data we process, why and for how long, under Article 10 of the Turkish Personal Data Protection Law No. 6698 (KVKK).",
+    "updated": "Last updated: {date}",
+    "controllerTitle": "1. Data controller",
+    "controllerType": {
+      "gercek_kisi": "natural person",
+      "tuzel_kisi": "legal entity"
     },
-    "notStoredTitle": "What don't we store?",
+    "controller": "Data controller: {name} ({type}), under the {brand} brand. Address: {address}.",
+    "controllerEmail": "Email:",
+    "verbis": "VERBIS registration number: {number}",
+    "dataTitle": "2. Data we process and why",
+    "freeTitle": "Free scans (quick and deep scan)",
+    "free": {
+      "report": "The scanned site's main address (e.g. https://yoursite.com) or the app's package name, score and findings. Purpose: producing the report you asked for and showing it to you.",
+      "evidence": "Finding evidence: technical details such as file paths and header names. Keys we find are stored only masked (first 6 and last 4 characters).",
+      "apk": "The APK you upload: processed only during the scan and deleted as soon as it ends (even on error).",
+      "rate": "To prevent abuse, a non-reversible digest (hash) of your IP address is kept only in a temporary counter: at most 1 hour for quick scans, at most 24 hours for deep scans and active tests. Your IP address is not written to the database.",
+      "screenshots": "Screenshots of the site in the deep scan: deleted together with the report."
+    },
+    "activeTitle": "Active security test (only if you start it)",
+    "active": {
+      "consent": "Consent record: which scope and which write types you approved, the version of the consent text, and a non-reversible digest (HMAC) of your IP address. Purpose: recording that we test at your request and preventing abuse.",
+      "ownership": "Ownership verification: the site's address and the verification code you add to DNS; optionally backend (Supabase/Firebase) ownership proof. Purpose: testing only systems you own.",
+      "sessions": "If you choose logged-in user tests: the session (token/cookie) of two test accounts and, if you choose email + password, the login details. Stored encrypted, used only for the test, destroyed when the scan ends; never shown in the report or evidence.",
+      "evidence": "Test evidence and audit log: which test was run against which address (values masked). Purpose: showing you the result and proving the test stayed within scope."
+    },
+    "basisTitle": "Legal basis",
+    "basis": "Scans and security tests are performed at your explicit request and with your consent, to provide the service you ask for (KVKK Art. 5/2-c). Preventing abuse and keeping the consent record rely on our legitimate interest (KVKK Art. 5/2-f).",
+    "notStoredTitle": "What we don't store",
     "notStored": {
-      "apk": "The APK you upload: deleted as soon as the scan ends (even if it fails).",
-      "filename": "Your file name, your full site address or your page content.",
-      "account": "Accounts, emails or personal information: there's no sign-up.",
-      "secrets": "The full value of keys we find: never stored, never logged."
+      "account": "Accounts, sign-ups or marketing emails: none.",
+      "filename": "Your file names, page contents, cookie and browser storage values.",
+      "secrets": "Full keys and session values we find: never stored or logged.",
+      "password": "Passwords: never written to the database or logs."
     },
-    "retentionTitle": "For how long?",
-    "retention": "Reports are deleted automatically after 7 days. Anyone with the report link can see it during that time, so share the link with care.",
-    "scanTitle": "How do we scan?",
-    "scan": "We only look at public files. We never try to read from or write to your site's or app's backend (Supabase, Firebase, APIs). Our bot identifies itself as LaunchCheckBot.",
-    "contactTitle": "Contact",
-    "contact": "Write to us with questions or deletion requests.",
-    "deepTitle": "In addition, for deep scans (Phase 2)",
-    "deep": {
-      "screenshots": "We open your site in a real browser and take screenshots. They're deleted together with the report after 7 days.",
-      "visitors": "We browse your site like a first-time visitor: we open pages and click \"Reject\" in the cookie banner. We never type into or submit forms or try to log in.",
-      "competitors": "We open public pages of the sites you enter as competitors and of example sites in your category (respecting robots.txt). We don't run security checks on them; results are cached for all users for 24 hours.",
-      "google": "For real-user speed data (CrUX), only the site's address is sent to Google.",
-      "services": "For subdomain and archive checks only the domain is sent to crt.sh, Cert Spotter, the Internet Archive and RDAP; for video checks only the video ID is sent to YouTube.",
-      "ai": "Page content isn't sent to any third-party AI service. Content commentary (when enabled) is done by a local model running on our own server.",
-      "values": "We don't read cookie or browser storage VALUES; we only record their names and security settings.",
-      "local": "Your theme choice and the items you tick in the priority plan are kept only in this browser (localStorage); they are never sent to our server. Clearing browser data removes them."
+    "retentionTitle": "3. Retention periods",
+    "retention": {
+      "report": "Reports, findings, test evidence and the audit log: deleted automatically after {days} days.",
+      "consent": "Consent record and IP digest, ownership verification: at most {days} days.",
+      "session": "Test account sessions: destroyed when the scan ends; in any case at most {minutes} minutes.",
+      "password": "Login details for email + password login: at most {seconds} seconds, used for a single login and deleted right away.",
+      "apk": "APK file: as soon as the scan ends.",
+      "link": "Anyone with the report link can see the report during this period; share the link carefully."
     },
+    "scanTitle": "How we test",
+    "scan": "In free scans we only look at publicly available pages and files; we don't type into forms or try to log in. We run active security tests only on systems whose ownership you verified and with your consent; test records are undone right away. Our bot identifies itself as LaunchCheckBot.",
+    "transferTitle": "4. Transfers abroad and third parties",
+    "hosting": "The site and reports are kept on servers of {provider} in {country}.",
+    "transferBasis": "{basis}",
+    "thirdIntro": "In the deep scan, only the stated information is sent to the services below; your IP address or personal details are not sent:",
+    "thirdRow": "{name}: {shared} ({purpose}; {country})",
+    "ai": "Page content is not sent to a third-party AI service; content review (when enabled) runs on a local model on our own server.",
+    "rightsTitle": "5. Your rights under KVKK Art. 11",
+    "rightsIntro": "You have the right to:",
+    "rights": {
+      "learn": "Learn whether your personal data is processed",
+      "info": "Request information if it is processed",
+      "purpose": "Learn the purpose of processing and whether it is used accordingly",
+      "recipients": "Know the third parties in Türkiye or abroad to whom it is transferred",
+      "correct": "Request correction if it is incomplete or inaccurate",
+      "delete": "Request deletion or destruction under the conditions of KVKK Art. 7",
+      "notify": "Request that corrections and deletions be notified to third parties it was transferred to",
+      "object": "Object to a result against you arising solely from automated analysis",
+      "damages": "Claim compensation if you suffer damage from unlawful processing"
+    },
+    "applyTitle": "6. How to apply",
+    "apply": "You can apply by writing to the email address below. Your application is answered free of charge within {days} days at the latest. As we have no sign-up system, please include the related report link or the scanned address so we can tell which data belongs to you.",
+    "applyEmail": "Application address:",
+    "cookies": "We explain what we keep in your browser on the Cookies page.",
     "creditsTitle": "Open data and tools we use",
     "credits": {
       "easyprivacy": "EasyPrivacy tracker list (easylist.to), CC BY-SA 3.0",
@@ -385,27 +428,7 @@
       "majestic": "Majestic Million popularity list, CC BY 3.0",
       "playwright": "Playwright and Lighthouse, Apache-2.0",
       "rareui": "Rare UI interface components (rareui.com, Swami Malode), MIT + Commons Clause + Attribution"
-    },
-    "updated": "Last updated: {date}",
-    "controllerTitle": "Data controller",
-    "controller": "Under the Turkish Personal Data Protection Law No. 6698 (KVKK), the data controller is {name} ({city}). You can reach us at the email address below:",
-    "rightsTitle": "Your rights under KVKK",
-    "rightsIntro": "Under Article 11 of KVKK, you have the right to:",
-    "rights": {
-      "learn": "Learn whether your personal data is processed",
-      "info": "Request information about it if it is",
-      "purpose": "Learn the purpose of processing and whether data is used accordingly",
-      "recipients": "Know the third parties in Turkey or abroad to whom it is transferred",
-      "correct": "Ask for incomplete or incorrect data to be corrected",
-      "delete": "Ask for deletion or destruction under the conditions of Article 7 of KVKK",
-      "notify": "Ask for corrections and deletions to be notified to third parties the data was transferred to",
-      "object": "Object to a result against you arising solely from automated analysis",
-      "damages": "Claim compensation if you suffer damage from unlawful processing"
-    },
-    "rightsHow": "You can make a request by writing to the email address above. We reply free of charge within 30 days at the latest. Since there are no accounts, please include the related report link or the scanned address so we can tell which data is yours.",
-    "hostingTitle": "Server location and transfers abroad",
-    "hosting": "The site and reports are stored on servers of {provider} in {country}. Legal basis for the transfer abroad: {basis}",
-    "hostingGoogle": "For speed measurement in the deep scan, only the address of the scanned page or site is sent to Google's Chrome UX Report service; your IP address or personal information is never sent."
+    }
   },
   "NotFound": {
     "title": "Page not found",
@@ -731,9 +754,9 @@
     "title": "Terms of use",
     "intro": "By using Launch Check you accept these terms. We kept them short; if something is wrong, write to us.",
     "serviceTitle": "What the service covers",
-    "service": "Launch Check is a free pre-launch check tool for websites and Android apps. Scans only look at public pages and files; they never log in, submit forms or use keys they find.",
+    "service": "Launch Check is a pre-release check tool for websites and Android apps. Free scans only look at publicly available pages and files; they don't log into any system, submit forms or use the keys they find. Active security tests run only on systems whose ownership you verified and with your explicit consent; the test records they create are undone right away.",
     "allowedTitle": "Which sites may you scan?",
-    "allowed": "Only scan sites and apps you own or have permission to scan. Even though scans are passive, don't use the tool to inspect someone else's site without their knowledge. When uploading an Android app, you confirm that you own it or have permission.",
+    "allowed": "Only scan sites, apps and backends you own or are allowed to test. In active security tests, ownership verification blocks systems that belong to others; trying anyway is still forbidden. For logged-in user tests, use only accounts you created for testing, never real customer accounts.",
     "misuseTitle": "Misuse",
     "misuse": {
       "attack": "Using the tool to prepare attacks on other sites, look for weaknesses in them or exploit information it finds is prohibited.",
@@ -917,5 +940,30 @@
         "b": "Account B"
       }
     }
+  },
+  "Contact": {
+    "title": "Contact",
+    "intro": "For questions, problems, deletion requests or personal data applications, you can reach us by email.",
+    "controllerTitle": "Data controller",
+    "emailTitle": "Email",
+    "kvkkTitle": "Personal data applications",
+    "kvkk": "You can send applications under KVKK to this address; they are answered within {days} days at the latest. Details on the Privacy page.",
+    "phoneTitle": "Phone"
+  },
+  "Cookies": {
+    "title": "Cookies and browser storage",
+    "intro": "This site uses cookies minimally. There are no advertising, analytics or tracking cookies, and no third-party cookies are set.",
+    "cookieTitle": "Cookie",
+    "cookie": "NEXT_LOCALE: remembers the language you chose (Turkish/English). It belongs to this site only and contains no personal data; you can delete it in your browser settings.",
+    "storageTitle": "Browser storage (localStorage)",
+    "storageIntro": "These are technically not cookies, but we list them to be transparent. They stay in this browser only and are not sent to our server:",
+    "storage": {
+      "theme": "lc-theme: your light/dark theme preference.",
+      "plan": "Priority plan marks: the items you ticked in the to-do list of a deep scan report."
+    },
+    "serverTitle": "Server side",
+    "server": "In an active security test, the test account session you give is kept encrypted on our server and destroyed when the scan ends; no cookie is set in your browser for it. The helper code (bookmark) removes what it found from the address bar and browser history right away.",
+    "clearTitle": "How to delete",
+    "clear": "You can delete cookies and storage for this site in your browser's site data settings. Doing so only resets your language and theme preferences and plan marks."
   }
 }

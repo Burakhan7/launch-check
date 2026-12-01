@@ -7,6 +7,8 @@ export const PAGES = {
   privacy: { tr: "/tr/privacy", en: "/en/privacy" },
   bot: { tr: "/tr/bot", en: "/en/bot" },
   terms: { tr: "/tr/terms", en: "/en/terms" },
+  contact: { tr: "/tr/contact", en: "/en/contact" },
+  cookies: { tr: "/tr/cookies", en: "/en/cookies" },
   sample: { tr: "/tr/ornek-rapor", en: "/en/sample-report" },
 } as const;
 

@@ -11,6 +11,8 @@ const META: Record<PageKey, [string, string]> = {
   privacy: ["privacyTitle", "privacyDescription"],
   bot: ["botTitle", "botDescription"],
   terms: ["termsTitle", "termsDescription"],
+  contact: ["contactTitle", "contactDescription"],
+  cookies: ["cookiesTitle", "cookiesDescription"],
   sample: ["sampleTitle", "sampleDescription"],
 };
 
