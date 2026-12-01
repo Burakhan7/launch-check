@@ -146,7 +146,7 @@ Her milestone sonunda: ruff + pytest temiz, `docker compose up` çalışıyor, `
 - **B2.5 — authz testleri (yazma):** `idor_write`, `privilege_escalation`, `mass_assignment`; mutation guard ile yap-kanıtla-geri al; "API yazma" onayına bağlı.
 - **B2.6 — A paketlerini kimlik doğrulamalı tekrar koşma:** jenerik/Supabase/Firebase testleri giriş yapmış bağlamda.
 - **B2.7 — Rapor + 7 gün ücretsiz tekrar:** Bölüm 7.2; bypass/atlandı net etiket, tekrar daveti.
-- **B2.8 — Canlı doğrulama (geçiş kapısı):** Bizim test projelerimizde (A1.10'daki Supabase/Firebase + basit bir kimlik doğrulamalı demo) IDOR/yetki yükseltme açık ve kapalı senaryoları; token-ölümü, tek-hesap, atla yolları; mutation guard hiç yetim bırakmıyor, her yükseltme geri alınıyor; kasa tarama sonu boş. Sonuç `docs/decisions.md`'ye.
+- **B2.8 — Canlı doğrulama (geçiş kapısı):** **Tamamlandı 2026-12-01** (`docs/decisions.md`; Supabase/Firebase senaryoları bu turda atlandı). Bizim test projelerimizde (A1.10'daki Supabase/Firebase + basit bir kimlik doğrulamalı demo) IDOR/yetki yükseltme açık ve kapalı senaryoları; token-ölümü, tek-hesap, atla yolları; mutation guard hiç yetim bırakmıyor, her yükseltme geri alınıyor; kasa tarama sonu boş. Sonuç `docs/decisions.md`'ye.
 
 ---
 
@@ -154,40 +154,40 @@ Her milestone sonunda: ruff + pytest temiz, `docker compose up` çalışıyor, `
 Dış ağa çıkılmaz: sahte kimlik doğrulamalı hedef, sahte oturumlar.
 
 **Kasa ve kimlik bilgisi**
-- [ ] Token/çerez/parola hiçbir log/evidence/rapor alanında görünmüyor.
-- [ ] Parola (3. seçenek) token'a çevrildikten sonra bellekte/DB'de kalmıyor.
-- [ ] Tarama sonu (başarı/hata/iptal) kasa boşalıyor (imha testi).
-- [ ] Token yalnızca kapsam içi origin'e kullanılıyor; kapsam dışına token'lı istek engelleniyor.
+- [x] Token/çerez/parola hiçbir log/evidence/rapor alanında görünmüyor.
+- [x] Parola (3. seçenek) token'a çevrildikten sonra bellekte/DB'de kalmıyor.
+- [x] Tarama sonu (başarı/hata/iptal) kasa boşalıyor (imha testi).
+- [x] Token yalnızca kapsam içi origin'e kullanılıyor; kapsam dışına token'lı istek engelleniyor.
 
 **Kurulum akışı**
-- [ ] A seçildiğinde oturum hiç istenmiyor; B testleri hiç kayıtlı değil/çalışmıyor.
-- [ ] Geçersiz oturumda tekrar/başka-yöntem/atla sunuluyor; "atla" B'yi bypass edip A'yı tamamlıyor.
-- [ ] Oturum doğrulama çalışmayan oturumu yakalıyor.
-- [ ] Token tarama ortasında ölünce kalan B testleri "atlandı — oturum süresi doldu"; tarama bitiyor, yeniden sorulmuyor.
-- [ ] Tek hesap geçerliyken tek-hesap testleri çalışıyor, çapraz IDOR "atlandı — iki oturum gerekli".
-- [ ] Bookmarklet yalnızca JS-okunabilir token'da çalışıyor; httpOnly senaryosunda kullanıcı diğer seçeneklere yönlendiriliyor.
+- [x] A seçildiğinde oturum hiç istenmiyor; B testleri hiç kayıtlı değil/çalışmıyor.
+- [x] Geçersiz oturumda tekrar/başka-yöntem/atla sunuluyor; "atla" B'yi bypass edip A'yı tamamlıyor.
+- [x] Oturum doğrulama çalışmayan oturumu yakalıyor.
+- [x] Token tarama ortasında ölünce kalan B testleri "atlandı — oturum süresi doldu"; tarama bitiyor, yeniden sorulmuyor.
+- [x] Tek hesap geçerliyken tek-hesap testleri çalışıyor, çapraz IDOR "atlandı — iki oturum gerekli".
+- [x] Bookmarklet yalnızca JS-okunabilir token'da çalışıyor; httpOnly senaryosunda kullanıcı diğer seçeneklere yönlendiriliyor.
 
 **B testleri ve zarar verme**
-- [ ] IDOR/çapraz testler yalnızca iki test hesabının kendi kaynaklarında; gerçek kullanıcı ID'si enumerate edilmiyor, gerçek veri çekilmiyor (sahte hedefle kanıtla).
-- [ ] `idor_write`/`privilege_escalation`/`mass_assignment` mutation guard'dan geçiyor; değişiklik anında geri alınıyor ve doğrulanıyor; yetim kalmıyor.
-- [ ] Yazma gerektiren B testleri "API yazma" onayı yokken atlanıyor.
-- [ ] Başarılı atlatmada elde edilen yetki/oturum kullanılmıyor/saklanmıyor.
+- [x] IDOR/çapraz testler yalnızca iki test hesabının kendi kaynaklarında; gerçek kullanıcı ID'si enumerate edilmiyor, gerçek veri çekilmiyor (sahte hedefle kanıtla).
+- [x] `idor_write`/`privilege_escalation`/`mass_assignment` mutation guard'dan geçiyor; değişiklik anında geri alınıyor ve doğrulanıyor; yetim kalmıyor.
+- [x] Yazma gerektiren B testleri "API yazma" onayı yokken atlanıyor.
+- [x] Başarılı atlatmada elde edilen yetki/oturum kullanılmıyor/saklanmıyor.
 
 **Rapor**
-- [ ] B bölümü üç durumu ayırıyor; "kullanıcı atladı"/"atlandı" asla "güvenli" gibi görünmüyor.
-- [ ] B çalışmadıysa 7 gün ücretsiz tekrar daveti ve 3 seçenek hatırlatması var.
+- [x] B bölümü üç durumu ayırıyor; "kullanıcı atladı"/"atlandı" asla "güvenli" gibi görünmüyor.
+- [x] B çalışmadıysa 7 gün ücretsiz tekrar daveti ve 3 seçenek hatırlatması var.
 
 ---
 
 ## 11. Aşama 2 "bitti" tanımı
-- [ ] A+B katmanı: 3 seçenekli oturum erişimi (bookmarklet birincil yardımcı), oturum doğrulama, tekrar/başka-yöntem/atla akışı kurulumda çalışıyor.
-- [ ] Bölüm 6'daki B testleri testleriyle mevcut; A paketleri kimlik doğrulamalı da koşuyor.
-- [ ] Kasa: şifreli, kısa ömür, tarama sonu imha, scope-kilitli, log/kanıt/raporda yok; parola saklanmıyor.
-- [ ] IDOR/çapraz testler yalnızca iki test hesabının kendi verisinde; gerçek müşteri verisine dokunulmuyor.
-- [ ] Yazma/yükseltme testleri mutation guard + API-yazma onayı; her değişiklik geri alınıyor, yetim yok.
-- [ ] Rapor B'yi üç-durum gösteriyor; bypass güvenli gibi okutulmuyor; 7 gün ücretsiz tekrar var.
-- [ ] Bölüm 10'un tamamı geçiyor; B2.8 canlı doğrulama `docs/decisions.md`'de.
-- [ ] Faz 3 hâlâ `LC_PHASE3_ENABLED` ile kapalı; canlı açılış Aşama 3'teki ödeme/yasal kapısına bağlı.
+- [x] A+B katmanı: 3 seçenekli oturum erişimi (bookmarklet birincil yardımcı), oturum doğrulama, tekrar/başka-yöntem/atla akışı kurulumda çalışıyor.
+- [x] Bölüm 6'daki B testleri testleriyle mevcut; A paketleri kimlik doğrulamalı da koşuyor.
+- [x] Kasa: şifreli, kısa ömür, tarama sonu imha, scope-kilitli, log/kanıt/raporda yok; parola saklanmıyor.
+- [x] IDOR/çapraz testler yalnızca iki test hesabının kendi verisinde; gerçek müşteri verisine dokunulmuyor.
+- [x] Yazma/yükseltme testleri mutation guard + API-yazma onayı; her değişiklik geri alınıyor, yetim yok.
+- [x] Rapor B'yi üç-durum gösteriyor; bypass güvenli gibi okutulmuyor; 7 gün ücretsiz tekrar var.
+- [x] Bölüm 10'un tamamı geçiyor; B2.8 canlı doğrulama `docs/decisions.md`'de.
+- [x] Faz 3 hâlâ `LC_PHASE3_ENABLED` ile kapalı; canlı açılış Aşama 3'teki ödeme/yasal kapısına bağlı.
 
 ---
 

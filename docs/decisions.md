@@ -1252,3 +1252,24 @@ Herkese açık `api` kapalı kaldı (`/api/phase3` 404). Faz 3 yalnızca `127.0.
   - `vuln` yüzünde 7/7 açık; `secure` yüzünde 0 açık (testler atlanmadan çalıştı); iki yüzde yetim yok, demo veri ilk hâlinde.
   - İlk denemede geçti. Bir test düzeneği hatası çıktı: testin httpx istemcisi girişin httpOnly çerezini saklayıp oturumsuz isteğe ekliyordu. Üretim istemcileri çerez saklamadığı için (B2.1) testte de aynı kavanoz kullanıldı.
 
+## 2026-12-01 — Faz 3 Aşama 2 / B2.8: canlı doğrulama (geçiş kapısı)
+
+Yerel stack (Faz 3 + Seviye B açık, kasa anahtarı, worker-active + worker-deep), hedef sunucudaki taklit demo uygulama (`vuln.`/`secure.sonoyun.space/app`). Sahiplik DNS TXT ile yeniden doğrulandı. Supabase/Firebase test projeleri silindiği için o senaryolar bu turda atlandı (Burakhan'ın kararı); vendor backend tarafı sahte backend testleriyle kapsanıyor.
+
+| Senaryo | Sonuç |
+|---|---|
+| `vuln` tam A+B, token yapıştırma (iki hesap) | 7/7 B açık; 18 A açık; 6 değişiklik yapıldı, 6'sı geri alındı; yetim yok; kasa silindi; demo veri ilk hâlinde |
+| `secure` tam A+B | 7/7 B testi çalıştı, hepsi güvenli; 0 A açık; 15 yazma denemesi kapandı (reddedilen her deneme de kayda girer); yetim yok; kasa silindi |
+| E-posta + parola (worker-deep, gerçek Chromium, `/app/login` SPA) | 5,5 sn'de geçerli oturum; iş argümanında yalnızca kurulum kimliği + hesap; kasadaki giriş girdisi silindi; parola log'larda ve Redis'te açık metin olarak yok |
+| "Giriş testlerini atla" | B testleri `b_skipped_by_user`; A testleri koştu; raporda `user_skipped` + 7 gün tekrar hakkı |
+| B'nin oturumu kurulumdan sonra düştü (`secure` çıkışta iptal) | tarama başında yakalandı; iki hesap isteyen 3 test `session_expired`; tek hesap testleri A ile koştu (tek geçerli hesap yolu); yarım kaldığı için tekrar hakkı |
+| Ücretsiz B tekrarı (atla taramasına) | yalnızca B testleri (A yok), 7/7 açık, yetim yok; ikinci tekrar 409 `retry_not_available` |
+
+- **Tarama sonu kontroller:** iki yüzde demo verinin (notlar, rol, plan, kredi) ilk hâlinde olduğu siteden doğrudan okunarak doğrulandı.
+- **Canlıda denenmeyen:** yardımcı kod (bookmarklet). Kullanıcının tarayıcısında, Faz 3'ü açık bir yardımcı sayfanın yayında olmasını gerektiriyor; Faz 3 yayında kapalı. Kapsam:
+  - bookmarklet'in kaynağı Vitest'te sahte `localStorage`/`sessionStorage`/IndexedDB ile gerçekten çalıştırılıyor;
+  - aynı kod parolalı girişte gerçek Chromium'da çalıştı (token adayları bu kodla toplanıyor);
+  - sunucu ucu API testleriyle kapsanıyor.
+  - Faz 3 yayına açılırken (Aşama 3) bookmarklet ilk canlı kontrol listesinde.
+- **Aşama 2 tamamlandı.** Faz 3 hâlâ `LC_PHASE3_ENABLED` ile kapalı; açılış Aşama 3'teki ödeme/yasal kapısına bağlı.
+
