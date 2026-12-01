@@ -8,6 +8,7 @@ Ayrıca yazma testlerinden sonra hiçbir yetim test kaydı kalmamalı.
 
 import importlib.util
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +38,8 @@ NOT_SIMULATED = {"active.generic.host_header_injection", "active.generic.ssrf"}
 
 
 def _load_app() -> Any:
+    if str(APP_PATH.parent) not in sys.path:  # app.py yanındaki demo_app'i içe aktarır
+        sys.path.insert(0, str(APP_PATH.parent))
     spec = importlib.util.spec_from_file_location("vuln_site_app", APP_PATH)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)

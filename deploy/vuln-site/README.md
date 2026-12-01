@@ -45,6 +45,22 @@ Faz 3'ü yalnızca ölçüm süresince aç (`LC_PHASE3_ENABLED=true`, `--profile
 ### 6. Temizlik
 `docker compose --profile vulnlab stop vuln-site`; test projelerini sil; DNS kayıtlarını kaldır.
 
+## Seviye B demo uygulaması (B2.8): `/app/...`
+
+`demo_app.py`: giriş yapılan küçük bir uygulama taklidi. Gerçek kullanıcı yok, iki yerleşik demo hesap:
+
+| Hesap | E-posta | Parola |
+|---|---|---|
+| A | `demo-a@example.test` | `demo-a-parola` |
+| B | `demo-b@example.test` | `demo-b-parola` |
+
+- Doğrulama adresi (kurulumda "giriş yapmışken açılan adres"): `https://<yüz>.sonoyun.space/app/api/me`
+- Giriş sayfası (e-posta + parola ve yardımcı kod için): `https://<yüz>.sonoyun.space/app/login`
+- Token (yapıştırma için): `curl -s -X POST https://<yüz>.sonoyun.space/app/api/login -H 'content-type: application/json' -d '{"email":"demo-a@example.test","password":"demo-a-parola"}'`
+- Demo veriyi sıfırla: `POST /app/api/reset`
+
+`vuln` yüzü: imza doğrulamaz, IDOR (okuma/yazma), yetki yükseltme, fazladan alan, ücretli rapor, çıkış sonrası geçerli token. `secure` yüzü hepsinin doğrusu. Ön doğrulama (ağsız): `apps/api/tests/active/test_vulnlab_b.py`.
+
 ## Bilinen sınır
 Host başlığı testi burada doğrulanamaz: Caddy sahte Host'u başka bir siteye yönlendirir ve
 `X-Forwarded-Host`'u kendi değeriyle ezer (bu, Caddy arkasındaki sitelerin doğru davranışıdır).

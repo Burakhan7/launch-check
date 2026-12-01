@@ -25,6 +25,8 @@ from collections import OrderedDict
 from typing import Any
 from urllib.parse import parse_qsl
 
+import demo_app
+
 Scope = dict[str, Any]
 MAX_RECORDS = 200
 RECORD_TTL_S = 600
@@ -98,7 +100,7 @@ def page_html(vuln: bool) -> str:
 <meta name="robots" content="noindex,nofollow"><title>Launch Check test sitesi</title></head>
 <body><h1>Launch Check Faz 3 test sitesi ({'açıkları taklit eder' if vuln else 'güvenli yapılandırma'})</h1>
 <p>Bu site yalnızca Launch Check'in aktif testlerini doğrulamak için var. Gerçek veri içermez.</p>
-<a href="/login">Giriş</a> <a href="/forgot-password">Şifremi unuttum</a>
+<a href="/login">Giriş</a> <a href="/forgot-password">Şifremi unuttum</a> <a href="/app/login">Demo uygulama</a>
 <script>window.SUPABASE_URL="{supabase}";window.SUPABASE_KEY="{key}";
 const sb = createClient("{supabase}", "{key}"); sb.from("{table}").select(); sb.rpc("get_stats");
 {extra}
@@ -114,6 +116,8 @@ fetch("/api/preview?url=https://example.test"); fetch("/api/me");
 const gql = "/graphql"; const login = "/api/auth/login";
 const reset = "/api/auth/forgot-password"; const hook = "/api/webhooks/stripe";
 axios.post("/api/projects", {}); axios.post("/api/upload", {});
+fetch("/app/api/me"); fetch("/app/api/notes"); fetch("/app/api/profiles");
+fetch("/app/api/premium/reports"); axios.post("/app/api/logout", {});
 """
 SCHEMA = {"data": {"__schema": {"queryType": {"name": "Query"}, "types": [{"name": n} for n in ("Query", "User", "Order")]}}}
 
@@ -146,6 +150,9 @@ async def handle(method: str, path: str, query: dict[str, str], headers: dict[st
 
 
 async def route(method: str, path: str, q: dict[str, str], h: dict[str, str], body: bytes, vuln: bool) -> Response:
+    if path == "/app" or path.startswith("/app/"):  # Seviye B demo uygulaması (B2.8)
+        r = demo_app.route(method, path, h, body, vuln)
+        return Response(r.status, r.body, r.headers)
     if path == "/":
         cookie = _jwt({"sub": "guest", "iat": int(time.time()), "exp": int(time.time()) + (400 if vuln else 1) * 86400})
         return Response(200, page_html(vuln), {"content-type": "text/html; charset=utf-8", "set-cookie": f"session={cookie}; Path=/; HttpOnly"})

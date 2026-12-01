@@ -1239,3 +1239,16 @@ Herkese açık `api` kapalı kaldı (`/api/phase3` 404). Faz 3 yalnızca `127.0.
 - **Pencere ile saklama aynı:** Faz 3 kayıtları 7 günde siliniyor; tekrar penceresi de 7 gün. Saklama süresi Aşama 3'te uzarsa pencere ayrıca ayarlanabilir.
 - **Web:** raporda B bölümü; tekrar düğmesi kurulumdaki giriş erişimi adımını "yalnızca A+B" kipinde açıyor (kapsam seçimi ve "atla" yok). Rapor yanıtına `verification_id` eklendi (yeni oturum kurulumu için; rapor bağlantısına sahip olan zaten görüyor).
 
+## 2026-12-01 — Faz 3 Aşama 2 / B2.8 (hazırlık): Seviye B demo uygulaması ve ön doğrulama
+
+- **Burakhan'ın kararı:** A1.10'un Supabase/Firebase test projeleri silindi; bu turda o senaryolar atlanıyor. Yalnızca kendi taklit sitemizle doğrulanıyor. Seviye B'nin vendor backend tarafı sahte backend testleriyle kapsanmaya devam ediyor.
+- **`deploy/vuln-site/demo_app.py` (`/app/...`):** giriş yapılan bir uygulama taklidi.
+  - İki yerleşik demo hesap; gerçek kullanıcı ve veritabanı yok.
+  - Yazılabilen alan sayısı/türü/uzunluğu sınırlı (herkese açık sunucuda kötüye kullanılamasın); `/app/api/reset` ile demo veri ilk hâline dönüyor.
+  - `vuln` yüzü 7 B açığını taklit ediyor; `secure` yüzü HMAC imza doğrulama, sahip kontrolü, izinli alan listesi, 402, çıkışta iptal ile doğru davranıyor.
+  - Giriş JSON API (token + httpOnly çerez) ve SPA giriş sayfası (localStorage) ile; üç giriş yöntemi de denenebiliyor.
+- **Ön doğrulama (`tests/active/test_vulnlab_b.py`, ağsız):**
+  - Akış: kurulumdaki oturum doğrulaması → kimlik doğrulamalı keşif → yedi B testi ("API yazma" onaylı) → temizlik.
+  - `vuln` yüzünde 7/7 açık; `secure` yüzünde 0 açık (testler atlanmadan çalıştı); iki yüzde yetim yok, demo veri ilk hâlinde.
+  - İlk denemede geçti. Bir test düzeneği hatası çıktı: testin httpx istemcisi girişin httpOnly çerezini saklayıp oturumsuz isteğe ekliyordu. Üretim istemcileri çerez saklamadığı için (B2.1) testte de aynı kavanoz kullanıldı.
+
