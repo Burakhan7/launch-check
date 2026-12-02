@@ -40,3 +40,5 @@ Kaynak: `docs/self-scan.md` (kendi sitemizi tarama), canlı doğrulamalar, kulla
 | C1 | Veri sorumlusunun açık adresi eksik; `legal.json` → `controller.address` şu an "Yunusemre, Manisa" | PHASE3-UYUM U1 |
 | C3 | İzleme ve uyarı (PRE_PHASE3 B1) kurulmadı: Telegram botu `.env`'de yok, dış erişilebilirlik izleme yok (UptimeRobot ücretli bulundu), Healthchecks/healthwatch cron'u yok. Site çökerse ya da cron işleri durursa kimse haber almaz | Burakhan, 2026-12-02 |
 | C2 | Bookmarklet yayında (prod origin'de) hiç denenmedi; yerelde denendi | B2.8, Faz 3 açılış listesi |
+| C4 | B4 (canlıda APK taraması) ertelendi | Burakhan, 2026-12-02 |
+| C5 | Derin taramada `links` (kırık bağlantı/video) modülü üç farklı sitede de süre bütçesine sığmadı (kısmi); kırık bağlantı kontrolü bu sunucuda hiç tamamlanmıyor olabilir. Modül bütçesini, istek sınırını ve kontrol edilen bağlantı sayısını incele | B3 kapasite ölçümü, 2026-12-02 |

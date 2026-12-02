@@ -1335,3 +1335,20 @@ Yerel stack (Faz 3 + Seviye B açık, kasa anahtarı, worker-active + worker-dee
 - **Gizlilik metni:** "günlük yedekler en fazla 7 gün; silinen kayıt yedeklerde en fazla 7 gün daha kalabilir" eklendi. `legal.json` `retention.backupDays` testte `backup.sh` `MAX_KEEP_DAYS` ile eşleşiyor.
 - **Deneme:** yerel stack'te yedek alındı, 9 günlük sahte eski yedek silindi, `scans` boşaltılıp geri yüklendi, kayıt geri geldi.
 
+## 2026-12-02 — CX23 kapasite ölçümü (PRE_PHASE3 B3)
+
+`scripts/capacity_probe.py` ile canlı sunucuda (Hetzner CX23: 2 vCPU, 4 GB RAM + 4 GB swap, `docker-compose.small.yml`; Faz 3 kapalı), her site için bir hızlı ve bir derin tarama.
+
+| Site | Yapı | Derin tarama | Sayfa | worker-deep bellek tepe | worker-deep CPU tepe | worker (Faz 1) bellek | api bellek | Swap tepe | OOM |
+|---|---|---|---|---|---|---|---|---|---|
+| nextjs.org | Next.js | 349 sn | 22 | 1,56 GiB | %197 | 0,19 GiB | 0,11 GiB | 0,10 GiB | 0 |
+| wordpress.org | WordPress | 180 sn | 25 | 1,33 GiB | %180 | 0,18 GiB | 0,10 GiB | 0,10 GiB | 0 |
+| hoppscotch.io | SPA | 378 sn | 4 | 2,12 GiB | %198 | 0,22 GiB | 0,11 GiB | 0,32 GiB | 0 |
+
+- **Sonuç:** sunucu büyütme gerekmiyor; OOM yok, swap düşük. Ayar değişikliği yapılmadı.
+- **En sıkı nokta SPA:** worker-deep tepe değeri sınırın (2560m) %83'ü. Daha ağır SPA'larda sınıra dayanabilir; `memswap_limit: 4g` olduğu için önce yavaşlar, ölmez. İzlenecek.
+- **CPU:** derin tarama sırasında 2 vCPU doluyor. `LC_DEEP_MAX_CONCURRENT=1` doğru; aynı anda gelen hızlı taramalar yavaşlar.
+- **Faz 3 eklenince:** A1.10 ölçümünde worker-active tepe 77 MiB, api-p3 98 MiB idi; toplam bütçeye etkisi küçük.
+- **Bulgu (`docs/known-issues.md` C5):** üç sitede de `links` modülü süre bütçesine sığmadı (kısmi).
+- Ölçüm verileri sunucuda `capacity-2026120*.csv`.
+

@@ -129,8 +129,8 @@ Başkalarına bu eksikleri söyleyen bir aracın kendi sitesi temiz olmalı. Bu 
 **Neden:** P11 ölçümü yerel makinede yapıldı. Canlı sunucu küçük; Chromium + Lighthouse aynı anda bellek sınırını aşabilir. Faz 3 ve P8 (yerel LLM) için sunucu kararı bu ölçüme bağlı.
 **Kim:** Codex (betik), Burakhan (canlıda çalıştırma)
 - [x] `scripts/capacity_probe.sh`: Bir derin tarama başlatıp bitene kadar her 5 sn'de `docker stats` (CPU, bellek), swap kullanımı ve OOM olaylarını CSV'ye yazan, sonunda özet (tepe bellek, toplam süre, OOM var mı) basan betik. — scripts/capacity_probe.py (standart kütüphane)
-- [ ] Aynı betikle 3 farklı yapıda site ölç (Next.js, WordPress, SPA). Sonuçları `docs/decisions.md`'ye tablo olarak yaz.
-- [ ] OOM veya swap'a düşme varsa: önce `LC_DEEP_MAX_PAGES` ve Lighthouse çalıştırma sayısını düşür, `LC_DEEP_MAX_CONCURRENT=1` olduğunu doğrula; yine olmuyorsa Burakhan'a sunucu büyütme önerisini (gereken RAM ile) yaz.
+- [x] Aynı betikle 3 farklı yapıda site ölç (Next.js, WordPress, SPA). Sonuçları `docs/decisions.md`'ye tablo olarak yaz.
+- [x] OOM veya swap'a düşme varsa: önce `LC_DEEP_MAX_PAGES` ve Lighthouse çalıştırma sayısını düşür, `LC_DEEP_MAX_CONCURRENT=1` olduğunu doğrula; yine olmuyorsa Burakhan'a sunucu büyütme önerisini (gereken RAM ile) yaz. — 2026-12-02: OOM yok, swap tepe 0,32 GiB; değişiklik gerekmedi (decisions.md)
 - [x] Yerel LLM (P8) için gereken bellek tahminini de aynı tabloya ekle; mevcut sunucuda çalışmayacaksa açıkça yaz. — 7-8B Q4 ~5 GB; CX23 (4 GB) yetmez
 **Kabul:** Canlı sunucuda 3 sitelik ölçüm tablosu var; OOM yok veya çözüm önerisi yazılmış.
 
