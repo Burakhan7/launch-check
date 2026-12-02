@@ -107,6 +107,7 @@ Başkalarına bu eksikleri söyleyen bir aracın kendi sitesi temiz olmalı. Bu 
 ## B — Operasyon (Faz 3'te para alınacağı için zorunlu)
 
 ### B1. İzleme ve uyarı
+**Ertelendi (Burakhan, 2026-12-02):** Kod tarafı hazır. Telegram botu açıldı ama `.env`'ye yazılmadı (bota henüz mesaj atılmadığı için chat id yok). UptimeRobot ücretli bulundu; dış izleme ve uyarı kanalı ileride ele alınacak. Faz 3 açılmadan önce yeniden değerlendirilmeli.
 **Neden:** Sunucuda bir sorun çıkınca otomatik haber gelmiyor. Ücretli hizmette kabul edilemez.
 **Kim:** Codex (yapılandırma + betikler), Burakhan (hesaplar)
 - [x] **Dışarıdan erişilebilirlik:** Sunucunun kendisi çökerse kendini izleyemez; bu yüzden ücretsiz bir harici uptime izleme servisi ile `/api/health` ve ana sayfa için 5 dakikalık kontrol. Hangi servisin seçildiği `docs/ops.md`'ye. — seçim ve adımlar docs/ops.md (UptimeRobot); hesap kurulumu Burakhan
