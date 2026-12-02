@@ -2,15 +2,22 @@
 # Günlük veritabanı yedeği (PRE_PHASE3 B2). Cron ile (docs/ops.md → Yedek):
 #   30 3 * * * root cd /opt/launch-check && sh scripts/backup.sh
 #
-# 1) pg_dump (custom format) doğrudan `age` ile şifrelenir: şifresiz döküm diske hiç yazılmaz.
-# 2) Şifreli dosya S3 uyumlu depoya (Cloudflare R2) yüklenir; rclone resmi Docker imajıyla çalışır.
+# Hedef iki türlü (karar 2026-12-02: şimdilik yalnızca sunucuda):
+#   - LC_BACKUP_LOCAL_DIR doluysa sunucudaki bir klasör (ör. /var/backups/launchcheck). Klasör 700,
+#     dosyalar 600 (yalnızca root). Şifreleme isteğe bağlı: veritabanının kendisi de aynı diskte
+#     şifresiz durduğu için yerel yedeği şifrelemek ek koruma sağlamaz. LC_BACKUP_AGE_RECIPIENT
+#     verilirse yine şifrelenir. Sunucu kaybına KARŞI KORUMAZ (yalnızca hatalı güncelleme/silme).
+#   - Yoksa S3 uyumlu depo (Cloudflare R2); bu durumda `age` şifrelemesi ZORUNLU.
+# 1) pg_dump (custom format); şifreli modda doğrudan `age`'e akar, şifresiz döküm diske yazılmaz.
+# 2) Dosya hedefe yazılır; R2'de rclone resmi Docker imajıyla çalışır.
 # 3) KEEP_DAYS'ten (en fazla 7) eski yedekler silinir: raporlar 7 günde silindiği için yedekler daha
 #    uzun tutulursa gizlilik sayfasındaki söz çiğnenir.
 # 4) Başarıda LC_HEARTBEAT_BACKUP_URL'ye ping (gelmezse izleme servisi uyarır).
 # Ekran görüntüleri (asset'ler) yedeğe girmez. Gizli anahtar (age identity) sunucuda DURMAZ; sadece
 # genel anahtar (LC_BACKUP_AGE_RECIPIENT, "age1..." ile başlar) .env'dedir. Geri yükleme: restore.sh.
 #
-# Gereken: docker, age (apt-get install -y age), curl. Test için REMOTE=/yerel/klasör verilebilir.
+# Gereken: docker, curl; şifreli modda age (apt-get install -y age). Testte REMOTE=/klasör yerel
+# hedefi .env'den bağımsız verir.
 set -eu
 
 ENV_FILE="${ENV_FILE:-.env}"
@@ -30,27 +37,41 @@ PG_DB=$(val POSTGRES_DB); PG_DB=${PG_DB:-launchcheck}
 RECIPIENT=$(val LC_BACKUP_AGE_RECIPIENT)
 KEEP_DAYS=$(val LC_BACKUP_KEEP_DAYS); KEEP_DAYS=${KEEP_DAYS:-7}
 HEARTBEAT=$(val LC_HEARTBEAT_BACKUP_URL)
+LOCAL_DIR="${REMOTE:-$(val LC_BACKUP_LOCAL_DIR)}"
 
-[ -n "$RECIPIENT" ] || die "LC_BACKUP_AGE_RECIPIENT (age genel anahtarı) .env'de yok"
-command -v age >/dev/null || die "age kurulu değil: apt-get install -y age"
+if [ -z "$LOCAL_DIR" ] && [ -z "$RECIPIENT" ]; then
+  die "R2'ye yedekte LC_BACKUP_AGE_RECIPIENT (age genel anahtarı) zorunlu; sunucuda saklamak için LC_BACKUP_LOCAL_DIR ver"
+fi
+if [ -n "$RECIPIENT" ]; then
+  command -v age >/dev/null || die "age kurulu değil: apt-get install -y age"
+fi
 [ "$KEEP_DAYS" -le "$MAX_KEEP_DAYS" ] 2>/dev/null || die "LC_BACKUP_KEEP_DAYS en fazla $MAX_KEEP_DAYS olabilir (raporların saklama süresi)"
 
 PG=$(docker ps -q --filter "label=com.docker.compose.project=$PROJECT" --filter "label=com.docker.compose.service=postgres" | head -n 1)
 [ -n "$PG" ] || die "postgres container'ı bulunamadı (proje: $PROJECT)"
 
+umask 077  # yedek dosyaları ve geçici klasör yalnızca sahibine (root) açık
 workdir=$(mktemp -d)
 trap 'rm -rf "$workdir"' EXIT
-name="launchcheck-$(date -u +%Y%m%dT%H%M%SZ).dump.age"
-
-docker exec "$PG" pg_dump -U "$PG_USER" -d "$PG_DB" -Fc | age -r "$RECIPIENT" -o "$workdir/$name"
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+if [ -n "$RECIPIENT" ]; then
+  name="launchcheck-$stamp.dump.age"
+  docker exec "$PG" pg_dump -U "$PG_USER" -d "$PG_DB" -Fc | age -r "$RECIPIENT" -o "$workdir/$name"
+else
+  name="launchcheck-$stamp.dump"
+  docker exec "$PG" pg_dump -U "$PG_USER" -d "$PG_DB" -Fc >"$workdir/$name"
+fi
 size=$(wc -c <"$workdir/$name" | tr -d ' ')
 [ "$size" -gt 100 ] || die "yedek dosyası boş görünüyor ($size bayt)"
 
-# Hedef: REMOTE verilmişse yerel klasör (test), yoksa R2 (rclone ortam değişkenli yapılandırma)
-if [ -n "${REMOTE:-}" ]; then
-  mkdir -p "$REMOTE"
-  cp "$workdir/$name" "$REMOTE/"
-  find "$REMOTE" -name 'launchcheck-*.dump.age' -mtime +"$((KEEP_DAYS - 1))" -delete
+# Hedef: sunucudaki klasör ya da R2 (rclone ortam değişkenli yapılandırma)
+if [ -n "$LOCAL_DIR" ]; then
+  mkdir -p "$LOCAL_DIR"
+  chmod 700 "$LOCAL_DIR"
+  cp "$workdir/$name" "$LOCAL_DIR/"
+  chmod 600 "$LOCAL_DIR/$name"
+  find "$LOCAL_DIR" -maxdepth 1 \( -name 'launchcheck-*.dump' -o -name 'launchcheck-*.dump.age' \) \
+    -mtime +"$((KEEP_DAYS - 1))" -delete
 else
   BUCKET=$(val LC_BACKUP_S3_BUCKET)
   [ -n "$BUCKET" ] || die "LC_BACKUP_S3_BUCKET .env'de yok"

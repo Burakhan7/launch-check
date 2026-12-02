@@ -392,7 +392,8 @@
       "session": "Test account sessions: destroyed when the scan ends; in any case at most {minutes} minutes.",
       "password": "Login details for email + password login: at most {seconds} seconds, used for a single login and deleted right away.",
       "apk": "APK file: as soon as the scan ends.",
-      "link": "Anyone with the report link can see the report during this period; share the link carefully."
+      "link": "Anyone with the report link can see the report during this period; share the link carefully.",
+      "backup": "Daily database backups: kept on our server for at most {days} days, so a deleted record may remain in backups for at most {days} more days. Backups are used only for restoring."
     },
     "scanTitle": "How we test",
     "scan": "In free scans we only look at publicly available pages and files; we don't type into forms or try to log in. We run active security tests only on systems whose ownership you verified and with your consent; test records are undone right away. Our bot identifies itself as LaunchCheckBot.",

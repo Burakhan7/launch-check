@@ -189,69 +189,45 @@ Bir sorunu ilk gördüğünde uyarır, sorun sürerse 6 saatte bir hatırlatır,
 
 ---
 
-## Yedek (Cloudflare R2, şifreli, en fazla 7 gün)
+## Yedek (sunucuda, en fazla 7 gün)
 
-- Günlük `pg_dump` yerelde `age` ile şifrelenip R2'ye yüklenir.
-- 7 günden eskiler silinir. Raporlar 7 günde silindiği için yedek daha uzun tutulmaz.
+Karar (2026-12-02): yedekler şimdilik **yalnızca sunucuda** tutuluyor.
+
+- Günlük `pg_dump`, `/var/backups/launchcheck` klasörüne yazılır. Klasör ve dosyalar yalnızca root'a açık (700/600).
+- 7 günden eskiler silinir. Gizlilik metni bunu söylüyor: silinen bir kayıt yedeklerde en fazla 7 gün daha kalabilir.
 - Ekran görüntüleri yedeğe girmez.
-- Şifreyi açan **gizli anahtar sunucuda durmaz**; sunucu ele geçirilse bile yedekler okunamaz.
+- **Neye karşı korur:** hatalı güncelleme/migration, yanlışlıkla silme, bozulan veritabanı.
+- **Neye karşı korumaz:** sunucunun kendisinin gitmesi (disk arızası, sunucunun silinmesi, ele geçirilmesi). O durumda yedek de gider. Sunucu dışı yedek gerekirse betik Cloudflare R2'yi de destekliyor (`LC_BACKUP_S3_*` + `LC_BACKUP_AGE_RECIPIENT`; age şifrelemesi o modda zorunlu).
+- Şifreleme isteğe bağlı: veritabanının kendisi de aynı diskte şifresiz durduğu için yerel yedeği şifrelemek ek koruma sağlamaz. `LC_BACKUP_AGE_RECIPIENT` verilirse yine şifrelenir.
 
-### 1) Şifreleme anahtarı (kendi bilgisayarında)
-
-age'i kur. Windows'ta https://github.com/FiloSottile/age/releases adresinden `age.exe`'yi indir;
-macOS'ta `brew install age`. Sonra:
-
-```bash
-age-keygen -o launchcheck-yedek-anahtari.txt
-```
-
-- Dosyadaki `# public key: age1...` satırındaki değer **genel anahtar**dır; bu sunucuya gider.
-- Dosyanın tamamı **gizli anahtar**dır. Şifre yöneticisinde ve en az bir çevrimdışı yerde sakla;
-  kaybolursa yedekler açılamaz. Sunucuya koyma.
-
-### 2) Cloudflare R2
-
-1. Cloudflare panel → **R2** → **Create bucket**: `launchcheck-yedek` (konum: Avrupa veya otomatik).
-2. Bucket → **Settings → Object lifecycle rules**: "8 gün sonra sil" kuralı ekle. Bu, betiğin
-   sildiklerine ek bir güvencedir.
-3. **R2 → Manage R2 API Tokens → Create API token**: izin **Object Read & Write**, sadece bu bucket.
-   Verdiği **Access Key ID**, **Secret Access Key** ve **endpoint**
-   (`https://<hesap-id>.r2.cloudflarestorage.com`) değerlerini kaydet.
-
-### 3) Sunucu
+### Kurulum (sunucu)
 
 ```bash
-apt-get install -y age
 cd /opt/launch-check && nano .env
-#   LC_BACKUP_AGE_RECIPIENT=age1...                 (1. adımdaki genel anahtar)
-#   LC_BACKUP_S3_ENDPOINT=https://<hesap-id>.r2.cloudflarestorage.com
-#   LC_BACKUP_S3_BUCKET=launchcheck-yedek
-#   LC_BACKUP_S3_ACCESS_KEY_ID=...
-#   LC_BACKUP_S3_SECRET_ACCESS_KEY=...
+#   LC_BACKUP_LOCAL_DIR=/var/backups/launchcheck
 #   LC_BACKUP_KEEP_DAYS=7
-sh scripts/backup.sh                              # "Yedek tamam: launchcheck-....dump.age"
-echo '30 3 * * * root cd /opt/launch-check && sh scripts/backup.sh >/dev/null 2>&1' \
-  > /etc/cron.d/launchcheck-backup
+sh scripts/backup.sh                              # "Yedek tamam: launchcheck-....dump (... bayt, saklama 7 gün)"
+ls -la /var/backups/launchcheck                   # dosya -rw------- root
+echo '30 3 * * * root cd /opt/launch-check && sh scripts/backup.sh >/dev/null 2>&1'   > /etc/cron.d/launchcheck-backup
 ```
 
 ### Geri yükleme
 
-Gizli anahtarın olduğu bir makinede çalıştır. Gerekirse geçici olarak sunucuda da olur; iş bitince
-anahtarı sunucudan sil.
-
 ```bash
 cd /opt/launch-check
-lc up -d postgres                                  # boş ortamda önce veritabanı
-sh scripts/restore.sh ~/launchcheck-yedek-anahtari.txt               # en yeni yedek
-sh scripts/restore.sh ~/launchcheck-yedek-anahtari.txt launchcheck-20261128T033000Z.dump.age
+alias lc='docker compose -f docker-compose.yml -f docker-compose.small.yml'
+lc up -d postgres                                   # boş ortamda önce veritabanı
+sh scripts/restore.sh                               # en yeni yedek (LC_BACKUP_LOCAL_DIR'den)
+sh scripts/restore.sh launchcheck-20261202T033000Z.dump   # belirli bir yedek
 lc up -d
 ```
 
 Betik önce onay ister (`evet`), sonra mevcut tabloları yedektekiyle değiştirir ve en sonda tarama
-sayısını yazar.
+sayısını yazar. Şifreli (`.dump.age`) yedek için: `AGE_IDENTITY=<gizli anahtar> sh scripts/restore.sh`.
 
-**Deneme sonucu:** 2026-11-28'de yerelde boş bir Postgres'e geri yükleme denendi. Yedek uygulamanın
-gerçek şemasıyla alınmıştı. Tüm kayıtlar ve migration sürümü geldi (docs/decisions.md, B2).
+**Deneme sonucu:**
+- 2026-11-28: yerelde boş bir Postgres'e (şifreli R2 biçimi) denendi.
+- 2026-12-02: sunucuda sakla modu yerelde uçtan uca denendi. Yedek alındı, 9 günlük eski dosya silindi, tablo boşaltılıp geri yüklendi, kayıt geri geldi (docs/decisions.md).
 
 ---
 

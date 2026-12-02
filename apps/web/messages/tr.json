@@ -392,7 +392,8 @@
       "session": "Test hesabı oturum bilgisi: tarama bitince imha edilir; her durumda en fazla {minutes} dakika.",
       "password": "E-posta + parola ile girişte giriş bilgisi: en fazla {seconds} saniye, tek bir giriş için kullanılıp hemen silinir.",
       "apk": "APK dosyası: tarama biter bitmez.",
-      "link": "Rapor bağlantısına sahip olan herkes raporu bu süre içinde görebilir; bağlantıyı dikkatli paylaş."
+      "link": "Rapor bağlantısına sahip olan herkes raporu bu süre içinde görebilir; bağlantıyı dikkatli paylaş.",
+      "backup": "Günlük veritabanı yedekleri: sunucumuzda en fazla {days} gün tutulur; bu nedenle silinen bir kayıt yedeklerde en fazla {days} gün daha kalabilir. Yedekler yalnızca geri yükleme için kullanılır."
     },
     "scanTitle": "Testleri nasıl yapıyoruz?",
     "scan": "Ücretsiz taramada yalnızca herkese açık sayfalara ve dosyalara bakarız; forma yazmaz, giriş denemeyiz. Aktif güvenlik testini yalnızca sahipliğini doğruladığın sistemde ve onayınla yaparız; test kayıtları hemen geri alınır. Botumuz kendini LaunchCheckBot olarak tanıtır.",

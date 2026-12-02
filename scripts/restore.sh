@@ -1,16 +1,18 @@
 #!/usr/bin/env sh
-# Yedekten geri yükleme (PRE_PHASE3 B2). age gizli anahtarının bulunduğu makinede çalıştırılır
-# (sunucuda gizli anahtar durmaz). Ayrıntılı adımlar: docs/ops.md → Yedek → Geri yükleme.
+# Yedekten geri yükleme (PRE_PHASE3 B2). Ayrıntılı adımlar: docs/ops.md → Yedek → Geri yükleme.
 #
-#   sh scripts/restore.sh <age-gizli-anahtar-dosyası> [yedek-dosyası-adı | dosya-yolu]
+#   sh scripts/restore.sh [yedek-dosyası-adı | dosya-yolu]
+#   AGE_IDENTITY=<age-gizli-anahtar-dosyası> sh scripts/restore.sh [...]   # şifreli (.age) yedek
 #
-# Yedek adı verilmezse en yenisi seçilir. Kaynak: REMOTE verilmişse yerel klasör, yoksa R2 (.env'deki
-# LC_BACKUP_S3_*). Hedef: çalışan launch-check postgres container'ı. Mevcut tablolar silinip
-# yedektekiyle değiştirilir (pg_restore --clean); sormadan önce onay ister (YES=1 ile atlanır).
+# Yedek adı verilmezse en yenisi seçilir. Kaynak: sunucudaki klasör (REMOTE ya da .env'deki
+# LC_BACKUP_LOCAL_DIR), yoksa R2 (LC_BACKUP_S3_*). Şifreli yedek için age gizli anahtarı gerekir
+# (sunucuda durmaz; geri yükleme sırasında getirilip sonra silinir). Hedef: çalışan launch-check
+# postgres container'ı. Mevcut tablolar silinip yedektekiyle değiştirilir (pg_restore --clean);
+# sormadan önce onay ister (YES=1 ile atlanır).
 set -eu
 
-IDENTITY="${1:-}"
-WANTED="${2:-}"
+WANTED="${1:-}"
+IDENTITY="${AGE_IDENTITY:-}"
 ENV_FILE="${ENV_FILE:-.env}"
 PROJECT="${PROJECT:-launch-check}"
 RCLONE_IMAGE="${RCLONE_IMAGE:-rclone/rclone:1.69}"
@@ -22,8 +24,6 @@ val() {
     | sed -e 's/[[:space:]]#.*$//' -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/"
 }
 
-[ -f "$IDENTITY" ] || die "age gizli anahtar dosyası gerekli: sh scripts/restore.sh <anahtar> [yedek]"
-command -v age >/dev/null || die "age kurulu değil"
 PG_USER=$(val POSTGRES_USER); PG_USER=${PG_USER:-launchcheck}
 PG_DB=$(val POSTGRES_DB); PG_DB=${PG_DB:-launchcheck}
 PG=$(docker ps -q --filter "label=com.docker.compose.project=$PROJECT" --filter "label=com.docker.compose.service=postgres" | head -n 1)
@@ -32,12 +32,14 @@ PG=$(docker ps -q --filter "label=com.docker.compose.project=$PROJECT" --filter 
 workdir=$(mktemp -d)
 trap 'rm -rf "$workdir"' EXIT
 
+LOCAL_DIR="${REMOTE:-$(val LC_BACKUP_LOCAL_DIR)}"
 if [ -f "$WANTED" ]; then
   file="$WANTED"
-elif [ -n "${REMOTE:-}" ]; then
-  name=${WANTED:-$(find "$REMOTE" -maxdepth 1 -name 'launchcheck-*.dump.age' -exec basename {} \; | sort | tail -n 1)}
-  [ -n "$name" ] || die "yedek bulunamadı ($REMOTE)"
-  file="$REMOTE/$name"
+elif [ -n "$LOCAL_DIR" ]; then
+  # Ad sıralaması = zaman sıralaması (launchcheck-<UTC zaman damgası>...)
+  name=${WANTED:-$(find "$LOCAL_DIR" -maxdepth 1 \( -name 'launchcheck-*.dump' -o -name 'launchcheck-*.dump.age' \) -exec basename {} \; | sort | tail -n 1)}
+  [ -n "$name" ] || die "yedek bulunamadı ($LOCAL_DIR)"
+  file="$LOCAL_DIR/$name"
 else
   BUCKET=$(val LC_BACKUP_S3_BUCKET)
   RCLONE_CONFIG_R2_TYPE=s3
@@ -65,6 +67,15 @@ if [ "${YES:-}" != "1" ]; then
   [ "$answer" = "evet" ] || die "iptal edildi"
 fi
 
-age -d -i "$IDENTITY" "$file" \
-  | docker exec -i "$PG" pg_restore -U "$PG_USER" -d "$PG_DB" --clean --if-exists --no-owner
+case "$file" in
+  *.age)
+    [ -f "$IDENTITY" ] || die "şifreli yedek: AGE_IDENTITY=<gizli anahtar dosyası> ver"
+    command -v age >/dev/null || die "age kurulu değil"
+    age -d -i "$IDENTITY" "$file" \
+      | docker exec -i "$PG" pg_restore -U "$PG_USER" -d "$PG_DB" --clean --if-exists --no-owner
+    ;;
+  *)
+    docker exec -i "$PG" pg_restore -U "$PG_USER" -d "$PG_DB" --clean --if-exists --no-owner <"$file"
+    ;;
+esac
 echo "Geri yükleme tamam. Tarama sayısı: $(docker exec "$PG" psql -U "$PG_USER" -d "$PG_DB" -tAc 'select count(*) from scans')"

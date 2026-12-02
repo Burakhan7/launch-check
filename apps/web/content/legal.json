@@ -117,7 +117,8 @@
     "reportDays": 7,
     "consentDays": 7,
     "sessionMaxMinutes": 30,
-    "passwordMaxSeconds": 300
+    "passwordMaxSeconds": 300,
+    "backupDays": 7
   },
   "verbis": {
     "registered": false,

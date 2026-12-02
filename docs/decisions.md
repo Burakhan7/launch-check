@@ -1323,3 +1323,15 @@ Yerel stack (Faz 3 + Seviye B açık, kasa anahtarı, worker-active + worker-dee
   - Açık adres: şu an "Yunusemre, Manisa" (ilçe/il); tam adres verilirse yalnızca `legal.json` değişir.
   - U7 (kendi sitemizi tarama) yayına aldıktan sonra.
 
+## 2026-12-02 — Yedek yalnızca sunucuda (PRE_PHASE3 B2)
+
+- **Burakhan'ın kararı:** Cloudflare R2 kart istediği için yedekler şimdilik yalnızca sunucuda. Hetzner Backups da önerildi; istenmedi.
+- **`backup.sh`:**
+  - `LC_BACKUP_LOCAL_DIR` doluysa yerel mod: klasör 700, dosyalar 600 (`umask 077`), 7 günden eskiler silinir.
+  - Şifreleme yerel modda isteğe bağlı. Gerekçe: veritabanı aynı diskte şifresiz; yerel yedeği şifrelemek koruma eklemez, yalnızca anahtar yönetimi yükü getirirdi.
+  - R2 modunda age zorunlu olarak kaldı.
+- **`restore.sh`:** arayüz `restore.sh [yedek]`; şifreli yedek için `AGE_IDENTITY=` ortam değişkeni. Düz `.dump` doğrudan `pg_restore`'a veriliyor.
+- **Risk (bilinçli):** sunucunun kendisi giderse yedek de gider. Veri uzun ömürlü değil (raporlar 7 gün, hesap yok), bu yüzden kabul edildi.
+- **Gizlilik metni:** "günlük yedekler en fazla 7 gün; silinen kayıt yedeklerde en fazla 7 gün daha kalabilir" eklendi. `legal.json` `retention.backupDays` testte `backup.sh` `MAX_KEEP_DAYS` ile eşleşiyor.
+- **Deneme:** yerel stack'te yedek alındı, 9 günlük sahte eski yedek silindi, `scans` boşaltılıp geri yüklendi, kayıt geri geldi.
+

@@ -29,7 +29,13 @@ const THIRD_PARTY = [
   "country.tr",
   "country.en",
 ];
-const RETENTION = ["reportDays", "consentDays", "sessionMaxMinutes", "passwordMaxSeconds"];
+const RETENTION = [
+  "reportDays",
+  "consentDays",
+  "sessionMaxMinutes",
+  "passwordMaxSeconds",
+  "backupDays",
+];
 
 function get(obj, path) {
   return path.split(".").reduce((value, key) => (value == null ? undefined : value[key]), obj);

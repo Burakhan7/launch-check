@@ -97,6 +97,7 @@ export default async function PrivacyPage() {
             t("retention.session", { minutes: legal.retention.sessionMaxMinutes }),
             t("retention.password", { seconds: legal.retention.passwordMaxSeconds }),
             t("retention.apk"),
+            t("retention.backup", { days: legal.retention.backupDays }),
           ]}
         />
         <p>{t("retention.link")}</p>
