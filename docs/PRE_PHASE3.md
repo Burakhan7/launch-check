@@ -117,7 +117,7 @@ Başkalarına bu eksikleri söyleyen bir aracın kendi sitesi temiz olmalı. Bu 
 **Kabul:** Sunucuyu kapatınca 10 dakika içinde uyarı geliyor; silme cron'u çalışmayınca uyarı geliyor.
 
 ### B2. Veritabanı yedeği
-**Karar (Burakhan, 2026-12-02):** yedekler şimdilik yalnızca sunucuda (`LC_BACKUP_LOCAL_DIR`). Sunucu kaybına karşı korumaz; R2 desteği betikte duruyor.
+**Karar (Burakhan, 2026-12-02):** yedekler şimdilik yalnızca sunucuda (`LC_BACKUP_LOCAL_DIR`). Sunucu kaybına karşı korumaz; R2 desteği betikte duruyor. **Kuruldu (2026-12-02):** ilk yedek 114 KB, `/var/backups/launchcheck` 700/600 root, cron 03:30 UTC.
 **Kim:** Codex (betik), Burakhan (depolama hesabı)
 - [x] `scripts/backup.sh`: günlük `pg_dump`, şifrelenmiş (ör. `age`), sunucu dışına yükleme (ücretsiz kotalı bir S3 uyumlu depolama; seçim `docs/ops.md`'ye). — age + Cloudflare R2 (rclone imajı)
 - [x] **Saklama süresi 7 günü geçmemeli.** Raporlar 7 günde siliniyor; yedekler daha uzun tutulursa gizlilik sayfasındaki vaat çiğnenmiş olur. En fazla 7 günlük yedek tut, eskiyi sil. Faz 3'te kalıcı tutulması gereken veriler (ödeme kayıtları, sahiplik doğrulamaları) ayrı tablolara gelecek; o zaman saklama politikası tablo bazında yeniden yazılacak (`docs/decisions.md`'ye not düş).
