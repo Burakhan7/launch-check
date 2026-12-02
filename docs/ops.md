@@ -144,6 +144,8 @@ Karar (2026-12-02): ücretli dış izleme yok. Her şey **Healthchecks.io** (üc
    | launchcheck-backup | 1 gün | 2 saat | `LC_HEARTBEAT_BACKUP_URL` |
 
    Ping adresleri sırdır; kod onları loglamaz, `ps` çıktısında da görünmez.
+
+   healthwatch, projedeki **durmuş** her container'ı sorun sayar. İsteğe bağlı servisleri (Faz 3, `vulnlab`) kapatırken `stop` değil `rm -sf` kullan (durdur ve sil).
 3. Sunucuda:
    ```bash
    cd /opt/launch-check

@@ -43,7 +43,7 @@ Faz 3'ü yalnızca ölçüm süresince aç (`LC_PHASE3_ENABLED=true`, `--profile
 + `scripts/capacity_probe.py` benzeri ölçüm, sonra kapat. SSRF kanaryası da bu turda doğrulanır.
 
 ### 6. Temizlik
-`docker compose --profile vulnlab stop vuln-site`; test projelerini sil; DNS kayıtlarını kaldır.
+`docker compose --profile vulnlab rm -sf vuln-site` (durdur ve sil: durmuş container'ı healthwatch uyarı sayar); test projelerini sil; DNS kayıtlarını kaldır.
 
 ## Seviye B demo uygulaması (B2.8): `/app/...`
 

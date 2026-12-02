@@ -82,8 +82,8 @@ def up() -> None:
 
 
 def down() -> None:
-    subprocess.run([*COMPOSE, "stop", *SERVICES], check=True)
-    subprocess.run([*COMPOSE, "rm", "-f", "api-p3"], check=False)
+    # Durdur VE sil: durmuş ama silinmemiş container'ı healthwatch "çalışmıyor" diye uyarır
+    subprocess.run([*COMPOSE, "rm", "-sf", *SERVICES], check=True)
     print("Faz 3 servisleri kapatıldı. Herkese açık /api/phase3 zaten kapalıydı (404).")
 
 
