@@ -261,7 +261,7 @@ talimatına göre değiştirilmeli; yoksa giden postalar reddedilir.
 
 ## Faz 3 (aktif test) — açma adımları
 
-Faz 3 varsayılan olarak kapalıdır (`LC_PHASE3_ENABLED=false`; API uçları 404, `worker-active` başlamaz). Aşama 0 bitti ama ücretli olarak açılmadan önce onay metni ve gizlilik sayfası hukukçu kontrolünden geçmeli (docs/decisions.md). Denemek için:
+**Durum: 2026-12-02'den beri yayında açık (ücretsiz).** Faz 3 kodda varsayılan olarak kapalıdır (`LC_PHASE3_ENABLED=false`; API uçları 404, `worker-active` başlamaz). Aşama 0 bitti ama ücretli olarak açılmadan önce onay metni ve gizlilik sayfası hukukçu kontrolünden geçmeli (docs/decisions.md). Denemek için:
 
 ```bash
 cd /opt/launch-check && nano .env

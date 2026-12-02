@@ -1363,3 +1363,19 @@ Yerel stack (Faz 3 + Seviye B açık, kasa anahtarı, worker-active + worker-dee
 - **Sınır:** sunucunun kendi ağından kendi alan adına yapılan kontrol, dışarıdan erişimi bozan bazı durumları (ör. yalnızca belirli bölgelerden DNS sorunu) göremeyebilir. Sunucu tamamen erişilemezse ping gelmediği için yakalanıyor.
 - **Test:** Linux kapsayıcısında sahte sunucuyla üç senaryo (iyi → bozuk → düzeldi): ping, `/fail` + açıklama, yeniden ping.
 
+## 2026-12-02 — Faz 3 yayında açıldı (ücretsiz)
+
+- **Burakhan'ın kararı:** ödeme ertelendi, Faz 3 ücretsiz açılıyor. Önce izleme (Healthchecks.io), yedek (sunucuda), kapasite ölçümü ve uyum temeli (iletişim, KVKK, açık rıza v2) tamamlandı.
+- **Açılış:**
+  - `.env`: `LC_PHASE3_ENABLED=true`, tuz ve kasa anahtarı sunucuda `openssl` ile üretildi (ekrana basılmadan), `LC_PHASE3_CANARY_DOMAIN=oob.sonoyun.space`.
+  - `check-env.sh` temiz; `--profile phase3` ile worker-active ve canary başlatıldı.
+  - Health: `active` kuyruğu up. `/api/phase3/consent` 200. Kanarya `ok`. healthwatch temiz.
+- **Canlı duman testi** (Burakhan'ın tarayıcısı, yayındaki arayüz, hedef taklit demo `vuln.sonoyun.space`, A+B, bookmarklet, API yazma onaylı):
+  - Tarama `done`, hata yok, 298 istek.
+  - 7/7 B açığı; jenerik 19/20 açık, SSRF dahil (canlı kanarya); host başlığı doğru olarak güvenli.
+  - 6 test kaydı oluşturuldu, 6'sı temizlendi, yetim yok.
+  - 13 Supabase/Firebase testi "backend sahipliği kanıtlanmadı" ile atlandı (beklenen).
+  - Yardımcı kod (bookmarklet) prod origin'de ilk kez doğrulandı (B2.8'den kalan madde).
+  - Rapor: `043e564e-0f42-4172-8d0c-63f7fda51f37`.
+- **Henüz yapılmayan:** Faz 3'e ana sayfadan/menüden bağlantı. Şu an yalnızca adresi bilen ulaşıyor (`/[dil]/phase3`).
+
