@@ -129,23 +129,23 @@ Her milestone sonunda: ruff + eslint + tsc + pytest/vitest temiz; `docker compos
 ---
 
 ## 10. Testler
-- [ ] Zorunlu `legal.yaml` alanı boş veya yer-tutucuyken prod build başarısız.
-- [ ] Kaynakta sabit e-posta/adres yok (hepsi config'ten).
-- [ ] Aydınlatma metni, koddaki gerçek saklama süreleriyle tutarlı (APK anında, rapor/kanıt 7 gün, oturum tarama sonu) — metinler bu sabitlerden/sabit referanstan üretiliyorsa test eşleştirir.
-- [ ] Açık rıza metni sürümü artınca eski sürümü onaylayan `POST /phase3/scans` 409 alıyor.
-- [ ] Footer tüm sayfalarda aynı ve yasal bağlantılar var.
-- [ ] İletişim formu (varsa) KVKK linki + spam koruması taşıyor.
-- [ ] Dogfood: self-scan'de `web.legal.*` ve `template_placeholders` bulgusu yok.
+- [x] Zorunlu `legal.yaml` alanı boş veya yer-tutucuyken prod build başarısız.
+- [x] Kaynakta sabit e-posta/adres yok (hepsi config'ten).
+- [x] Aydınlatma metni, koddaki gerçek saklama süreleriyle tutarlı (APK anında, rapor/kanıt 7 gün, oturum tarama sonu) — metinler bu sabitlerden/sabit referanstan üretiliyorsa test eşleştirir.
+- [x] Açık rıza metni sürümü artınca eski sürümü onaylayan `POST /phase3/scans` 409 alıyor.
+- [x] Footer tüm sayfalarda aynı ve yasal bağlantılar var.
+- [x] İletişim formu (varsa) KVKK linki + spam koruması taşıyor.
+- [ ] Dogfood: self-scan'de `web.legal.*` ve `template_placeholders` bulgusu yok. — `web.legal.*` yok; `template_placeholders` yanlış alarm (örnek rapordaki CSS seçicisi), `docs/known-issues.md` A1
 
 ---
 
 ## 11. "Bitti" tanımı
-- [ ] `legal.yaml` dolu (⚑ alanlar), build doğrulaması çalışıyor.
-- [ ] İletişim, Gizlilik/KVKK, Çerez sayfaları TR/EN yayında; başvuru kanalı görünür.
-- [ ] Açık rıza v2 metni; sürüm mekanizması çalışıyor.
-- [ ] Tüm iletişim bilgisi tek config'ten; kurumsal e-posta kutusu çalışır (ops).
-- [ ] Kendi sitemiz kendi aracımızdan temiz geçiyor (dogfood).
-- [ ] Bölüm 10 testleri geçiyor; `docs/decisions.md` güncel.
+- [x] `legal.yaml` dolu (⚑ alanlar), build doğrulaması çalışıyor.
+- [x] İletişim, Gizlilik/KVKK, Çerez sayfaları TR/EN yayında; başvuru kanalı görünür.
+- [x] Açık rıza v2 metni; sürüm mekanizması çalışıyor.
+- [x] Tüm iletişim bilgisi tek config'ten; kurumsal e-posta kutusu çalışır (ops).
+- [ ] Kendi sitemiz kendi aracımızdan temiz geçiyor (dogfood). — yasal bulgular temiz; kalanlar `docs/known-issues.md`'de (karar: sonra)
+- [x] Bölüm 10 testleri geçiyor; `docs/decisions.md` güncel.
 
 ---
 

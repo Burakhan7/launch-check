@@ -1,0 +1,39 @@
+# Bilinen sorunlar ve yanlış alarmlar (sonra düzeltilecekler)
+
+Bu dosya, fark edilen ama hemen düzeltilmeyen sorunların listesidir. Burakhan'ın kararı
+(2026-12-02): böyle durumlar hemen düzeltilmez, buraya not alınır ve ileride toplu ele alınır.
+
+**Nasıl kullanılır:** Bir check'in yanlış alarm verdiği ya da kendi sitemizde gerçek bir sorun
+bulduğumuz her durumda buraya bir satır eklenir: ne görüldü, kanıt nerede, kök neden, düzeltme
+fikri. Düzeltilince satır silinmez; "Düzeltildi" sütununa tarih ve commit yazılır.
+
+Kaynak: `docs/self-scan.md` (kendi sitemizi tarama), canlı doğrulamalar, kullanıcı geri bildirimi.
+
+---
+
+## A. Check yanlış alarmları (müşterilerin sitesinde de aynı hatayı yapar; öncelikli)
+
+| # | Check | Ne gördük | Kök neden | Düzeltme fikri (AGENTS §17a: genel sinyal, 3 yapı + 2 yanlış pozitif testi) | Düzeltildi |
+|---|---|---|---|---|---|
+| A1 | `web.content.template_placeholders` | Örnek rapordaki `meta[name=robots]` "doldurulmamış şablon" sayıldı (self-scan 2026-12-02) | Köşeli parantez kalıbı, CSS öznitelik seçicisini ve dizi erişimini (`dizi[0]`) yer tutucu sanıyor | Parantezin hemen önünde kelime karakteri varsa (`meta[`, `arr[`) ya da içinde `=` varsa yer tutucu sayma; `code/kbd/samp` içindekileri atla | – |
+| A2 | `web.content.test_data_in_production` | "See a sample report →", "Herkese açık sayfalarda test verisi yok", "Kodda test/staging sunucu adresleri var", `https://staging-api…test/v1` test verisi sayıldı | "test"/"sample" kelimesi 80 karaktere kadar her başlık/bağlantıda aranıyor; konuyu anlatan cümleler ve URL'ler de yakalanıyor | Unutulmuş test verisi kısa etikettir: kelime sayısı ≤ 3 olan metinlerde ara (lorem ipsum, asdf, test123 gibi güçlü işaretler her uzunlukta); URL/alan adı biçimindeki metinleri ve `code` içindekileri atla | – |
+| A3 | `web.render.empty_server_html` | `/tr/contact` (38 kelime, eşik 40) "içerik sunucu HTML'inde yok" sayıldı; içerik HTML'de var, sayfa yalnızca kısa | Boş kabuk olmayan sayfalarda yalnızca kelime sayısına bakılıyor; başlık "içerik yok" diyor ama ölçülen şey kısalık | Boş kabuk değilse yalnızca istemci tarafı işleme işareti varsa bulgu (ör. sunucu HTML'i kısa ama sayfa verisi/JS yükü içeriğin büyük kısmını taşıyor); iletişim/çerez/künye gibi doğası gereği kısa sayfa türlerini bağlamla ayır | – |
+| A4 | `web.funnel.price_hidden` | Ücretsiz sitemizde "fiyatlar kolay bulunmuyor" (sinyal: `words:ucretli`) | "ücretli" kelimesi düz metinde (aydınlatma, açıklamalar, örnek rapor) geçince ücretli plan sinyali sayılıyor | Ücretli plan sinyalini nav/CTA/fiyat kartı gibi öğelerden ya da "satın al/abone ol" eylemlerinden al; uzun düz metindeki geçişleri sayma; "ücretsiz" vurgusu baskınsa sinyali zayıflat | – |
+| A5 | `web.mobile.overlapping_elements` | Örnek raporda (375 px) sayı rozetleri (`span.flex.items-center`, 16×36) yanındaki etiketlerle "üst üste" sayıldı (14 çift) | Muhtemelen satır yüksekliği/dolgu nedeniyle kutular kesişiyor ama görünürde çakışma yok. **Doğrulanmadı:** ekran görüntüsüyle bakılmalı | Ekran görüntüsünde gerçek çakışma varsa sitemizde düzelt (B'ye taşı); yoksa kesişimi metin kutusu (yazı satırı) üzerinden ölç, boş dolguyu sayma | – |
+
+## B. Kendi sitemizde (sonoyun.space) gerçek sorunlar
+
+| # | Sorun | Kanıt | Düzeltme fikri | Düzeltildi |
+|---|---|---|---|---|
+| B1 | Özel 404 sayfası devreye girmiyor; Next.js'in İngilizce varsayılan sayfası çıkıyor ("This page could not be found."), TR adreste bile | `/tr/olmayan-sayfa`, `/<uuid>.txt` → 404, 7 kelime, ana sayfa bağlantısı yok | `app/[locale]/[...rest]/page.tsx` ile `notFound()` çağır (eşleşmeyen yollar yerel 404'e düşsün); kök (dilsiz) yollar için `app/not-found.tsx` | – |
+| B2 | CSP başlığı yok | `web.headers.csp_missing` | Caddy ya da Next `headers()` ile CSP: `default-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`; tema betiği satır içi olduğu için nonce ya da hash gerekir | – |
+| B3 | Çerezler sayfasının meta açıklaması çok kısa | `web.seo.duplicate_title_description` → `/tr/cookies` | `Meta.cookiesDescription` metnini 120-160 karaktere uzat (TR/EN) | – |
+| B4 | Telefonda küçük dokunma hedefleri: iletişim sayfasındaki e-posta bağlantıları (21 px), footer'daki tema düğmesi "Sistem" (16 px) | `web.mobile.tap_targets_small` → `/tr/contact` | E-posta bağlantılarına ve tema düğmelerine `min-h-8`/dolgu ver (WCAG 2.5.8: 24 px) | – |
+| B5 | Bot sayfasında SSS yapısı var ama yapılandırılmış veri (FAQPage JSON-LD) yok | `web.seo.structured_data_opportunity` → `/tr/bot` | Hata değil, fırsat: bot sayfasına FAQPage JSON-LD ekle | – |
+
+## C. Diğer açık notlar
+
+| # | Not | Kaynak |
+|---|---|---|
+| C1 | Veri sorumlusunun açık adresi eksik; `legal.json` → `controller.address` şu an "Yunusemre, Manisa" | PHASE3-UYUM U1 |
+| C2 | Bookmarklet yayında (prod origin'de) hiç denenmedi; yerelde denendi | B2.8, Faz 3 açılış listesi |

@@ -37,3 +37,25 @@ Bunlar herkesin taramasında yanlış alarmları azaltır.
 ## Tekrar tarama
 
 Düzeltmeler canlıya çıkınca tekrar taranacak ve sonuç buraya eklenecek.
+
+## 2026-12-02: uyum temeli sonrası (PHASE3-UYUM U7)
+
+Yeni sürüm yayında (iletişim, çerez, KVKK aydınlatma sayfaları; açık rıza v2). Burakhan hızlı ve derin taramayı arayüzden, Claude ayrıca hızlı taramayı API'den çalıştırdı.
+
+| Tarama | Genel skor |
+|---|---|
+| Hızlı | 95 |
+| Derin | 92 |
+
+Bulgular: critical 0, high 0, medium 5, low 5.
+
+- **U7 hedefi:** `web.legal.privacy_missing` ve `web.legal.terms_missing` yok; footer tutarlı (`web.links.dead_or_inconsistent_nav` yok); iletişim formu olmadığı için `web.privacy.form_without_consent` uygulanamaz.
+- **`web.content.template_placeholders` hâlâ çıkıyor, ama yanlış alarm:** örnek rapordaki CSS seçicisi `meta[name=robots]`. Yasal sayfalarda yer tutucu yok (derleme doğrulaması bunu zaten engelliyor).
+
+Bulguların sınıflandırması ve düzeltme fikirleri: `docs/known-issues.md`.
+- Yanlış alarm: şablon metni, test verisi, sunucu HTML'i boş, fiyat gizli.
+- Doğrulanmadı: üst üste binme.
+- Gerçek: 404, CSP, kısa açıklama, küçük dokunma hedefleri, SSS yapılandırılmış veri fırsatı.
+
+Karar (Burakhan): bunlar şimdi düzeltilmiyor, `known-issues.md`'de toplanıyor.
+
