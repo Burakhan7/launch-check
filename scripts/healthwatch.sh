@@ -3,12 +3,17 @@
 #   */5 * * * * root cd /opt/launch-check && sh scripts/healthwatch.sh
 #
 # Kontroller: disk doluluğu, yeni OOM olayı (/proc/vmstat oom_kill sayacı), container yeniden
-# başlaması / durması / sağlıksız olması, /api/health durumu. Sorun ilk görüldüğünde uyarı, sürerse
-# REMIND_S'de bir hatırlatma, düzelince "düzeldi" mesajı. Uyarı kanalı Telegram'dır ve varsayılan
-# kapalıdır: .env'de LC_ALERT_TELEGRAM_BOT_TOKEN ve LC_ALERT_TELEGRAM_CHAT_ID yoksa sadece ekrana yazar.
+# başlaması / durması / sağlıksız olması, /api/health durumu ve ana sayfa (sitenin herkese açık
+# adresinden, Caddy dahil). Uyarı kanalları (ikisi de isteğe bağlı, ikisi de olabilir):
+# - Healthchecks.io (LC_HEARTBEAT_HEALTHWATCH_URL, ücretsiz, e-posta): her çalışmada sorun yoksa
+#   "iyiyim" ping'i, sorun varsa sorunların listesiyle "/fail" ping'i. Sunucu tamamen çökerse ping
+#   hiç gelmez ve Healthchecks süre dolunca uyarır: dış izleme servisi gerekmez (karar 2026-12-02).
+# - Telegram (LC_ALERT_TELEGRAM_BOT_TOKEN + _CHAT_ID): sorun ilk görüldüğünde uyarı, sürerse
+#   REMIND_S'de bir hatırlatma, düzelince "düzeldi" mesajı.
+# İkisi de yoksa sadece ekrana yazar.
 #
 # Test için ortam değişkenleriyle değiştirilebilir: ENV_FILE, STATE_DIR, DOCKER, VMSTAT, DISK_PATH,
-# HEALTH_URL, SEND (mesajı göndermek yerine çalıştırılacak komut).
+# HEALTH_URL, HOME_URL, SEND (mesajı göndermek yerine çalıştırılacak komut).
 set -eu
 
 ENV_FILE="${ENV_FILE:-.env}"
@@ -28,6 +33,8 @@ val() {
 
 DOMAIN=$(val DOMAIN)
 HEALTH_URL="${HEALTH_URL:-https://${DOMAIN:-localhost}/api/health}"
+HOME_URL="${HOME_URL:-https://${DOMAIN:-localhost}/tr}"
+HC_URL=$(val LC_HEARTBEAT_HEALTHWATCH_URL)
 TOKEN=$(val LC_ALERT_TELEGRAM_BOT_TOKEN)
 CHAT=$(val LC_ALERT_TELEGRAM_CHAT_ID)
 HOST=$(hostname 2>/dev/null || echo sunucu)
@@ -82,6 +89,13 @@ case "$health" in
   *) issue health "/api/health durumu ok değil: $(printf '%s' "$health" | cut -c1-200)" ;;
 esac
 
+# --- Ana sayfa: web servisi ve Caddy dışarıdan açılıyor mu
+home=$(curl -sk -o /dev/null -w '%{http_code}' --max-time 10 "$HOME_URL" 2>/dev/null || true)
+case "$home" in
+  200) ;;
+  *) issue home "Ana sayfa açılmıyor (HTTP ${home:-yanıt yok}, $HOME_URL)" ;;
+esac
+
 # --- Gönderim
 send() {
   if [ -n "${SEND:-}" ]; then
@@ -129,3 +143,15 @@ done <"$active"
 if [ -f "$new_active.ts" ]; then mv "$new_active.ts" "$active"; else : >"$active"; fi
 rm -f "$new_active"
 [ -s "$issues" ] || echo "Tamam: sorun yok."
+
+# --- Healthchecks: her çalışmada durum bildirilir (ping URL'si ps çıktısında görünmesin: -K -)
+if [ -n "$HC_URL" ]; then
+  if [ -s "$issues" ]; then
+    printf 'url = "%s/fail"\n' "$HC_URL" \
+      | curl -fsS --max-time 10 -K - --data-binary "$(cut -d'|' -f2- "$issues")" -o /dev/null \
+      || echo "Healthchecks'e gönderilemedi"
+  else
+    printf 'url = "%s"\n' "$HC_URL" | curl -fsS --max-time 10 -K - -o /dev/null \
+      || echo "Healthchecks'e gönderilemedi"
+  fi
+fi

@@ -123,69 +123,44 @@ yönlendirmeyle gelinse veya rakip olarak girilse bile hiç istek gönderilmez.
 
 ## İzleme ve uyarı
 
-Üç katman var. Hepsinin uyarısı aynı Telegram sohbetine düşer.
+Karar (2026-12-02): ücretli dış izleme yok. Her şey **Healthchecks.io** (ücretsiz, kart yok) üzerinden, uyarılar **e-postayla**. Telegram isteğe bağlı ek kanal.
 
-| Katman | Ne yakalar | Araç |
+| Ne | Nasıl yakalanır | Healthchecks check'i |
 |---|---|---|
-| Dışarıdan erişilebilirlik | Sunucu çöktü, site/API açılmıyor | UptimeRobot (ücretsiz, 5 dk) |
-| Cron heartbeat | 7 günlük silme, referans kütüphanesi, yedek çalışmıyor | Healthchecks.io (ücretsiz) |
-| Sunucu içi | Disk, bellek yetmezliği, container yeniden başlaması, worker çöktü | `scripts/healthwatch.sh` (cron) |
+| Site/API açılmıyor, worker durdu, disk %80+, bellek yetmezliği, container durdu/yeniden başladı | `scripts/healthwatch.sh` 5 dk'da bir sitenin herkese açık adresini ve sunucuyu kontrol eder; sorun varsa `/fail` ping'i (açıklamasıyla) | launchcheck-healthwatch |
+| Sunucunun kendisi çöktü / ağ gitti | healthwatch ping'i hiç gelmez, süre dolunca uyarı | launchcheck-healthwatch |
+| 7 günlük silme, referans kütüphanesi, gece yedeği çalışmıyor | İş bitince ping atar; gelmezse uyarı | cleanup / reference / backup |
 
-### 1) Telegram botu (2 dakika)
+### Healthchecks.io kurulumu
 
-1. Telegram'da **@BotFather** → `/newbot` → bir ad ver. Verdiği **token**'ı kaydet.
-2. Kendi botuna bir mesaj yaz (ör. "merhaba"). Sonra tarayıcıda şu adresi aç:
-   `https://api.telegram.org/bot<TOKEN>/getUpdates`. Yanıttaki `"chat":{"id": ...}` değeri
-   **chat id**'dir.
-3. Sunucuda `.env`'ye ekle:
-   ```
-   LC_ALERT_TELEGRAM_BOT_TOKEN=<token>
-   LC_ALERT_TELEGRAM_CHAT_ID=<chat id>
-   ```
-
-### 2) Dışarıdan erişilebilirlik: UptimeRobot
-
-1. https://uptimerobot.com → ücretsiz hesap. **Integrations → Telegram** ile bota bağla (ya da
-   e-posta uyarısını kullan).
-2. **New monitor → Keyword**:
-   - URL: `https://sonoyun.space/api/health`
-   - Keyword: `"status":"ok"` → **Alert when keyword not exists**
-   - Interval: 5 dakika
-
-   Bu tek monitör üç durumu yakalar: sunucunun çökmesi, veritabanı/Redis hatası (503) ve bir
-   worker'ın durması (`"status":"degraded"`).
-3. İkinci monitör **HTTP(s)**: `https://sonoyun.space/tr` (ana sayfa).
-
-**Kabul testi:** `lc stop web` → en geç 10 dakika içinde uyarı gelmeli. `lc start web` → "up" mesajı.
-
-### 3) Cron heartbeat: Healthchecks.io
-
-1. https://healthchecks.io → ücretsiz hesap → **Integrations → Telegram**.
-2. Üç check oluştur ve her birinin **ping URL**'sini `.env`'ye yaz:
+1. https://healthchecks.io → **Sign Up** (ücretsiz). Hesabın e-postası varsayılan uyarı kanalıdır.
+2. Dört check oluştur (**Add Check** → adını değiştir → **Change Schedule** → Period/Grace → **Save**) ve her birinin `https://hc-ping.com/...` ping URL'sini `.env`'ye yaz:
 
    | Check | Period | Grace | `.env` |
    |---|---|---|---|
-   | launchcheck-cleanup | 1 saat | 30 dk | `LC_HEARTBEAT_CLEANUP_URL` |
+   | launchcheck-healthwatch | 5 dakika | 10 dakika | `LC_HEARTBEAT_HEALTHWATCH_URL` |
+   | launchcheck-cleanup | 1 saat | 30 dakika | `LC_HEARTBEAT_CLEANUP_URL` |
    | launchcheck-reference | 1 saat | 1 saat | `LC_HEARTBEAT_REFERENCE_URL` |
    | launchcheck-backup | 1 gün | 2 saat | `LC_HEARTBEAT_BACKUP_URL` |
 
-3. `lc up -d` çalıştır; worker'lar yeni ayarla başlar. Birkaç dakika içinde cleanup check'i "up"
-   olur, çünkü worker bu işi açılışta bir kez çalıştırır.
+   Ping adresleri sırdır; kod onları loglamaz, `ps` çıktısında da görünmez.
+3. Sunucuda:
+   ```bash
+   cd /opt/launch-check
+   alias lc='docker compose -f docker-compose.yml -f docker-compose.small.yml'
+   lc up -d                                          # worker'lar yeni heartbeat adresleriyle
+   sh scripts/healthwatch.sh                         # "Tamam: sorun yok."
+   echo '*/5 * * * * root cd /opt/launch-check && sh scripts/healthwatch.sh >/dev/null 2>&1'      > /etc/cron.d/launchcheck-healthwatch
+   ```
 
-Ping adresleri sırdır; kod onları loglamaz.
+**Kabul testi:**
+- Birkaç dakika içinde dört check de yeşil "up" olmalı.
+- `lc stop web` → en geç 10 dk içinde "launchcheck-healthwatch down" e-postası gelmeli; e-postada sorunun açıklaması ("Ana sayfa açılmıyor") görünür.
+- `lc start web` → bir sonraki çalışmada "up" e-postası.
 
-**Kabul testi:** `lc stop worker` → 1,5 saat içinde "launchcheck-cleanup down" uyarısı gelmeli.
+### İsteğe bağlı: Telegram
 
-### 4) Sunucu içi: healthwatch
-
-```bash
-cd /opt/launch-check
-sh scripts/healthwatch.sh                         # elle bir kez dene: "Tamam: sorun yok."
-echo '*/5 * * * * root cd /opt/launch-check && sh scripts/healthwatch.sh >/dev/null 2>&1' \
-  > /etc/cron.d/launchcheck-healthwatch
-```
-
-Bir sorunu ilk gördüğünde uyarır, sorun sürerse 6 saatte bir hatırlatır, düzelince "düzeldi" der.
+healthwatch, `.env`'de `LC_ALERT_TELEGRAM_BOT_TOKEN` ve `LC_ALERT_TELEGRAM_CHAT_ID` varsa Telegram'a da yazar (ilk uyarı, 6 saatte bir hatırlatma, "düzeldi"). Chat id için önce bota bir mesaj yaz, sonra `https://api.telegram.org/bot<TOKEN>/getUpdates`. Healthchecks'in de Telegram entegrasyonu var (**Integrations → Telegram**).
 
 ---
 

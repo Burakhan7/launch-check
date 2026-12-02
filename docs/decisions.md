@@ -1352,3 +1352,14 @@ Yerel stack (Faz 3 + Seviye B açık, kasa anahtarı, worker-active + worker-dee
 - **Bulgu (`docs/known-issues.md` C5):** üç sitede de `links` modülü süre bütçesine sığmadı (kısmi).
 - Ölçüm verileri sunucuda `capacity-2026120*.csv`.
 
+## 2026-12-02 — İzleme: yalnızca Healthchecks.io (PRE_PHASE3 B1)
+
+- **Burakhan:** "izleme yok olmasın"; UptimeRobot ücretli bulundu, Telegram şimdilik kurulmadı.
+- **Çözüm:** dış izleme servisi yerine ters yön (dead man's switch). Sunucudaki `healthwatch.sh` (cron, 5 dk) sitenin herkese açık adresinden `/api/health`'i ve ana sayfayı (Caddy dahil) açıp diski, OOM'u ve container'ları kontrol ediyor, sonucu Healthchecks'e ping'liyor.
+  - Sorun yoksa düz ping.
+  - Sorun varsa sorun listesiyle `/fail` ping'i (anında uyarı).
+  - Sunucu çökerse ping hiç gelmiyor ve Healthchecks süre dolunca uyarıyor.
+- **Uyarı kanalı:** e-posta (ücretsiz plan, kart yok). Telegram isteğe bağlı ek kanal olarak kaldı.
+- **Sınır:** sunucunun kendi ağından kendi alan adına yapılan kontrol, dışarıdan erişimi bozan bazı durumları (ör. yalnızca belirli bölgelerden DNS sorunu) göremeyebilir. Sunucu tamamen erişilemezse ping gelmediği için yakalanıyor.
+- **Test:** Linux kapsayıcısında sahte sunucuyla üç senaryo (iyi → bozuk → düzeldi): ping, `/fail` + açıklama, yeniden ping.
+
