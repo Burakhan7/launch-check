@@ -18,10 +18,10 @@ Genel kurallar: AGENTS.md'deki kod kuralları ve "Genelleme kuralları" geçerli
 **Neden:** Anahtar bir komut çıktısında açıkta göründü. Kod sadece CrUX API'sini kullanıyor (`deep/perf/crux.py`, `deep/benchmark`), ama anahtar kısıtlanmamışsa aynı Google Cloud projesindeki ücretli API'lerde (Maps vb.) kullanılabilir ve fatura doğurur.
 **Kim:** Burakhan (panel) + Codex (doküman ve kontrol)
 **Burakhan:**
-- [ ] Google Cloud Console → APIs & Services → Credentials: eski anahtarı **sil** (sadece yenilemek yetmez).
-- [ ] Yeni anahtar oluştur. "API restrictions": sadece **Chrome UX Report API**. "Application restrictions": **IP addresses**, sunucunun genel IPv4 (ve varsa IPv6) adresi.
-- [ ] Projede kullanılmayan ücretli API'leri (Maps, Places, Geocoding vb.) devre dışı bırak. Faturalandırma hesabına bütçe uyarısı ekle (ör. 1 USD).
-- [ ] Yeni anahtarı sunucudaki `.env`'ye yaz, `docker compose up -d` ile servisleri yeniden başlat.
+- [x] Google Cloud Console → APIs & Services → Credentials: eski anahtarı **sil** (sadece yenilemek yetmez).
+- [x] Yeni anahtar oluştur. "API restrictions": sadece **Chrome UX Report API**. "Application restrictions": **IP addresses**, sunucunun genel IPv4 (ve varsa IPv6) adresi.
+- [x] Projede kullanılmayan ücretli API'leri (Maps, Places, Geocoding vb.) devre dışı bırak. Faturalandırma hesabına bütçe uyarısı ekle (ör. 1 USD).
+- [x] Yeni anahtarı sunucudaki `.env`'ye yaz, `docker compose up -d` ile servisleri yeniden başlat.
 **Codex:**
 - [x] `docs/ops.md`'ye yukarıdaki adımları yaz ("Google API anahtarı nasıl oluşturulur ve kısıtlanır").
 - [x] `.env.example`'daki `LC_GOOGLE_API_KEY` yorumuna "sadece Chrome UX Report API + sunucu IP kısıtı" notunu ekle.
@@ -133,6 +133,7 @@ Başkalarına bu eksikleri söyleyen bir aracın kendi sitesi temiz olmalı. Bu 
 **Kabul:** Canlı sunucuda 3 sitelik ölçüm tablosu var; OOM yok veya çözüm önerisi yazılmış.
 
 ### B4. Canlıda APK taraması
+**Ertelendi (Burakhan, 2026-12-02):** ileride yapılacak.
 **Neden:** Ana sayfa APK taramasını öne çıkarıyor ama canlıda uçtan uca hiç denenmedi.
 **Kim:** Burakhan (yükleme), Codex (kontrol listesi)
 - [ ] Repodaki fixture APK'lardan biri (ör. debug Flutter) ve gerçek bir release APK ile canlıda tarama.
@@ -167,7 +168,7 @@ Başkalarına bu eksikleri söyleyen bir aracın kendi sitesi temiz olmalı. Bu 
 
 ## Bitti tanımı
 
-- [ ] R1-R3 tamamlandı; eski Google anahtarı silindi, yenisi kısıtlı
+- [ ] R1-R3 tamamlandı; eski Google anahtarı silindi, yenisi kısıtlı — R1: Burakhan yaptı (2026-12-02)
 - [ ] A1-A6 tamamlandı; son self-scan'de critical/high bulgu yok
 - [ ] B1-B4 tamamlandı; izleme, uyarı ve 7 günlük yedek çalışıyor; canlı kapasite ölçüldü
 - [ ] C1 testleri CI'da
