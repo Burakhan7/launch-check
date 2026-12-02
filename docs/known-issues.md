@@ -30,7 +30,6 @@ Kaynak: `docs/self-scan.md` (kendi sitemizi tarama), canlı doğrulamalar, kulla
 | B3 | Çerezler sayfasının meta açıklaması çok kısa | `web.seo.duplicate_title_description` → `/tr/cookies` | `Meta.cookiesDescription` metnini 120-160 karaktere uzat (TR/EN) | – |
 | B4 | Telefonda küçük dokunma hedefleri: iletişim sayfasındaki e-posta bağlantıları (21 px), footer'daki tema düğmesi "Sistem" (16 px) | `web.mobile.tap_targets_small` → `/tr/contact` | E-posta bağlantılarına ve tema düğmelerine `min-h-8`/dolgu ver (WCAG 2.5.8: 24 px) | – |
 | B5 | Bot sayfasında SSS yapısı var ama yapılandırılmış veri (FAQPage JSON-LD) yok | `web.seo.structured_data_opportunity` → `/tr/bot` | Hata değil, fırsat: bot sayfasına FAQPage JSON-LD ekle | – |
-
 | B6 | Sunucuda 240 zombi süreç; hepsinin ana süreci bir `arq` worker'ı (pid 2081641). Kapsayıcıda PID 1 doğrudan arq, bitmiş alt süreçleri (Chromium / apktool-jadx) toplamıyor. Şimdilik zararsız (CPU/bellek harcamaz) ama süreç kimliği sınırına doğru birikir | 2026-12-02 SSH girişi + `ps` (Burakhan) | Hangi servis olduğunu doğrula (`docker inspect -f '{{.State.Pid}} {{.Name}}'`); worker, worker-deep, worker-active servislerine compose'da `init: true` (tini) ekle; Playwright tarafında tarayıcının kapandığını da kontrol et | – |
 | B7 | Disk %72 dolu; Docker derleme önbelleği 14,5 GB (9,5 GB silinebilir) | 2026-12-02 `docker system df` | Hemen: `docker builder prune -f`. Kalıcı: haftalık cron (`docker builder prune -f --filter until=168h`) ya da dağıtım betiğine ekle; healthwatch disk uyarısı (B1) kurulunca izlenir | – |
 
