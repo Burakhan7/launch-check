@@ -38,7 +38,7 @@ Kaynak: `docs/self-scan.md` (kendi sitemizi tarama), canlı doğrulamalar, kulla
 | # | Not | Kaynak |
 |---|---|---|
 | C1 | Veri sorumlusunun açık adresi eksik; `legal.json` → `controller.address` şu an "Yunusemre, Manisa" | PHASE3-UYUM U1 |
-| C3 | İzleme: kod Healthchecks.io'ya bağlandı (2026-12-02); hesap ve `.env` kurulumu Burakhan'da | Burakhan, 2026-12-02 |
+| C3 | ~~İzleme kurulmadı~~ — **Düzeltildi 2026-12-02:** Healthchecks.io (e-posta) + healthwatch cron | Burakhan, 2026-12-02 |
 | C2 | Bookmarklet yayında (prod origin'de) hiç denenmedi; yerelde denendi | B2.8, Faz 3 açılış listesi |
 | C4 | B4 (canlıda APK taraması) ertelendi | Burakhan, 2026-12-02 |
 | C5 | Derin taramada `links` (kırık bağlantı/video) modülü üç farklı sitede de süre bütçesine sığmadı (kısmi); kırık bağlantı kontrolü bu sunucuda hiç tamamlanmıyor olabilir. Modül bütçesini, istek sınırını ve kontrol edilen bağlantı sayısını incele | B3 kapasite ölçümü, 2026-12-02 |

@@ -107,7 +107,7 @@ Başkalarına bu eksikleri söyleyen bir aracın kendi sitesi temiz olmalı. Bu 
 ## B — Operasyon (Faz 3'te para alınacağı için zorunlu)
 
 ### B1. İzleme ve uyarı
-**Güncelleme (2026-12-02):** Ücretli dış izleme yerine her şey Healthchecks.io'dan (ücretsiz, e-posta): `healthwatch.sh` 5 dk'da bir sitenin herkese açık adresini ve sunucuyu kontrol edip sonucu ping'liyor; sunucu çökerse ping gelmediği için yine uyarı geliyor. Telegram isteğe bağlı. Adımlar docs/ops.md.
+**Güncelleme (2026-12-02):** Ücretli dış izleme yerine her şey Healthchecks.io'dan (ücretsiz, e-posta): `healthwatch.sh` 5 dk'da bir sitenin herkese açık adresini ve sunucuyu kontrol edip sonucu ping'liyor; sunucu çökerse ping gelmediği için yine uyarı geliyor. Telegram isteğe bağlı. Adımlar docs/ops.md. **Kuruldu (2026-12-02):** Healthchecks.io dört check, healthwatch cron 5 dk.
 **Neden:** Sunucuda bir sorun çıkınca otomatik haber gelmiyor. Ücretli hizmette kabul edilemez.
 **Kim:** Codex (yapılandırma + betikler), Burakhan (hesaplar)
 - [x] **Dışarıdan erişilebilirlik:** Sunucunun kendisi çökerse kendini izleyemez; bu yüzden ücretsiz bir harici uptime izleme servisi ile `/api/health` ve ana sayfa için 5 dakikalık kontrol. Hangi servisin seçildiği `docs/ops.md`'ye. — seçim ve adımlar docs/ops.md (UptimeRobot); hesap kurulumu Burakhan
