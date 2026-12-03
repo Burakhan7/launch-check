@@ -799,6 +799,7 @@
       "value": "Value",
       "check": "Check",
       "checking": "Checking…",
+      "checkWait": "Add the record; you can check in {seconds}s",
       "verified": "Site ownership verified.",
       "next": "Continue",
       "backendsIntro": "If your site uses Supabase or Firebase and you prove that project is yours too, we also test your database rules. Without proof these tests are 'skipped'. This step is optional.",

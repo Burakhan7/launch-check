@@ -808,6 +808,8 @@ class Settings(BaseSettings):
     # Uzun taramada sahipliğin periyodik yeniden kontrolü
     phase3_reverify_interval_s: int = 300
     phase3_dns_timeout_s: float = 20.0
+    # Sahiplik TXT'si yetkili sunuculara sorulur (önbellek yok); sunucu başına bekleme süresi
+    phase3_dns_authoritative_timeout_s: float = 3.0
     # Tarama başına bütçe: istek, süre (sert sınır), hedeften okunan bayt
     phase3_max_requests: int = 1500
     phase3_scan_timeout_s: float = 1800.0

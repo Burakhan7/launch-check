@@ -13,6 +13,7 @@ from arq.connections import RedisSettings
 from launchcheck.active.auth.vault import make_vault
 from launchcheck.active.model import load_active_packs
 from launchcheck.active.orchestrator import ActiveOrchestrator, proxied_http
+from launchcheck.active.ownership.authdns import AuthoritativeDns
 from launchcheck.api.queue import ACTIVE_QUEUE
 from launchcheck.config import get_settings
 from launchcheck.db.session import get_engine, get_sessionmaker
@@ -39,7 +40,9 @@ async def run_active_scan(ctx: dict[str, Any], scan_id: str) -> str | None:
     orchestrator = ActiveOrchestrator(
         ctx["sessionmaker"],
         settings,
-        dns=SystemDns(settings.phase3_dns_timeout_s),
+        dns=AuthoritativeDns(
+            SystemDns(settings.phase3_dns_timeout_s), settings.phase3_dns_authoritative_timeout_s
+        ),
         registry=load_active_packs(),
         http_factory=proxied_http(settings, UrlGuard(timeout_s=settings.dns_timeout_s)),
         redis=ctx["redis"],  # arq'nın kendi bağlantısı: kullanıcı iptal bayrağı

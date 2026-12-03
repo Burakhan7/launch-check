@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from redis.asyncio import Redis
 
 from launchcheck.active.backends import guarded_getter
+from launchcheck.active.ownership.authdns import AuthoritativeDns
 from launchcheck.api.errors import install_error_handlers
 from launchcheck.api.queue import build_queue
 from launchcheck.api.routes import benchmark, deep, health, phase3, scans
@@ -43,7 +44,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.redis = redis  # /api/health: kuyruk ve worker durumu
     app.state.rate_limiter = RateLimiter(redis, settings.rate_limit_ip_salt)
     app.state.url_guard = UrlGuard(timeout_s=settings.dns_timeout_s)
-    app.state.phase3_dns = SystemDns(settings.phase3_dns_timeout_s)  # sahiplik TXT sorgusu
+    # Sahiplik TXT sorgusu: yetkili sunuculara (negatif önbellek yüzünden kilitlenmesin)
+    app.state.phase3_dns = AuthoritativeDns(
+        SystemDns(settings.phase3_dns_timeout_s), settings.phase3_dns_authoritative_timeout_s
+    )
     # Vendor backend kanıtı (Supabase fonksiyonu): SSRF korumalı, yönlendirmesiz GET
     app.state.phase3_backend_get = guarded_getter(
         app.state.url_guard, settings.phase3_backend_check_timeout_s

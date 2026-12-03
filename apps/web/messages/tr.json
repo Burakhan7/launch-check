@@ -799,6 +799,7 @@
       "value": "Değer",
       "check": "Kontrol et",
       "checking": "Kontrol ediliyor…",
+      "checkWait": "Kaydı ekle, {seconds} sn sonra kontrol edebilirsin",
       "verified": "Site sahipliği doğrulandı.",
       "next": "Devam",
       "backendsIntro": "Siten Supabase veya Firebase kullanıyorsa, o projenin de sana ait olduğunu ayrıca kanıtlarsan veritabanı kurallarını da test ederiz. Kanıt vermezsen bu testler 'atlandı' olur. Bu adım isteğe bağlı.",

@@ -21,6 +21,10 @@ const INPUT =
   "min-w-0 flex-1 rounded-xl border border-line bg-surface px-4 py-3 text-base outline-none focus:border-brand focus:bg-background";
 const BUTTON =
   "rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-brand-contrast hover:bg-brand-strong disabled:opacity-60";
+/** DNS kaydı gösterildikten sonra "Kontrol et" bu kadar saniye kapalı kalır: kullanıcı kaydı
+ * eklemeden ya da kayıt yayılmadan erken denemesin (backend ayrıca yetkili DNS sunucularına sorar,
+ * önbellek kilitlenmesi olmaz; bkz. active/ownership/authdns.py). */
+const DNS_WAIT_S = 30;
 const SECONDARY =
   "rounded-xl border border-line px-4 py-3 text-sm font-semibold hover:border-brand hover:text-brand";
 
@@ -113,6 +117,13 @@ function SiteStep({
   const [started, setStarted] = useState<VerifyStarted | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [wait, setWait] = useState(0);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = setTimeout(() => setWait((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
 
   async function start(e: FormEvent) {
     e.preventDefault();
@@ -120,6 +131,7 @@ function SiteStep({
     setError("");
     try {
       setStarted(await phase3.verifyStart(origin, lang));
+      setWait(DNS_WAIT_S);
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) onUnavailable();
       else setError(err instanceof ApiError ? err.message || err.code : String(err));
@@ -173,8 +185,8 @@ function SiteStep({
           <RecordRow label={t("host")} value={started.dns_record.host} />
           <RecordRow label={t("type")} value={started.dns_record.type} />
           <RecordRow label={t("value")} value={started.dns_record.value} />
-          <button type="button" onClick={check} disabled={busy} className={BUTTON}>
-            {busy ? t("checking") : t("check")}
+          <button type="button" onClick={check} disabled={busy || wait > 0} className={BUTTON}>
+            {busy ? t("checking") : wait > 0 ? t("checkWait", { seconds: wait }) : t("check")}
           </button>
         </div>
       )}

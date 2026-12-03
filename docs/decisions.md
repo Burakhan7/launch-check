@@ -1379,3 +1379,14 @@ Yerel stack (Faz 3 + Seviye B açık, kasa anahtarı, worker-active + worker-dee
   - Rapor: `043e564e-0f42-4172-8d0c-63f7fda51f37`.
 - **Henüz yapılmayan:** Faz 3'e ana sayfadan/menüden bağlantı. Şu an yalnızca adresi bilen ulaşıyor (`/[dil]/phase3`).
 
+## 2026-12-03 — Sahiplik TXT'si yetkili DNS sunucularına sorulur; "Kontrol et" 30 sn bekler
+
+- **Gözlem (Burakhan, arkadaşının denemesi):** TXT kaydını ekleyip hemen "Kontrol et"e basan kullanıcı doğrulanamıyor; sonra beklese de doğrulanmıyor. Kaydı ekleyip bir süre bekledikten sonra ilk kez basan ise sorunsuz geçiyor.
+- **Kök neden:** Sistem çözücüsü (Hetzner'in DNS'i) erken sorguda aldığı "kayıt yok" yanıtını negatif önbellekte tutuyor; süre SOA'daki negatif TTL kadar, Cloudflare'de 30 dakikaya kadar. Bu süre boyunca kayıt yayılmış olsa da hep `txt_not_found` dönüyor. Kodda kalıcı bir başarısız durumu yok.
+- **Düzeltme:** `active/ownership/authdns.py` → `AuthoritativeDns`.
+  - TXT sorgusu alan adının NS'lerine doğrudan, özyinelemesiz gider; yalnızca herkese açık IP'lere ve yalnızca `AA` bayraklı yanıtlara güvenilir.
+  - Hiçbir yetkili sunucu yanıt vermezse sistem çözücüsüne düşülür.
+  - API (`/verify/check`) ve worker-active (tarama başı/süresince yeniden doğrulama) kullanır; diğer DNS tipleri sistem çözücüsünde kalır.
+  - Sunucu başı bekleme: `LC_PHASE3_DNS_AUTHORITATIVE_TIMEOUT_S` (3 sn).
+- **Arayüz (Burakhan'ın isteği):** Kayıt gösterildikten sonra "Kontrol et" 30 sn kapalı kalır ve geri sayım gösterir. Asıl düzeltme backend'de; bekleme ek güvence.
+
