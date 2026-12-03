@@ -121,10 +121,13 @@ export type Account = "a" | "b";
 export type Level = "A" | "A+B";
 
 export interface AccountStatus {
-  state: "pending" | "working" | "valid" | "invalid";
+  /** `code_required`: site e-posta/SMS doğrulama kodu istedi, giriş kodu bekliyor. */
+  state: "pending" | "working" | "code_required" | "valid" | "invalid";
   method: "token" | "helper" | "password" | null;
   error: string | null;
   error_text: string | null;
+  /** Hataya ek bilgi (ör. doğrulanması gereken backend adresi). */
+  detail?: string | null;
   since?: number | null;
 }
 
@@ -174,7 +177,11 @@ export function readHelperPayload(hash: string): HelperPayload | null {
 /** A+B taraması açılabilir mi: en az bir geçerli oturum ya da açıkça "atla". */
 export function sessionsReady(setup: SessionSetup | null): boolean {
   if (!setup) return false;
-  return setup.skipped || Object.values(setup.accounts).some((a) => a.state === "valid");
+  if (setup.skipped) return true;
+  const states = Object.values(setup.accounts).map((a) => a.state);
+  // Bir hesap hâlâ giriş yapıyorsa ya da kod bekliyorsa tarama açılmaz (kurulum tek kullanımlık)
+  if (states.some((s) => s === "working" || s === "code_required")) return false;
+  return states.includes("valid");
 }
 
 export const phase3 = {
@@ -199,11 +206,20 @@ export const phase3 = {
     },
     lang: string,
   ) => post<{ scan_id: string }>("/scans", lang, body),
-  sessionStart: (verificationId: string, checkUrl: string, lang: string) =>
+  /** Doğrulama adresi isteğe bağlı: e-posta + parolada sunucu kendisi bulur. */
+  sessionStart: (verificationId: string, lang: string, checkUrl?: string) =>
     post<SessionSetup>("/sessions/start", lang, {
       verification_id: verificationId,
+      ...(checkUrl ? { check_url: checkUrl } : {}),
+    }),
+  /** Gelişmiş yöntemler (token / yardımcı kod) için doğrulama adresi. */
+  sessionCheckUrl: (id: string, checkUrl: string, lang: string) =>
+    post<SessionSetup>(`/sessions/${encodeURIComponent(id)}/check-url`, lang, {
       check_url: checkUrl,
     }),
+  /** Girişte sitenin istediği doğrulama kodu (bekleyen tarayıcıya iletilir). */
+  sessionCode: (id: string, account: Account, code: string, lang: string) =>
+    post<SessionSetup>(`/sessions/${encodeURIComponent(id)}/code`, lang, { account, code }),
   sessionGet: (id: string, lang: string) =>
     request<SessionSetup>(`/api/phase3/sessions/${encodeURIComponent(id)}?lang=${lang}`),
   sessionToken: (

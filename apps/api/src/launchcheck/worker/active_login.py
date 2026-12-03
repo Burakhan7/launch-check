@@ -14,7 +14,7 @@ async def run_phase3_login(ctx: dict[str, Any], setup_id: str, account: str) -> 
     """Faz 3 Seviye B: e-posta + parolayla başlıksız tarayıcıda giriş (PHASE3-ASAMA2 §2 seçenek 3).
     İş argümanlarında parola YOK: giriş bilgisi kasadan okunur ve hemen silinir (login.py)."""
     from launchcheck.active.auth.browser_login import PlaywrightLoginDriver
-    from launchcheck.active.auth.login import run_password_login
+    from launchcheck.active.auth.login import LoginPolicy, run_password_login
     from launchcheck.active.auth.setup import SetupStore
     from launchcheck.active.auth.vault import make_vault
     from launchcheck.active.backends import guarded_getter
@@ -33,4 +33,10 @@ async def run_phase3_login(ctx: dict[str, Any], setup_id: str, account: str) -> 
         guard, settings.bot_user_agent, BrowserLimits.from_settings(settings)
     )
     get = guarded_getter(guard, settings.phase3_request_timeout_s)
-    return await run_password_login(store, driver, get, setup_id, account)  # type: ignore[arg-type]
+    policy = LoginPolicy(
+        code_wait_s=settings.phase3_login_code_wait_s,
+        identity_words=settings.phase3_login_identity_path_words,
+        unsafe_words=settings.phase3_auth_unsafe_path_words,
+        max_candidates=settings.phase3_login_check_candidates,
+    )
+    return await run_password_login(store, driver, get, setup_id, account, policy)  # type: ignore[arg-type]

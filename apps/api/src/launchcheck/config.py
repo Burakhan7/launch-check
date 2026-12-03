@@ -991,6 +991,29 @@ class Settings(BaseSettings):
     # ve kuyrukta/tarayıcıda takılan girişin zaman aşımı
     phase3_password_max_attempts: int = 3
     phase3_login_timeout_s: int = 240
+    # Girişte e-posta/SMS doğrulama kodu istenirse kullanıcının kodu yazması için beklenen süre
+    # (tarayıcı bu süre açık bekler). Kod tek kullanımlıktır, kasada en fazla bu kadar durur.
+    phase3_login_code_wait_s: int = 180
+    # Girişten sonra sayfanın kendi isteklerinden doğrulama adresi adayı bulunur; en fazla bu
+    # kadarı denenir (her biri oturumlu + oturumsuz birer GET)
+    phase3_login_check_candidates: int = 6
+    # Doğrulama adresi adaylarında öne alınan yol kelimeleri (kullanıcı/hesap bilgisi döndüren)
+    phase3_login_identity_path_words: list[str] = Field(
+        default_factory=lambda: [
+            "/me",
+            "whoami",
+            "current",
+            "user",
+            "profile",
+            "account",
+            "session",
+            "auth",
+            "hesap",
+            "profil",
+            "kullanici",
+            "uye",
+        ]
+    )
     # Kimlik doğrulamalı keşif (B2.3): hesap başına denenecek uç ve koleksiyon başına kayıt sınırı
     phase3_auth_discovery_max_endpoints: int = 15
     phase3_auth_discovery_max_items: int = 5

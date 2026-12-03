@@ -1390,3 +1390,43 @@ Yerel stack (Faz 3 + Seviye B açık, kasa anahtarı, worker-active + worker-dee
   - Sunucu başı bekleme: `LC_PHASE3_DNS_AUTHORITATIVE_TIMEOUT_S` (3 sn).
 - **Arayüz (Burakhan'ın isteği):** Kayıt gösterildikten sonra "Kontrol et" 30 sn kapalı kalır ve geri sayım gösterir. Asıl düzeltme backend'de; bekleme ek güvence.
 
+## 2026-12-03 — Seviye B girişi: e-posta + parola varsayılan, doğrulama adresi otomatik, kod desteği, alt alan adı kapsamı
+
+- **Gözlem (ilk dış kullanıcı, Burakhan'ın arkadaşı):** Üç yöntem de bağlanamadı.
+  - Site girişte e-postaya doğrulama kodu gönderiyordu; parolalı giriş kod ekranında kaldı.
+  - "Giriş yapmışken açılan adres" olarak verilen `/hesap/siparisler` giriş yapmadan da 200 dönüyordu (yönlendirme JS'te). `check_url_not_protected` hatası verdi.
+  - Token yapıştırma ve yardımcı kod sıradan kullanıcıya fazla teknik.
+  - Arkadaşın yapısı Railway + Vercel (ayrı API host'u); kapsam yalnızca birebir doğrulanmış origin'di.
+- **Burakhan'ın kararı:** tek mantıklı yol e-posta + parola; o çalışmalı.
+- **Değişiklikler:**
+  1. **Doğrulama adresi sorulmaz.**
+     - Giriş tarayıcısı, girişten sonra sayfanın oturumla attığı istekleri kaydeder: fetch/xhr/sayfa; yalnızca Authorization, Cookie ve adında token/auth/session/apikey/csrf geçen başlıklar.
+     - Oturum bu başlıklardan origin'e bağlı olarak kurulur.
+     - Doğrulama adresi bu isteklerden seçilir: başarılı, kapsam içi, https GET'ler arasından oturumsuz istekte kapalı (401/403/3xx) olan ilki. Önce kimlik/hesap yolu olan JSON'lar denenir, en fazla `LC_PHASE3_LOGIN_CHECK_CANDIDATES` (6).
+     - Çıkış/silme yolları (`phase3_auth_unsafe_path_words`) hiç denenmez.
+     - İlk hesabın bulduğu adres kurulumun adresi olur; diğer hesap ve tarama onu kullanır.
+  2. **Doğrulama kodu.**
+     - Girişten sonra token yoksa kod alanı aranır: `autocomplete=one-time-code`, ya da adı/kimliği otp/code/kod/verif içeren ve kupon/posta/telefon kodu olmayan alan + sayfada kod/doğrulama/2FA metni, ya da ≥4 tek haneli kutu.
+     - Kurulum durumu `code_required` olur, arayüz kodu ister. Kod kasaya kısa ömürlü yazılır, iş okur ve siler.
+     - Tarayıcı en fazla `LC_PHASE3_LOGIN_CODE_WAIT_S` (180 sn) açık bekler. Kod, parola deneme hakkından düşmez.
+  3. **İki adımlı form:** parola alanı yoksa önce e-posta yazılıp ilerlenir.
+  4. **Tarayıcı kapsamı:**
+     - GET/HEAD/OPTIONS her herkese açık adrese gider (normal ziyaretçi gibi; CDN betikleri yüklenmezse giriş sayfası hiç çalışmayabilir). SSRF proxy'si yine her isteği denetler.
+     - Veri gönderen istekler yalnızca doğrulanmış alan adı ve alt alan adlarına, kanıtlı backend'lere ve kanıtlı Firebase'in kimlik uçlarına gider.
+     - Engellenen host kullanıcıya gösterilir (`login_host_not_verified` + `detail`), örneğin "abc.supabase.co → backend sahipliğini doğrula".
+  5. **Alt alan adı kapsamı:**
+     - Doğrulama adresi ve giriş sayfası doğrulanmış alan adının https/443 alt alan adında olabilir.
+     - Taramada yalnızca oturumun gerçekten gittiği alt alan adları onay anında kapsama yazılır; orchestrator bunları DNS doğrulamasına bağlı olarak kabul eder.
+     - Sonek benzerliği, başka port ve http kapsam dışıdır (testli).
+     - Başka bir alan adındaki API (`*.up.railway.app`) hâlâ desteklenmiyor: known-issues C7(b).
+  6. **Anlaşılır hatalar:** captcha (`login_captcha`), yanlış bilgi/kod (`password_login_rejected`), kod zamanında girilmedi (`login_code_timeout`), oturumu kanıtlayan adres yok (`login_no_check_url`).
+  7. **Arayüz:**
+     - E-posta + parola varsayılan; giriş sayfası adresi iki hesap için ortak.
+     - Token ve yardımcı kod "Gelişmiş seçenekler" altında; doğrulama adresi de gelişmiş alanda ve yalnızca bu yöntemler için gerekli.
+     - Bir hesap giriş yaparken ya da kod beklerken "Devam" kapalı.
+- **Testler:**
+  - Gerçek Chromium (13): httpOnly çerez, SPA + `/api/me`, Türkçe alanlar, iki adımlı form, kod (tek alan ve kutular), kod gelmedi, yanlış kod, kupon kodu yanlış pozitifi, form yok, yanlış parola, captcha, kapsam dışı POST engeli.
+  - Sahte sürücüyle akış: adres bulma, alt alan adı API, kod kasası, zaman aşımı.
+  - API: kod ucu, isteğe bağlı adres, tarama kapsamı.
+  - Orchestrator: alt alan adı kabul, 4 yanlış kapsam reddi.
+

@@ -263,13 +263,32 @@ async def test_removed_txt_stops_scan_before_any_request(
     assert h.recorder.requests == []
 
 
-async def test_scope_must_match_verified_origin(sessionmaker: SM) -> None:
-    scan_id, token = await seed(sessionmaker, scope=[SITE, "https://api.siten.com"])
+@pytest.mark.parametrize(
+    "extra",
+    [
+        "https://api.baska-site.com",  # başka alan adı
+        "https://evil-siten.com",  # sonek benzerliği kapsam değil
+        "http://api.siten.com",  # alt alan adı ama https değil
+        "https://api.siten.com:8443",  # alt alan adı ama varsayılan port değil
+    ],
+)
+async def test_scope_must_match_verified_origin(sessionmaker: SM, extra: str) -> None:
+    scan_id, token = await seed(sessionmaker, scope=[SITE, extra])
     h = Harness(sessionmaker, token)
     h.registry.register(fake_check("active.fake.runs", get_one))
     scan = await h.run(scan_id)
     assert scan.abort_reason == AbortReason.OWNERSHIP_REVOKED
     assert h.recorder.requests == []
+
+
+async def test_same_site_subdomain_in_scope_is_kept(sessionmaker: SM) -> None:
+    """Girişte oturumun gittiği alt alan adı (ör. ayrı API sunucusu) onayda kapsama eklenir;
+    DNS sahibi alt alan adlarının da sahibidir (karar 2026-12-03)."""
+    scan_id, token = await seed(sessionmaker, scope=[SITE, "https://api.siten.com"])
+    h = Harness(sessionmaker, token)
+    h.registry.register(fake_check("active.fake.runs", get_one))
+    scan = await h.run(scan_id)
+    assert scan.abort_reason is None
 
 
 async def test_abort_before_start_touches_nothing(sessionmaker: SM) -> None:

@@ -6,6 +6,8 @@ import {
   isFinished,
   levelBResults,
   scopeList,
+  type SessionSetup,
+  sessionsReady,
 } from "@/lib/phase3";
 
 function result(status: ActiveResult["status"], title = "t"): ActiveResult {
@@ -85,5 +87,40 @@ describe("levelBResults", () => {
       },
     });
     expect(out.map(([id]) => id)).toEqual(["active.authz.v", "active.authz.s"]);
+  });
+});
+
+describe("sessionsReady", () => {
+  function setup(a: string, b: string, skipped = false): SessionSetup {
+    const status = (state: string) =>
+      ({
+        state,
+        method: "password",
+        error: null,
+        error_text: null,
+      }) as SessionSetup["accounts"]["a"];
+    return {
+      setup_id: "s",
+      check_url: "",
+      skipped,
+      accounts: { a: status(a), b: status(b) },
+      helper: null,
+    };
+  }
+
+  it("en az bir geçerli hesap ve bekleyen giriş yoksa hazır", () => {
+    expect(sessionsReady(setup("valid", "pending"))).toBe(true);
+    expect(sessionsReady(setup("valid", "invalid"))).toBe(true);
+  });
+
+  it("bir hesap giriş yaparken ya da kod beklerken hazır değil", () => {
+    expect(sessionsReady(setup("valid", "working"))).toBe(false);
+    expect(sessionsReady(setup("valid", "code_required"))).toBe(false);
+  });
+
+  it("atlandıysa ya da geçerli hesap yoksa", () => {
+    expect(sessionsReady(setup("pending", "pending", true))).toBe(true);
+    expect(sessionsReady(setup("invalid", "pending"))).toBe(false);
+    expect(sessionsReady(null)).toBe(false);
   });
 });

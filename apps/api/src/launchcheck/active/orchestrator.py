@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from launchcheck.active.audit import AuditLog, AuditSink, AuditWriteError, DbAuditSink
 from launchcheck.active.auth.client import SessionInjectingClient
 from launchcheck.active.auth.discovery import AccountDiscovery
+from launchcheck.active.auth.setup import same_site_origin
 from launchcheck.active.auth.vault import SessionVault, VaultError, redact, redaction_terms
 from launchcheck.active.backends import (
     KEY_REQUIRED,
@@ -370,6 +371,10 @@ class ActiveOrchestrator:
             {str(o) for o in scope.origins},
             {(str(o), p) for o, p in scope.paths},
         )
+        # Onay anında eklenen, doğrulanmış alan adının alt alan adları (girişte oturumun gittiği
+        # API host'ları): DNS sahipliği her taramada yeniden doğrulandığı için kapsamda kalır
+        same_site = {o for o in current[0] if same_site_origin(o, verification.registrable_domain)}
+        listed[0].update(same_site)
         if (
             verification.origin not in current[0]
             or not current[0] <= listed[0]
@@ -381,6 +386,7 @@ class ActiveOrchestrator:
         allowed = _backend_scope_sets(
             verification.origin, [(b.kind, b.ref) for b in self._backends]
         )
+        allowed[0].update(same_site)
         scope = Scope(
             sorted(current[0] & allowed[0]),
             sorted(current[1] & allowed[1]),

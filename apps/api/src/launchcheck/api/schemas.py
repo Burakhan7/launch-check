@@ -174,8 +174,20 @@ class ActiveScanRequest(BaseModel):
 
 class SessionSetupStart(BaseModel):
     verification_id: uuid.UUID
-    # Giriş yapmışken açılan adres (ör. https://siten.com/api/me); oturum bu origin'e bağlanır
+    # Giriş yapmışken açılan adres (ör. https://siten.com/api/me). İsteğe bağlı: parolalı girişte
+    # sayfanın kendi isteklerinden bulunur; token/yardımcı kod için gerekir.
+    check_url: str | None = Field(default=None, max_length=MAX_URL_LENGTH)
+
+
+class SessionCheckUrlRequest(BaseModel):
     check_url: str = Field(min_length=8, max_length=MAX_URL_LENGTH)
+
+
+class SessionCodeRequest(BaseModel):
+    """Girişte siteden gelen doğrulama kodu (e-posta/SMS). Parola gibi kasada kısa ömürlü."""
+
+    account: Literal["a", "b"]
+    code: SecretStr = Field(min_length=3, max_length=12)
 
 
 class SessionTokenRequest(BaseModel):
@@ -190,6 +202,7 @@ class AccountStatusOut(BaseModel):
     method: str | None = None
     error: str | None = None
     error_text: str | None = None
+    detail: str | None = None
     since: float | None = None
 
 

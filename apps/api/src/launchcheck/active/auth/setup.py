@@ -6,9 +6,11 @@ toplanır, doğrulanır, gerekirse tekrar/başka yöntem/atla seçilir. Tarama b
   yalnızca kurulum süresince (`LC_PHASE3_SESSION_MAX_TTL_S`) yaşar.
 - Oturumlar ayrı bir kasa girdisinde (`setup-<id>`) şifreli durur; meta (Redis) yalnızca durumları
   taşır, hiçbir oturum değeri içermez.
-- Doğrulama adresi (`check_url`) kullanıcının verdiği, giriş yapmışken açılan bir adrestir (ör.
-  `/api/me`). Origin'i doğrulanmış site ya da sahipliği kanıtlanmış bir backend olmalıdır; oturum
-  YALNIZCA bu origin'e bağlanır (kapsam kilidi).
+- Doğrulama adresi (`check_url`), giriş yapmışken açılan bir adrestir (ör. `/api/me`). Parolalı
+  girişte kullanıcıya sorulmaz: sayfanın kendi isteklerinden bulunur (login.py) ve ilk geçerli
+  hesapla kurulumda saklanır. Token/yardımcı kod gibi gelişmiş yöntemlerde kullanıcı verir.
+  Origin'i doğrulanmış alan adı (ya da alt alan adı) veya sahipliği kanıtlanmış bir backend
+  olmalıdır; oturum parçaları YALNIZCA kendi origin'lerine bağlanır (kapsam kilidi).
 - Doğrulama (§2.2): aynı adrese oturumlu ve oturumsuz birer GET. Oturumlu 2xx VE oturumsuz
   401/403/3xx (girişe yönlendirme) → geçerli. Oturumsuz da 2xx dönüyorsa adres korumalı değildir
   (ör. her yola index.html dönen SPA): oturum kanıtlanamaz, kullanıcıdan API adresi istenir.
@@ -69,6 +71,8 @@ CHECK_URL_NOT_PROTECTED = "check_url_not_protected"  # oturumsuz da açılıyor
 CHECK_URL_UNREACHABLE = "check_url_unreachable"
 CREDENTIALS_INVALID = "credentials_invalid"
 CHECK_URL_OUT_OF_SCOPE = "check_url_out_of_scope"
+# Token/yardımcı kod için doğrulama adresi gerekir (parolalı girişte otomatik bulunur)
+CHECK_URL_REQUIRED = "check_url_required"
 # Yardımcı kod JS ile okunabilir token bulamadı (httpOnly çerez): diğer seçeneklere yönlendir
 HELPER_NO_TOKEN = "helper_no_token"  # noqa: S105 (hata kodu, sır değil)
 # Yardımcı kod doğrulanmış sitenin değil başka bir sitenin sekmesinde çalıştırıldı
@@ -83,9 +87,12 @@ class SetupError(Exception):
 
 @dataclass
 class AccountStatus:
-    state: str = "pending"  # pending | working (parolayla giriş sürüyor) | valid | invalid
+    # pending | working (parolayla giriş sürüyor) | code_required (doğrulama kodu bekleniyor)
+    # | valid | invalid
+    state: str = "pending"
     method: str | None = None
     error: str | None = None
+    detail: str | None = None  # hataya ek bilgi (ör. engellenen backend host'u); sır içermez
     since: float | None = None  # working başlangıcı (epoch sn); takılan işi zaman aşımı sayar
     password_attempts: int = 0  # parola deneme sayısı (kötüye kullanım sınırı)
 
@@ -94,13 +101,14 @@ class AccountStatus:
 class SetupMeta:
     setup_id: str
     verification_id: str
-    check_url: str
+    check_url: str = ""
     accounts: dict[str, AccountStatus] = field(default_factory=dict)
     skipped: bool = False
+    site_origin: str = ""
 
     @property
     def origin(self) -> str:
-        return origin_of(self.check_url)
+        return origin_of(self.check_url) if self.check_url else self.site_origin
 
     def to_json(self) -> str:
         return json.dumps(asdict(self))
@@ -120,20 +128,40 @@ class SetupMeta:
                 a: {
                     k: v
                     for k, v in asdict(self.accounts.get(a, AccountStatus())).items()
-                    if k in ("state", "method", "error", "since")
+                    if k in ("state", "method", "error", "detail", "since")
                 }
                 for a in ACCOUNTS
             },
         }
 
 
-def check_url_in_scope(check_url: str, allowed_origins: list[str]) -> str:
-    """Doğrulama adresini normalleştirir; origin'i izinli değilse hata."""
+def same_site(host: str, registrable: str) -> bool:
+    """Doğrulanmış kayıtlı alan adı ya da alt alan adı (DNS sahibi alt alan adlarının da
+    sahibidir). Sonek benzerliği yetmez: `evil-siten.com` ≠ `siten.com`."""
+    host = host.lower().rstrip(".")
+    reg = registrable.lower().rstrip(".")
+    return bool(reg) and (host == reg or host.endswith("." + reg))
+
+
+def same_site_origin(origin: str, registrable: str) -> bool:
+    """https, varsayılan port ve doğrulanmış alan adının kendisi/alt alan adı."""
+    parts = urlsplit(origin)
+    return (
+        parts.scheme == "https"
+        and parts.port in (None, 443)
+        and same_site(parts.hostname or "", registrable)
+    )
+
+
+def check_url_in_scope(check_url: str, allowed_origins: list[str], registrable: str = "") -> str:
+    """Doğrulama adresini normalleştirir; origin'i izinli değilse hata. `registrable` verilirse
+    o alan adının https (443) alt alan adları da izinlidir."""
     url = check_url.strip()
     parts = urlsplit(url)
     if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
         raise SetupError(CHECK_URL_OUT_OF_SCOPE)
-    if origin_of(url) not in {origin_of(o) for o in allowed_origins}:
+    sub = same_site(parts.hostname, registrable) and parts.port in (None, 443)
+    if not sub and origin_of(url) not in {origin_of(o) for o in allowed_origins}:
         raise SetupError(CHECK_URL_OUT_OF_SCOPE)
     return url.split("#", 1)[0]
 
@@ -233,8 +261,10 @@ class SetupStore:
     def _vault_id(setup_id: str) -> str:
         return f"setup-{setup_id}"
 
-    async def create(self, verification_id: str, check_url: str) -> SetupMeta:
-        meta = SetupMeta(str(uuid.uuid4()), verification_id, check_url)
+    async def create(
+        self, verification_id: str, check_url: str = "", site_origin: str = ""
+    ) -> SetupMeta:
+        meta = SetupMeta(str(uuid.uuid4()), verification_id, check_url, site_origin=site_origin)
         await self._save(meta)
         return meta
 
@@ -297,18 +327,58 @@ class SetupStore:
         await self._save(meta)
 
     async def mark_invalid(
-        self, meta: SetupMeta, account: Account, method: Method, error: str
+        self,
+        meta: SetupMeta,
+        account: Account,
+        method: Method,
+        error: str,
+        detail: str | None = None,
     ) -> None:
         """Doğrulamaya hiç gelmeden geçersiz (ör. yanlış sitede çalışan yardımcı kod)."""
         attempts = meta.accounts.get(account, AccountStatus()).password_attempts
-        status = AccountStatus("invalid", method, error, password_attempts=attempts)
+        status = AccountStatus("invalid", method, error, detail, password_attempts=attempts)
         await self._record(meta, account, status, None)
 
-    async def mark_working(self, meta: SetupMeta, account: Account, now: float) -> None:
-        """Parolayla giriş kuyruğa alındı: hesabın önceki oturumu düşer (son deneme kazanır)."""
-        attempts = meta.accounts.get(account, AccountStatus()).password_attempts + 1
+    async def mark_working(
+        self, meta: SetupMeta, account: Account, now: float, count: bool = True
+    ) -> None:
+        """Parolayla giriş kuyruğa alındı (`count`: deneme sayılır) ya da doğrulama kodu geldi,
+        giriş sürüyor. Hesabın önceki oturumu düşer (son deneme kazanır)."""
+        attempts = meta.accounts.get(account, AccountStatus()).password_attempts + int(count)
         status = AccountStatus("working", "password", None, since=now, password_attempts=attempts)
         await self._record(meta, account, status, None)
+
+    async def mark_code_required(self, meta: SetupMeta, account: Account, now: float) -> None:
+        """Site doğrulama kodu istedi; tarayıcı kullanıcının kodu yazmasını bekliyor."""
+        attempts = meta.accounts.get(account, AccountStatus()).password_attempts
+        status = AccountStatus(
+            "code_required", "password", None, since=now, password_attempts=attempts
+        )
+        await self._record(meta, account, status, None)
+
+    async def accept(
+        self, meta: SetupMeta, account: Account, method: Method, session: AuthSession, url: str
+    ) -> AccountStatus:
+        """Doğrulanmış oturum; doğrulama adresi henüz yoksa bu adres kurulumun adresi olur
+        (diğer hesap da aynı adresle doğrulanır, tarama da onu kullanır)."""
+        if not meta.check_url:
+            meta.check_url = url
+        attempts = meta.accounts.get(account, AccountStatus()).password_attempts
+        status = AccountStatus("valid", method, None, password_attempts=attempts)
+        await self._record(meta, account, status, session)
+        return status
+
+    async def set_check_url(self, meta: SetupMeta, url: str) -> None:
+        """Gelişmiş yöntemler için kullanıcının verdiği adres. Adres değişince önceki adresle
+        doğrulanmış oturumlar geçerliliğini korumaz: hepsi düşer."""
+        if url == meta.check_url:
+            return
+        meta.check_url = url
+        await self._vault.destroy(self._vault_id(meta.setup_id))
+        for account, status in list(meta.accounts.items()):
+            if status.state == "valid":
+                meta.accounts[account] = AccountStatus(password_attempts=status.password_attempts)
+        await self._save(meta)
 
     async def skip(self, meta: SetupMeta) -> None:
         """§2.1 (c): giriş testleri atlanır; toplanan oturumlar hemen imha edilir."""
@@ -327,6 +397,11 @@ class SetupStore:
         await self._vault.destroy(self._vault_id(setup_id))
         await self._redis.delete(self._key(setup_id))
         return meta, sessions
+
+    async def session_origins(self, setup_id: str) -> set[str]:
+        """Kurulumdaki oturumların bağlı olduğu origin'ler (değer içermez); tarama kapsamı için."""
+        sessions = await self._vault.get(self._vault_id(setup_id))
+        return {o for s in sessions.values() for o in s.origins}
 
     async def discard(self, setup_id: str) -> None:
         await self._vault.destroy(self._vault_id(setup_id))

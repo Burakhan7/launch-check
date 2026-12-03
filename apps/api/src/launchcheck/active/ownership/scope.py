@@ -5,7 +5,10 @@ host'u ve portu bu kümedeki bir origin ile **birebir** aynıysa gider:
 
 - Sonek benzerliği kapsam değildir: `evil-siten.com` ≠ `siten.com`, `siten.com.evil.io` ≠
   `siten.com`.
-- Alt alan adı otomatik kapsamda değildir: `api.siten.com` ayrıca doğrulanmadıkça dışarıda.
+- Alt alan adı otomatik kapsamda değildir. Tek istisna (karar 2026-12-03): A+B kurulumunda
+  oturumun gerçekten gittiği, doğrulanmış alan adının https/443 alt alan adları (ör. ayrı API
+  sunucusu `api.siten.com`) onay anında kapsama yazılır; DNS sahibi alt alan adlarının da
+  sahibidir ve DNS her tarama başında yeniden doğrulanır.
 - Şema ve port da eşleşmeli: `https://siten.com` doğrulandıysa `http://siten.com` dışarıda.
 
 Kontrol, isteği gönderecek olan nesnenin (httpx.URL) kendi ayrıştırdığı host/port üzerinden yapılır

@@ -19,15 +19,18 @@ const BUTTON =
 const SECONDARY =
   "rounded-xl border border-line px-4 py-3 text-sm font-semibold hover:border-brand hover:text-brand disabled:opacity-60";
 const ACCOUNTS: Account[] = ["a", "b"];
-type Method = "token" | "helper" | "password";
+type Advanced = "token" | "helper";
 const HELPER_POLL_MS = 3000;
+const PASSWORD_POLL_MS = 2000;
 
 function errorOf(err: unknown): string {
   return err instanceof ApiError ? err.message || err.code : String(err);
 }
 
-/** Test kapsamı (A ya da A+B, §1) ve A+B için tarama ÖNCESİ giriş erişimi (§2): yöntem seçimi,
- * doğrulama, tekrar / başka yöntem / atla. Tarama başladıktan sonra hiçbir şey sorulmaz. */
+/** Test kapsamı (A ya da A+B, §1) ve A+B için tarama ÖNCESİ giriş erişimi (§2). Varsayılan yol
+ * e-posta + parola: kullanıcı yalnızca giriş sayfasını, e-postayı ve parolayı verir; oturumu ve
+ * doğrulama adresini sunucu bulur, site kod isterse burada sorulur (karar 2026-12-03). Token ve
+ * yardımcı kod "gelişmiş seçenekler"de. Tarama başladıktan sonra hiçbir şey sorulmaz. */
 export function SessionsStep({
   verificationId,
   onDone,
@@ -41,22 +44,30 @@ export function SessionsStep({
   const t = useTranslations("Phase3.sessions");
   const lang = useLocale();
   const [level, setLevel] = useState<Level>(abOnly ? "A+B" : "A");
-  const [checkUrl, setCheckUrl] = useState("");
   const [setup, setSetup] = useState<SessionSetup | null>(null);
+  const [loginUrl, setLoginUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const starting = useRef(false);
 
-  async function start(e: FormEvent) {
-    e.preventDefault();
+  async function start() {
+    if (setup || starting.current) return;
+    starting.current = true;
     setBusy(true);
     setError("");
     try {
-      setSetup(await phase3.sessionStart(verificationId, checkUrl.trim(), lang));
+      setSetup(await phase3.sessionStart(verificationId, lang));
     } catch (err) {
       setError(errorOf(err));
     } finally {
+      starting.current = false;
       setBusy(false);
     }
+  }
+
+  function choose(value: Level) {
+    setLevel(value);
+    if (value === "A+B") void start();
   }
 
   async function skip() {
@@ -82,7 +93,7 @@ export function SessionsStep({
               name="p3-level"
               className="mt-1"
               checked={level === value}
-              onChange={() => setLevel(value)}
+              onChange={() => choose(value)}
             />
             <span className="flex flex-col gap-1">
               <span className="font-medium">{t(value === "A" ? "tierA" : "tierAB")}</span>
@@ -112,31 +123,23 @@ export function SessionsStep({
               )}
             </ul>
           </div>
-          <form onSubmit={start} className="flex flex-col gap-2">
-            <label htmlFor="p3-check-url" className="text-sm font-medium">
-              {t("checkUrlLabel")}
-            </label>
-            <p className="text-xs text-muted">{t("checkUrlHelp")}</p>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <input
-                id="p3-check-url"
-                type="url"
-                inputMode="url"
-                required
-                placeholder={t("checkUrlPlaceholder")}
-                value={checkUrl}
-                onChange={(e) => setCheckUrl(e.target.value)}
-                className={INPUT}
-              />
-              <button type="submit" disabled={busy || !checkUrl} className={SECONDARY}>
-                {setup ? t("checkUrlChange") : t("checkUrlSave")}
-              </button>
-            </div>
-          </form>
+          {!setup && (
+            <button type="button" disabled={busy} onClick={() => void start()} className={BUTTON}>
+              {t("begin")}
+            </button>
+          )}
           {setup &&
             ACCOUNTS.map((account) => (
-              <AccountPanel key={account} account={account} setup={setup} onChange={setSetup} />
+              <AccountPanel
+                key={account}
+                account={account}
+                setup={setup}
+                onChange={setSetup}
+                loginUrl={loginUrl}
+                onLoginUrl={setLoginUrl}
+              />
             ))}
+          {setup && <AdvancedCheckUrl setup={setup} onChange={setSetup} />}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -169,7 +172,7 @@ function StatusLine({ status, name }: { status: AccountStatus; name: string }) {
   if (status.state === "valid")
     return (
       <p className="text-sm font-medium text-score-good">
-        {t("valid", { account: name, method: t(`method.${status.method ?? "token"}`) })}
+        {t("valid", { account: name, method: t(`method.${status.method ?? "password"}`) })}
       </p>
     );
   if (status.state === "invalid")
@@ -177,6 +180,11 @@ function StatusLine({ status, name }: { status: AccountStatus; name: string }) {
       <div role="alert" className="flex flex-col gap-1 text-sm">
         <p className="font-medium text-sev-high">{t("invalid", { account: name })}</p>
         {status.error_text && <p>{status.error_text}</p>}
+        {status.detail && (
+          <p>
+            {t("detail")} <code className="font-mono text-xs">{status.detail}</code>
+          </p>
+        )}
         <p className="text-muted">{t("retryHint")}</p>
       </div>
     );
@@ -186,10 +194,164 @@ function StatusLine({ status, name }: { status: AccountStatus; name: string }) {
         {t("working", { account: name })}
       </p>
     );
+  if (status.state === "code_required") return null; // kod formu kendisi anlatır
   return <p className="text-sm text-muted">{t("pending", { account: name })}</p>;
 }
 
 function AccountPanel({
+  account,
+  setup,
+  onChange,
+  loginUrl,
+  onLoginUrl,
+}: {
+  account: Account;
+  setup: SessionSetup;
+  onChange: (s: SessionSetup) => void;
+  loginUrl: string;
+  onLoginUrl: (url: string) => void;
+}) {
+  const t = useTranslations("Phase3.sessions");
+  const lang = useLocale();
+  const name = t(`account.${account}`);
+  const status = setup.accounts[account];
+  const waiting = status.state === "working" || status.state === "code_required";
+
+  // Giriş arka planda (başlıksız tarayıcı) sürüyor: sonuç ya da kod isteği gelene kadar yoklanır
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setInterval(() => {
+      phase3
+        .sessionGet(setup.setup_id, lang)
+        .then(onChange)
+        .catch(() => undefined);
+    }, PASSWORD_POLL_MS);
+    return () => clearInterval(timer);
+  }, [waiting, setup.setup_id, lang, onChange]);
+
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-line p-4">
+      <h3 className="font-semibold">{name}</h3>
+      <StatusLine status={status} name={name} />
+      {status.state === "code_required" ? (
+        <CodeForm account={account} setup={setup} onChange={onChange} />
+      ) : (
+        <PasswordForm
+          account={account}
+          setup={setup}
+          onChange={onChange}
+          loginUrl={loginUrl}
+          onLoginUrl={onLoginUrl}
+          working={waiting}
+        />
+      )}
+      <AdvancedMethods account={account} setup={setup} onChange={onChange} />
+    </div>
+  );
+}
+
+function PasswordForm({
+  account,
+  setup,
+  onChange,
+  loginUrl,
+  onLoginUrl,
+  working,
+}: {
+  account: Account;
+  setup: SessionSetup;
+  onChange: (s: SessionSetup) => void;
+  loginUrl: string;
+  onLoginUrl: (url: string) => void;
+  working: boolean;
+}) {
+  const t = useTranslations("Phase3.sessions");
+  const lang = useLocale();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const id = `p3-pw-${account}`;
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const sent = password;
+      setPassword(""); // parola ekranda/bellekte tutulmaz
+      onChange(
+        await phase3.sessionPassword(
+          setup.setup_id,
+          { account, login_url: loginUrl.trim(), email: email.trim(), password: sent },
+          lang,
+        ),
+      );
+    } catch (err) {
+      setError(errorOf(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-2" autoComplete="off">
+      <label htmlFor={`${id}-url`} className="text-sm">
+        {t("loginUrlLabel")}
+      </label>
+      <input
+        id={`${id}-url`}
+        type="url"
+        inputMode="url"
+        required
+        placeholder={t("loginUrlPlaceholder")}
+        value={loginUrl}
+        onChange={(e) => onLoginUrl(e.target.value)}
+        className={INPUT}
+      />
+      <label htmlFor={`${id}-email`} className="text-sm">
+        {t("emailLabel")}
+      </label>
+      <input
+        id={`${id}-email`}
+        type="text"
+        required
+        autoComplete="off"
+        spellCheck={false}
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        className={INPUT}
+      />
+      <label htmlFor={`${id}-password`} className="text-sm">
+        {t("passwordLabel")}
+      </label>
+      <input
+        id={`${id}-password`}
+        type="password"
+        required
+        autoComplete="new-password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        className={INPUT}
+      />
+      <p className="text-xs text-muted">{t("passwordWarning")}</p>
+      <button
+        type="submit"
+        disabled={busy || working || !loginUrl || !email || !password}
+        className={BUTTON}
+      >
+        {working ? t("loggingIn") : t("passwordSubmit")}
+      </button>
+      {error && (
+        <p role="alert" className="text-sm text-sev-high">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+function CodeForm({
   account,
   setup,
   onChange,
@@ -199,33 +361,176 @@ function AccountPanel({
   onChange: (s: SessionSetup) => void;
 }) {
   const t = useTranslations("Phase3.sessions");
-  const [method, setMethod] = useState<Method>("token");
-  const name = t(`account.${account}`);
+  const lang = useLocale();
+  const [code, setCode] = useState("");
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const id = `p3-code-${account}`;
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      onChange(await phase3.sessionCode(setup.setup_id, account, code.trim(), lang));
+      setCode("");
+      setSent(true);
+    } catch (err) {
+      setError(errorOf(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-line p-4">
-      <h3 className="font-semibold">{name}</h3>
-      <StatusLine status={setup.accounts[account]} name={name} />
-      <div role="tablist" aria-label={t("methodTitle")} className="flex flex-wrap gap-2">
-        {(["token", "helper", "password"] as Method[]).map((m) => (
-          <button
-            key={m}
-            type="button"
-            role="tab"
-            aria-selected={method === m}
-            onClick={() => setMethod(m)}
-            className={`rounded-full border px-3 py-1 text-sm ${method === m ? "border-brand text-brand" : "border-line text-muted"}`}
-          >
-            {t(`method.${m}`)}
-            {m === "token" && ` (${t("recommended")})`}
-          </button>
-        ))}
+    <form
+      onSubmit={submit}
+      className="flex flex-col gap-2 rounded-xl border border-brand bg-surface p-3"
+      autoComplete="off"
+    >
+      <p className="text-sm font-medium">{t("codeTitle")}</p>
+      <p className="text-xs text-muted">{t("codeHelp")}</p>
+      <label htmlFor={id} className="text-sm">
+        {t("codeLabel")}
+      </label>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <input
+          id={id}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          required
+          maxLength={12}
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          className={`${INPUT} font-mono tracking-widest`}
+        />
+        <button type="submit" disabled={busy || sent || code.trim().length < 3} className={BUTTON}>
+          {sent ? t("codeSent") : t("codeSubmit")}
+        </button>
       </div>
-      {method === "token" && <TokenForm account={account} setup={setup} onChange={onChange} />}
-      {method === "helper" && <HelperBox account={account} setup={setup} onChange={onChange} />}
-      {method === "password" && (
-        <PasswordForm account={account} setup={setup} onChange={onChange} />
+      {error && (
+        <p role="alert" className="text-sm text-sev-high">
+          {error}
+        </p>
       )}
-    </div>
+    </form>
+  );
+}
+
+/** Gelişmiş: kullanıcının kendi verdiği doğrulama adresi (token / yardımcı kod için gerekir). */
+function AdvancedCheckUrl({
+  setup,
+  onChange,
+}: {
+  setup: SessionSetup;
+  onChange: (s: SessionSetup) => void;
+}) {
+  const t = useTranslations("Phase3.sessions");
+  const lang = useLocale();
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      onChange(await phase3.sessionCheckUrl(setup.setup_id, value.trim(), lang));
+      setValue("");
+    } catch (err) {
+      setError(errorOf(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <details className="rounded-xl border border-line p-4 text-sm">
+      <summary className="cursor-pointer font-medium">{t("checkUrlLabel")}</summary>
+      <div className="mt-3 flex flex-col gap-2">
+        <p className="text-xs text-muted">{t("checkUrlHelp")}</p>
+        {setup.check_url && (
+          <p className="text-xs">
+            {t("checkUrlCurrent")} <code className="font-mono break-all">{setup.check_url}</code>
+          </p>
+        )}
+        <form onSubmit={submit} className="flex flex-col gap-2 sm:flex-row">
+          <input
+            type="url"
+            inputMode="url"
+            required
+            aria-label={t("checkUrlLabel")}
+            placeholder={t("checkUrlPlaceholder")}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            className={INPUT}
+          />
+          <button type="submit" disabled={busy || !value} className={SECONDARY}>
+            {setup.check_url ? t("checkUrlChange") : t("checkUrlSave")}
+          </button>
+        </form>
+        {error && (
+          <p role="alert" className="text-sm text-sev-high">
+            {error}
+          </p>
+        )}
+      </div>
+    </details>
+  );
+}
+
+function AdvancedMethods({
+  account,
+  setup,
+  onChange,
+}: {
+  account: Account;
+  setup: SessionSetup;
+  onChange: (s: SessionSetup) => void;
+}) {
+  const t = useTranslations("Phase3.sessions");
+  const [method, setMethod] = useState<Advanced>("token");
+  const [open, setOpen] = useState(false);
+  return (
+    <details
+      className="text-sm"
+      onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}
+    >
+      <summary className="cursor-pointer text-muted">{t("advancedTitle")}</summary>
+      {open && (
+        <div className="mt-3 flex flex-col gap-3">
+          <p className="text-xs text-muted">{t("advancedHelp")}</p>
+          {!setup.check_url ? (
+            <p className="text-xs text-sev-high">{t("advancedNeedsCheckUrl")}</p>
+          ) : (
+            <>
+              <div role="tablist" aria-label={t("methodTitle")} className="flex flex-wrap gap-2">
+                {(["token", "helper"] as Advanced[]).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="tab"
+                    aria-selected={method === m}
+                    onClick={() => setMethod(m)}
+                    className={`rounded-full border px-3 py-1 text-sm ${method === m ? "border-brand text-brand" : "border-line text-muted"}`}
+                  >
+                    {t(`method.${m}`)}
+                  </button>
+                ))}
+              </div>
+              {method === "token" && (
+                <TokenForm account={account} setup={setup} onChange={onChange} />
+              )}
+              {method === "helper" && (
+                <HelperBox account={account} setup={setup} onChange={onChange} />
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </details>
   );
 }
 
@@ -363,116 +668,5 @@ function HelperBox({
         </pre>
       </details>
     </div>
-  );
-}
-
-const PASSWORD_POLL_MS = 2000;
-
-function PasswordForm({
-  account,
-  setup,
-  onChange,
-}: {
-  account: Account;
-  setup: SessionSetup;
-  onChange: (s: SessionSetup) => void;
-}) {
-  const t = useTranslations("Phase3.sessions");
-  const lang = useLocale();
-  const [loginUrl, setLoginUrl] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const working = setup.accounts[account].state === "working";
-  const id = `p3-pw-${account}`;
-
-  // Giriş arka planda (başlıksız tarayıcı) sürüyor: sonuç gelene kadar durum yoklanır
-  useEffect(() => {
-    if (!working) return;
-    const timer = setInterval(() => {
-      phase3
-        .sessionGet(setup.setup_id, lang)
-        .then(onChange)
-        .catch(() => undefined);
-    }, PASSWORD_POLL_MS);
-    return () => clearInterval(timer);
-  }, [working, setup.setup_id, lang, onChange]);
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      const sent = password;
-      setPassword(""); // parola ekranda/bellekte tutulmaz
-      onChange(
-        await phase3.sessionPassword(
-          setup.setup_id,
-          { account, login_url: loginUrl.trim(), email: email.trim(), password: sent },
-          lang,
-        ),
-      );
-    } catch (err) {
-      setError(errorOf(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form onSubmit={submit} className="flex flex-col gap-2" autoComplete="off">
-      <p className="rounded-lg bg-surface p-3 text-xs">{t("passwordWarning")}</p>
-      <label htmlFor={`${id}-url`} className="text-sm">
-        {t("loginUrlLabel")}
-      </label>
-      <input
-        id={`${id}-url`}
-        type="url"
-        inputMode="url"
-        required
-        placeholder={t("loginUrlPlaceholder")}
-        value={loginUrl}
-        onChange={(e) => setLoginUrl(e.target.value)}
-        className={INPUT}
-      />
-      <label htmlFor={`${id}-email`} className="text-sm">
-        {t("emailLabel")}
-      </label>
-      <input
-        id={`${id}-email`}
-        type="text"
-        required
-        autoComplete="off"
-        spellCheck={false}
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        className={INPUT}
-      />
-      <label htmlFor={`${id}-password`} className="text-sm">
-        {t("passwordLabel")}
-      </label>
-      <input
-        id={`${id}-password`}
-        type="password"
-        required
-        autoComplete="new-password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        className={INPUT}
-      />
-      <button
-        type="submit"
-        disabled={busy || working || !loginUrl || !email || !password}
-        className={BUTTON}
-      >
-        {working ? t("loggingIn") : t("passwordSubmit")}
-      </button>
-      {error && (
-        <p role="alert" className="text-sm text-sev-high">
-          {error}
-        </p>
-      )}
-    </form>
   );
 }

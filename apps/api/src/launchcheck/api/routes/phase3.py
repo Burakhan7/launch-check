@@ -22,16 +22,20 @@ from launchcheck.active.auth.login import (
     LoginSecret,
     login_hosts,
     login_secret_id,
+    store_login_code,
     store_login_secret,
+    valid_code,
 )
 from launchcheck.active.auth.report import b_summary
 from launchcheck.active.auth.setup import (
+    CHECK_URL_REQUIRED,
     HELPER_WRONG_SITE,
     SetupError,
     SetupMeta,
     SetupStore,
     check_url_in_scope,
     parse_credentials,
+    same_site_origin,
 )
 from launchcheck.active.auth.vault import AuthSession, VaultError, make_vault
 from launchcheck.active.backends import (
@@ -87,6 +91,8 @@ from launchcheck.api.schemas import (
     HelperSubmit,
     PasswordLoginRequest,
     RetryBRequest,
+    SessionCheckUrlRequest,
+    SessionCodeRequest,
     SessionSetupOut,
     SessionSetupStart,
     SessionTokenRequest,
@@ -336,10 +342,16 @@ def _setup_out(meta: SetupMeta, lang: str) -> SessionSetupOut:
     lang = normalize_lang(lang)
     texts = load_catalog(lang).get("phase3_session_errors") or {}
     data = meta.public()
-    timeout = get_settings().phase3_login_timeout_s
+    s = get_settings()
+    limits = {
+        "working": s.phase3_login_timeout_s,
+        # Kod bekleyen tarayıcı bu süre sonunda kendisi vazgeçer; payla birlikte
+        "code_required": s.phase3_login_code_wait_s + 60,
+    }
     for status in data["accounts"].values():
         # Kuyrukta/tarayıcıda takılan parolalı giriş: kullanıcı beklemede kalmasın
-        if status["state"] == "working" and (status["since"] or 0) < time.time() - timeout:
+        limit = limits.get(status["state"])
+        if limit is not None and (status["since"] or 0) < time.time() - limit:
             status["state"], status["error"] = "invalid", PASSWORD_LOGIN_TIMEOUT
         status["error_text"] = texts.get(status["error"]) if status["error"] else None
     base = helper_origins()[0]
@@ -370,11 +382,64 @@ async def session_setup_start(
     await enforce_rate_limit(
         request, "p3session", settings.rate_limit_phase3_check_per_hour, HOUR_S, "rate_limited"
     )
+    url = ""
+    if body.check_url and body.check_url.strip():
+        try:
+            url = check_url_in_scope(
+                body.check_url, await _session_origins(session, site), site.registrable_domain
+            )
+        except SetupError as exc:
+            raise ApiError(exc.code, 400) from None
+    return _setup_out(await store.create(str(site.id), url, site.origin), lang)
+
+
+@router.post("/sessions/{setup_id}/check-url", response_model=SessionSetupOut)
+async def session_setup_check_url(
+    setup_id: str,
+    body: SessionCheckUrlRequest,
+    session: SessionDep,
+    store: StoreDep,
+    lang: str = Query(default="tr"),
+) -> SessionSetupOut:
+    """Gelişmiş yöntemler (token / yardımcı kod) için doğrulama adresi."""
+    meta = await _setup(store, session, setup_id)
+    site = await _verified_site(session, uuid.UUID(meta.verification_id))
     try:
-        url = check_url_in_scope(body.check_url, await _session_origins(session, site))
+        url = check_url_in_scope(
+            body.check_url, await _session_origins(session, site), site.registrable_domain
+        )
     except SetupError as exc:
         raise ApiError(exc.code, 400) from None
-    return _setup_out(await store.create(str(site.id), url), lang)
+    await store.set_check_url(meta, url)
+    return _setup_out(meta, lang)
+
+
+@router.post("/sessions/{setup_id}/code", response_model=SessionSetupOut)
+async def session_setup_code(
+    setup_id: str,
+    body: SessionCodeRequest,
+    request: Request,
+    session: SessionDep,
+    store: StoreDep,
+    lang: str = Query(default="tr"),
+) -> SessionSetupOut:
+    """Parolalı girişte sitenin istediği doğrulama kodu: kasaya kısa ömürlü yazılır, girişi
+    bekleyen iş okur ve siler. Değer hiçbir log/yanıtta görünmez."""
+    settings = get_settings()
+    meta = await _setup(store, session, setup_id)
+    await enforce_rate_limit(
+        request, "p3session", settings.rate_limit_phase3_check_per_hour, HOUR_S, "rate_limited"
+    )
+    status = meta.accounts.get(body.account)
+    if status is None or status.state != "code_required":
+        raise ApiError("login_code_not_expected", 409)
+    code = body.code.get_secret_value()
+    if not valid_code(code):
+        raise ApiError("login_code_invalid", 400)
+    await store_login_code(
+        store, meta.setup_id, body.account, code, settings.phase3_login_code_wait_s
+    )
+    return _setup_out(meta, lang)
 
 
 @router.get("/sessions/{setup_id}", response_model=SessionSetupOut)
@@ -401,6 +466,8 @@ async def session_setup_token(
     await enforce_rate_limit(
         request, "p3session", settings.rate_limit_phase3_check_per_hour, HOUR_S, "rate_limited"
     )
+    if not meta.check_url:
+        raise ApiError(CHECK_URL_REQUIRED, 400)
     try:
         creds = parse_credentials(meta.origin, body.authorization, body.cookie, body.headers)
     except SetupError as exc:
@@ -433,6 +500,9 @@ async def session_setup_helper(
     )
     if body.origin.rstrip("/") != site.origin:
         await store.mark_invalid(meta, body.account, "helper", HELPER_WRONG_SITE)
+        return _setup_out(meta, lang)
+    if not meta.check_url:
+        await store.mark_invalid(meta, body.account, "helper", CHECK_URL_REQUIRED)
         return _setup_out(meta, lang)
     candidates = []
     for token in body.tokens:
@@ -470,7 +540,7 @@ async def session_setup_password(
     if previous is not None and previous.password_attempts >= settings.phase3_password_max_attempts:
         raise ApiError(PASSWORD_ATTEMPTS_EXCEEDED, 429)
     try:
-        login_url = check_url_in_scope(body.login_url, [site.origin])
+        login_url = check_url_in_scope(body.login_url, [site.origin], site.registrable_domain)
     except SetupError as exc:
         raise ApiError(exc.code, 400) from None
     origins = await _session_origins(session, site)
@@ -480,6 +550,7 @@ async def session_setup_password(
         body.email.strip(),
         body.password.get_secret_value(),
         login_hosts(origins, firebase),
+        site.registrable_domain,
     )
     await store_login_secret(store, meta.setup_id, body.account, secret)
     await store.mark_working(meta, body.account, time.time())
@@ -609,6 +680,18 @@ async def create_scan(
         extra_origins, extra_paths = backend_scope(backend.kind, backend.ref)
         origins += extra_origins
         paths += extra_paths
+    if store is not None and setup is not None and not setup.skipped:
+        # Girişte oturumun gittiği alt alan adları (ör. api.siten.com): DNS sahibi alt alan
+        # adlarının da sahibidir; yalnızca oturumun gerçekten kullanıldığı origin'ler eklenir
+        try:
+            seen = await store.session_origins(setup.setup_id)
+        except VaultError:
+            seen = set()
+        origins += sorted(
+            o
+            for o in seen
+            if o not in origins and same_site_origin(o, verification.registrable_domain)
+        )
     try:
         consent = new_consent_record(
             origins,

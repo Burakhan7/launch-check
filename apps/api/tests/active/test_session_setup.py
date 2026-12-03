@@ -237,6 +237,7 @@ async def test_paste_validate_retry_and_scan(
         "method": "token",
         "error": None,
         "error_text": None,
+        "detail": None,
         "since": None,
     }
     no_secret_anywhere(fake_redis, good.text)
@@ -396,3 +397,48 @@ async def test_helper_must_come_from_our_page_and_verified_site(b3: AsyncClient)
         assert response.status_code == 403
     wrong = await helper(b3, sid, tokens=[JWT], origin="https://baska.com")
     assert wrong.json()["accounts"]["a"]["error"] == "helper_wrong_site"
+
+
+# --- doğrulama adresi isteğe bağlı (parolalı girişte otomatik bulunur; karar 2026-12-03)
+
+
+async def test_setup_without_check_url_and_advanced_methods_need_it(b3: AsyncClient) -> None:
+    vid = await verified_id(b3)
+    started = await b3.post("/api/phase3/sessions/start", json={"verification_id": vid})
+    assert started.status_code == 201, started.text
+    sid = started.json()["setup_id"]
+    assert started.json()["check_url"] == ""
+    token = await paste(b3, sid)
+    assert token.status_code == 400
+    assert token.json()["error"]["code"] == "check_url_required"
+    set_url = f"/api/phase3/sessions/{sid}/check-url"
+    outside = await b3.post(set_url, json={"check_url": "https://kurban.com/api/me"})
+    assert outside.status_code == 400
+    suffix = await b3.post(set_url, json={"check_url": "https://evil-siten.com/api/me"})
+    assert suffix.status_code == 400
+    sub = await b3.post(set_url, json={"check_url": "https://api.siten.com/v1/me"})
+    assert sub.status_code == 200 and sub.json()["check_url"] == "https://api.siten.com/v1/me"
+    set_getter(getter(401, 200))
+    good = await paste(b3, sid)
+    assert good.json()["accounts"]["a"]["state"] == "valid"
+    # Adres değişirse önceki adresle doğrulanmış oturum düşer
+    changed = await b3.post(set_url, json={"check_url": f"{SITE}/api/me"})
+    assert changed.json()["accounts"]["a"]["state"] == "pending"
+
+
+async def test_scan_scope_gets_session_subdomain_only(
+    b3: AsyncClient, fake_redis: FakeRedis, sessionmaker: SM
+) -> None:
+    vid = await verified_id(b3)
+    sid = (await setup(b3, vid, "https://api.siten.com/v1/me"))["setup_id"]
+    set_getter(getter(401, 200))
+    assert (await paste(b3, sid)).json()["accounts"]["a"]["state"] == "valid"
+    response = await b3.post(
+        "/api/phase3/scans",
+        json={"verification_id": vid, "consent": True, "level": "A+B", "session_setup_id": sid},
+    )
+    assert response.status_code == 202, response.text
+    async with sessionmaker() as s:
+        scan = await s.get(Scan, uuid.UUID(response.json()["scan_id"]))
+        assert scan is not None
+        assert sorted(scan.scope["origins"]) == ["https://api.siten.com", SITE]
