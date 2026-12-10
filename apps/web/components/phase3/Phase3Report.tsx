@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { SessionsStep } from "@/components/phase3/Phase3Sessions";
+import { BackendSurfaceMap } from "@/components/report/BackendSurfaceMap";
 import { FindingCard, SeverityBadge } from "@/components/report/FindingCard";
 import { Link, useRouter } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api";
@@ -134,6 +135,10 @@ function FinishedReport({ scan }: { scan: ActiveScan }) {
         )}
         {top.count > 0 && <p className="text-sm text-muted">{t("headlineNote")}</p>}
       </section>
+
+      {scan.surface && scan.surface.hosts.length > 0 && (
+        <BackendSurfaceMap surface={scan.surface} />
+      )}
 
       {scan.findings.length > 0 && (
         <section className="flex flex-col gap-3">

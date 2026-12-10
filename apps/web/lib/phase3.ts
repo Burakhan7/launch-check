@@ -1,7 +1,14 @@
 /** Faz 3 (aktif güvenlik testi) API istemcisi ve saf yardımcılar. Uçlar `LC_PHASE3_ENABLED=false`
  * iken 404 döner; arayüz bunu "henüz açık değil" olarak gösterir. */
 
-import { type Finding, request, type ScanStatus, type Severity, SEVERITY_ORDER } from "./api";
+import {
+  type Finding,
+  request,
+  type ScanStatus,
+  type Severity,
+  SEVERITY_ORDER,
+  type SurfaceMap,
+} from "./api";
 
 export type CheckStatus = "safe" | "vulnerable" | "not_applicable" | "skipped" | "error";
 export type BackendKind = "supabase" | "firebase";
@@ -100,6 +107,7 @@ export interface ActiveScan {
   results: Record<string, ActiveResult>;
   summary: { findings?: number; by_severity?: Partial<Record<Severity, number>>; score?: number };
   findings: (Finding & { pack: string | null })[];
+  surface?: SurfaceMap | null;
   orphans: Orphan[];
   created_at: string;
   finished_at: string | null;

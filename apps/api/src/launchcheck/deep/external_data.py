@@ -102,6 +102,9 @@ class ExternalData:
     archived_rows: int = 0
     domain_expiry: DomainExpiry | None = None
     cert: CertInfo | None = None
+    # İş 3: mevcut crt.sh gövdesinde, müşteri alan adıyla aynı kayıtta geçen platform host'ları.
+    # not_before yoksa canlılık kanıtı değildir. Ham yanıt saklanmaz.
+    platform_certs: list[dict[str, Any]] = field(default_factory=list)
 
     def ok(self, part: str) -> bool:
         return self.status.get(part) == PartStatus.OK

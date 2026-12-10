@@ -45,6 +45,12 @@ from launchcheck.deep.render_data import (
     RenderedPage,
     SdSignals,
 )
+from launchcheck.deep.routes import (
+    load_manifests,
+    origin_of,
+    parse_sourcemap,
+    same_origin,
+)
 
 if TYPE_CHECKING:
     from playwright.async_api import BrowserContext, ConsoleMessage, Page, Request, Response
@@ -97,6 +103,7 @@ HOME_LINK_JS = """() => [...document.querySelectorAll('a[href]')].some((a) => {
 MAX_SOURCEMAP_PATHS = 50
 MAX_SOURCEMAPS = 5
 MAX_API_CALLS = 60
+MAX_LOADED_HOSTS = 40
 WEBP_QUALITY = 70
 
 
@@ -109,6 +116,10 @@ class RenderInput:
     baseline_path: str  # Faz 1'in rastgele yolu (404 sayfası için)
     bundle_texts: list[str]  # Faz 1 JS bundle'ları (admin rota adayları)
     sourcemap_urls: list[str] = field(default_factory=list)
+    page_html: list[str] = field(default_factory=list)
+    script_urls: list[str] = field(default_factory=list)
+    # Bu boyuta ulaşan gövde kesilmiş sayılır; route çıkarma atlanır (gövde saklanmaz).
+    max_text_bytes: int = 1024 * 1024
     fetch: Callable[[str], Awaitable[bytes | None]] | None = None
     save_screenshot: Callable[[str, str, bytes, int, int], ScanAsset | None] | None = None
     progress: Callable[[int, int], Awaitable[None]] | None = None
@@ -131,6 +142,8 @@ class PageRecorder:
         # Sayfanın kendi attığı API istekleri (yöntem, sorgu dizesiz adres): "test edilmemiş
         # kapılar" listesi için; bu adreslere biz istek atmayız
         self.api_calls: list[tuple[str, str]] = []
+        # Sayfanın kendi başarılı yanıtları: yalnızca host. Yeni istek değil, giden trafiğin kaydı.
+        self.loaded_hosts: list[str] = []
         self._cors_origins: set[str] = set()
         self._inflight = 0
         self._last_activity = time.monotonic()
@@ -172,7 +185,16 @@ class PageRecorder:
         message = str(getattr(error, "message", "") or error)
         self.console.append(ConsoleError(message[:MAX_MESSAGE_CHARS], "exception"))
 
+    def _note_loaded(self, url: str, status: int) -> None:
+        if status >= 400:
+            return
+        host = (urlsplit(url).hostname or "").lower().rstrip(".")
+        if not host or host in self.loaded_hosts or len(self.loaded_hosts) >= MAX_LOADED_HOSTS:
+            return
+        self.loaded_hosts.append(host)
+
     def _on_response(self, response: "Response") -> None:
+        self._note_loaded(response.url, response.status)
         if response.status < 400 or response.request.resource_type == "document":
             return
         if BLOCKED_HEADER.lower() in {k.lower() for k in response.headers}:
@@ -367,7 +389,25 @@ class RenderCollector:
             out.probes_skipped = True
         out.storage, out.cookies = await self._storage_and_cookies(session, desktop, home)
         if data.fetch:
-            out.sourcemap_sources, out.sourcemap_source_count = await self._sourcemaps(data)
+            paths, hits, files, offsite = await self._sourcemaps(data)
+            out.sourcemap_sources = paths[:MAX_SOURCEMAP_PATHS]
+            out.sourcemap_source_count = len(paths)
+            manifests = await load_manifests(
+                origin_of(data.home_url),
+                data.fetch,
+                html=data.page_html,
+                script_urls=data.script_urls,
+                max_bytes=data.max_text_bytes,
+            )
+            out.route_hits = [*hits, *manifests.hits]
+            out.route_files = [*files, *manifests.files]
+            out.route_offsite = [*offsite, *manifests.offsite]
+        loaded: list[str] = []
+        for page in out.pages:
+            for host in page.loaded_hosts:
+                if host not in loaded and len(loaded) < MAX_LOADED_HOSTS:
+                    loaded.append(host)
+        out.loaded_hosts = loaded
         out.blocked_hosts = [(b.host, b.port, b.reason) for b in session.proxy.stats.blocked]
         return out
 
@@ -446,6 +486,7 @@ class RenderCollector:
                 },
                 sd=SdSignals.from_js(d_raw.get("sd")),
             )
+            page.loaded_hosts = list(dict.fromkeys(d_rec.loaded_hosts + m_rec.loaded_hosts))
             page.widths[page.mobile.width] = page.mobile
             page.widths[page.desktop.width] = page.desktop
             return page
@@ -677,14 +718,27 @@ class RenderCollector:
             )
         return storage, cookies
 
-    async def _sourcemaps(self, data: RenderInput) -> tuple[list[str], int]:
+    async def _sourcemaps(
+        self, data: RenderInput
+    ) -> tuple[list[str], list[dict[str, str]], list[str], list[dict[str, str]]]:
         paths: list[str] = []
+        hits: list[dict[str, str]] = []
+        files: list[str] = []
+        offsite: list[dict[str, str]] = []
+        origin = origin_of(data.home_url)
         for url in data.sourcemap_urls[:MAX_SOURCEMAPS]:
             body = await data.fetch(url) if data.fetch else None
             for path in parse_sourcemap_sources(body or b""):
                 if path not in paths:
                     paths.append(path)
-        return paths[:MAX_SOURCEMAP_PATHS], len(paths)
+            # Route çıkarma yalnızca aynı origin ve kesilmemiş gövde. Başka host'a bu iş
+            # yeni istek açmaz; yukarıdaki çekim Faz 1'in zaten bildirdiği harita içindir.
+            if body and origin and same_origin(url, origin) and len(body) < data.max_text_bytes:
+                parsed = parse_sourcemap(body, origin, truncated=False)
+                hits.extend(parsed.hits)
+                files.extend(parsed.files)
+                offsite.extend(parsed.offsite)
+        return paths, hits, files, offsite
 
 
 def to_webp(png: bytes, max_width: int = 1440) -> tuple[bytes, int, int]:

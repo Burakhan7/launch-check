@@ -118,6 +118,12 @@ class Settings(BaseSettings):
             "koyeb.app",
         ]
     )
+    # web.infra.second_host: crt.sh kaydı bu kadar gün içindeyse adres pasif olarak "ayakta"
+    # sayılır. Daha eski kayıt canlılık kanıtı değildir. O host'a yeni istek atılmaz.
+    second_host_cert_recent_days: int = 90
+    # İş 4: otomatik web+APK eşlemesi yalnızca bu kadar son tarama arasında aranır.
+    # Açık bağ (options.linked_scan_id) bu pencerenin dışını da bulur.
+    surface_join_lookback: int = 40
     # web.seo.duplicate_title_description: en az bu kadar (canonical'a göre tekil) sayfa gerekir
     web_duplicate_min_pages: int = 3
     web_short_description_chars: int = 50

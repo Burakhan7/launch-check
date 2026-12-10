@@ -349,6 +349,20 @@ class DeepOrchestrator:
                 for r in rows
                 if r.verification != Verification.REFUTED
             ]
+            pending = ctx.cache.get("second_host_finding")
+            if isinstance(pending, Finding):
+                session.add(
+                    FindingRow(
+                        scan_id=scan_id,
+                        check_id=pending.check_id,
+                        severity=pending.severity,
+                        category=pending.category,
+                        evidence=pending.evidence,
+                        source_phase=2,
+                        module=None,
+                    )
+                )
+                scored.append(pending)
             score = compute_score(scored, self._cfg.settings.score_weights_deep)
             scan.score = score.overall
             scan.category_scores = score.categories

@@ -81,6 +81,8 @@
     "tooLarge": "Dosya çok büyük. En fazla 150 MB.",
     "needConsent": "Devam etmek için uygulamanın sahibi olduğunu onayla.",
     "needUrl": "Lütfen bir site adresi gir.",
+    "linkLabel": "Bu APK hangi sitenin? (isteğe bağlı)",
+    "linkPlaceholder": "Web raporunun bağlantısı",
     "passiveNote": "Sadece herkese açık dosyalara bakarız; sitene veya veritabanına yazma/okuma denemesi yapmayız."
   },
   "Progress": {
@@ -706,7 +708,7 @@
       "funnel": "Kayıt yolu",
       "benchmark": "Kıyas",
       "plan": "Öncelik planı",
-      "gates": "Test edilmemiş kapılar",
+      "gates": "Arka yüz",
       "rescan": "Önceki tarama"
     }
   },
@@ -977,5 +979,64 @@
     "server": "Aktif güvenlik testinde verdiğin test hesabı oturumu sunucumuzda şifreli tutulur ve tarama sonunda imha edilir; tarayıcına bunun için çerez yazılmaz. Yardımcı kod (yer imi) bulduğu bilgiyi adres çubuğundan ve tarayıcı geçmişinden hemen siler.",
     "clearTitle": "Nasıl silinir?",
     "clear": "Tarayıcının site verileri ayarlarından bu site için çerezleri ve depolamayı silebilirsin. Silersen yalnızca dil ve tema tercihlerin ile plan işaretlerin sıfırlanır."
+  },
+  "Surface": {
+    "title": "Uygulamanın arka yüzü",
+    "intro": "Sayfanın ve kodun ortaya çıkardığı adresler. Bakılmayan bir satır, sorun yok demek değildir.",
+    "tables": "{count} tablo",
+    "buckets": "{count} depo",
+    "rpcs": "{count} RPC",
+    "collections": "{count} koleksiyon",
+    "adminPage": "{page} sayfası herkese açılıyor.",
+    "adminLockLooked": "Asıl kilit bu sayfanın çağırdığı {method} {path}. Ona baktık.",
+    "adminLockMissed": "Asıl kilit bu sayfanın çağırdığı {method} {path}. Ona bakamadık.",
+    "adminLockUnknown": "Asıl kilit, bu sayfanın çağırdığı API isteği. Bu taramada o isteği görmedik.",
+    "verifyInvite": "Bunu da doğrula, aynı test burada da çalışsın.",
+    "phase3Invite": "Sahipliğini doğrula, aynı test burada da çalışsın.",
+    "secondHostInvite": "Bunu da doğrula, aynı test orada da çalışsın.",
+    "aliveUp": "Sayfa bunu yükledi veya sertifikası yeni; hâlâ ayakta görünüyor.",
+    "aliveUnknown": "Görüldü, canlılığı doğrulanamadı.",
+    "headline": "Menüde olmayan {count} adres bulduk; {sensitive} tanesinin adında admin, seed, webhook, cron, export veya delete geçiyor.",
+    "offsite": "{host} kodda geçiyor. Bu taramada ona istek atılmadı.",
+    "fileSignals": "Kaynak haritasında adı dikkat çeken dosyalar: {names}",
+    "outcome": {
+      "no_auth_list": "Giriş yok, kayıt listesi dönüyor.",
+      "db_error_leak": "Tablo adı ve sorgu sızdı.",
+      "lock_missing_one": "Kilit tek bir uçta unutulmuş."
+    },
+    "reason": {
+      "ownership_missing": "Doğrulanmadığı için bakılmadı.",
+      "session_not_given": "Oturum verilmediği için bakılmadı.",
+      "seen_only": "Yalnızca görüldü, test edilmedi (Faz 3).",
+      "no_listed_result": "Bu uçta listelenen türde bir sonuç yok.",
+      "names_only": "Sahiplik yok, sadece isimler.",
+      "untested_part": "Bir alt kısım güvenlik gereği denenmedi.",
+      "second_host": "Sahiplik yok, test edilmedi.",
+      "apk_static": "Statik analiz. APK'da aktif test yok."
+    },
+    "source": {
+      "page_request": "sayfa isteği",
+      "js_bundle": "JS bundle",
+      "detection": "tespit",
+      "source_map": "kaynak haritası",
+      "manifest": "manifesto",
+      "client_calls": "istemci çağrısı",
+      "certificate": "sertifika kaydı"
+    },
+    "client": {
+      "web": "Yalnızca sitede",
+      "apk": "Yalnızca APK'da",
+      "both": "Sitede ve APK'da"
+    },
+    "clientShort": {
+      "web": "sitede",
+      "apk": "APK'da"
+    },
+    "cross": {
+      "env_mismatch": "Sitede {web_host} var, APK hâlâ {apk_host} adresine gidiyor. Gerçek cihazda bu uygulama çalışmaz ya da deneme ortamına gider.",
+      "secret_only": "Bu anahtar türü ({kind}) yalnızca {client} göründü.",
+      "apk_only": "APK'nın çağırdığı {count} adres sitede yok.",
+      "shared_backend": "Bu backend hem sitede hem APK'da geçiyor: {host}"
+    }
   }
 }

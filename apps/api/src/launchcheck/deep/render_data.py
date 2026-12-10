@@ -159,6 +159,8 @@ class RenderedPage:
     console_errors: list[ConsoleError] = field(default_factory=list)
     failures: list[NetworkFailure] = field(default_factory=list)
     api_calls: list[tuple[str, str]] = field(default_factory=list)  # (yöntem, sorgu dizesiz URL)
+    # Sayfanın kendi başarılı (status < 400) yanıtlarından host adları. Sorgu dizesi yok.
+    loaded_hosts: list[str] = field(default_factory=list)
     broken_images: list[BrokenImage] = field(default_factory=list)
     junk: list[JunkText] = field(default_factory=list)
     mobile: ViewportMetrics | None = None
@@ -218,6 +220,12 @@ class RenderData:
     admin: list[AdminProbe] = field(default_factory=list)
     sourcemap_sources: list[str] = field(default_factory=list)
     sourcemap_source_count: int = 0
+    # İş 2: gövde yok, yalnızca yol / dosya adı / başka host sinyali
+    route_hits: list[dict[str, Any]] = field(default_factory=list)
+    route_files: list[str] = field(default_factory=list)
+    route_offsite: list[dict[str, str]] = field(default_factory=list)
+    # İş 3: sayfanın başarıyla yüklediği yabancı host'lar (yalnızca ad)
+    loaded_hosts: list[str] = field(default_factory=list)
     # Proxy'nin engellediği hedefler (host, port, neden): localhost'a gerçekten istek atıldı mı?
     blocked_hosts: list[tuple[str, int, str]] = field(default_factory=list)
     # Kapsam (P11 bütçe ayarı ve rapor dürüstlüğü): planlanan sayfa sayısı, süre bittiği için

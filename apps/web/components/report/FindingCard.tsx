@@ -38,6 +38,7 @@ export function FindingCard({ finding, defaultOpen }: { finding: Finding; defaul
   const tc = useTranslations("Category");
   return (
     <details
+      id={`finding-${finding.check_id}`}
       open={defaultOpen}
       className="group relative overflow-hidden rounded-2xl border border-line bg-background open:shadow-[0_10px_40px_-20px_color-mix(in_srgb,var(--brand)_40%,transparent)]"
     >

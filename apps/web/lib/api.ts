@@ -69,6 +69,7 @@ export interface ScanReport {
   queue_position?: number | null;
   eta_s?: number | null;
   sections?: DeepSections | null;
+  surface?: SurfaceMap | null;
 }
 
 export type ModuleStatus = "pending" | "running" | "done" | "partial" | "failed";
@@ -95,8 +96,63 @@ export interface DeepSections {
   };
   plan: { today: string[]; week: string[]; month: string[] };
   gates: Gates;
+  surface?: SurfaceMap;
   rescan: RescanDiff | null;
   assets: DeepAsset[];
+}
+
+export interface SurfaceOutcome {
+  kind: "tested" | "not_checked" | "names_only";
+  key: string;
+  check_id?: string;
+  safe: boolean;
+}
+
+export interface SurfaceEndpoint {
+  method: string;
+  path_template: string;
+  source: string;
+  outcome: SurfaceOutcome | null;
+  clients?: string[];
+}
+
+export interface SurfaceCross {
+  key: string;
+  web_host?: string;
+  apk_host?: string;
+  kind?: string;
+  client?: string;
+  count?: number;
+  host?: string;
+}
+
+export interface SurfaceAdminNote {
+  page: string;
+  method: string | null;
+  path: string | null;
+  looked: boolean;
+  check_id?: string | null;
+}
+
+export interface SurfaceHost {
+  origin: string;
+  sources: string[];
+  endpoints: SurfaceEndpoint[];
+  vendor_summary: Record<string, number> | null;
+  status: SurfaceOutcome;
+  admin_note: SurfaceAdminNote | null;
+  gaps: SurfaceOutcome[];
+  alive: boolean | null;
+  clients: string[];
+}
+
+export interface SurfaceMap {
+  mode: "active" | "observed";
+  hosts: SurfaceHost[];
+  headline?: { unlinked: number; sensitive: number } | null;
+  offsite?: { host: string; path: string; source: string }[];
+  file_signals?: string[];
+  cross?: SurfaceCross[];
 }
 
 export interface Gates {
@@ -178,12 +234,14 @@ export function startApkScan(
   file: File,
   lang: string,
   onProgress: (fraction: number) => void,
+  webScanId = "",
 ): Promise<{ scan_id: string }> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     const form = new FormData();
     form.append("file", file);
     form.append("consent", "true");
+    if (webScanId.trim()) form.append("web_scan_id", webScanId.trim());
     xhr.open("POST", `/api/scans/apk?lang=${lang}`);
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) onProgress(e.loaded / e.total);

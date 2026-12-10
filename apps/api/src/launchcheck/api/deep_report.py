@@ -10,6 +10,7 @@
 
 from typing import Any
 
+from launchcheck.active.surface import build_surface
 from launchcheck.api.schemas import FindingOut
 from launchcheck.checks.base import Severity
 from launchcheck.db.models import FindingRow, Scan, ScanAsset, Verification
@@ -134,11 +135,21 @@ def deep_sections(
     previous: list[FindingOut] | None = None,
     before: Scan | None = None,
 ) -> dict[str, Any]:
-    gates = (scan.meta or {}).get("gates") or {}
+    meta = scan.meta or {}
+    gates = meta.get("gates") or {}
+    surface = build_surface(
+        mode="observed",
+        site_origin=scan.target_label,
+        gates=gates,
+        routes=meta.get("routes"),
+        second_hosts=meta.get("second_hosts"),
+        findings=[{"check_id": r.check_id, "evidence": r.evidence or {}} for r in rows],
+    )
     return {
         "phase_diff": phase_diff(scan, parent, rows, int(gates.get("total") or 0)),
         "plan": priority_plan(findings),
         "gates": gates,
+        "surface": surface.to_json(),
         "rescan": rescan_diff(findings, previous or [], scan, before),
         "assets": asset_list(assets),
     }

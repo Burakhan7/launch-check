@@ -31,7 +31,7 @@ from launchcheck.collectors.apk_strings import (
     smali_const_strings,
 )
 from launchcheck.collectors.base import CollectorError
-from launchcheck.collectors.platform import backend_hints
+from launchcheck.collectors.platform import api_endpoints, backend_hints
 from launchcheck.collectors.tools import ToolError, ToolTimeout, run_tool, tool_env
 from launchcheck.config import Settings
 from launchcheck.security.upload import UploadError, ZipLimits, inspect_zip, resolve_upload
@@ -283,7 +283,11 @@ class ApkCollector:
         firebase = _firebase_values(ctx.decoded_dir)
         if firebase:
             meta["firebase"] = firebase
-        meta.update(backend_hints(text for _, text in ctx.string_sources))
+        texts = [text for _, text in ctx.string_sources]
+        meta.update(backend_hints(texts))
+        endpoints = api_endpoints(texts)
+        if endpoints:
+            meta["api_endpoints"] = endpoints
         return meta
 
 

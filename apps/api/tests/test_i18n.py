@@ -178,3 +178,31 @@ def test_phase3_result_texts_complete(lang: str) -> None:
     reasons = {r.value for r in SkipReason} | {r.value for r in NotApplicableReason}
     assert reasons <= set(catalog["phase3_reasons"])
     assert {"volatile_rpc", "sms_otp", "post_injection"} <= set(catalog["phase3_untested"])
+    surface = catalog["surface"]
+    assert {"no_auth_list", "db_error_leak", "lock_missing_one"} <= set(surface["outcome"])
+    assert {
+        "ownership_missing",
+        "session_not_given",
+        "seen_only",
+        "no_listed_result",
+        "names_only",
+        "untested_part",
+        "second_host",
+        "apk_static",
+    } <= set(surface["reason"])
+    assert {"web", "apk", "both"} <= set(surface["client"])
+    assert {"env_mismatch", "secret_only", "apk_only", "shared_backend"} <= set(surface["cross"])
+    assert {
+        "page_request",
+        "js_bundle",
+        "detection",
+        "source_map",
+        "manifest",
+        "client_calls",
+        "certificate",
+    } <= set(surface["source"])
+    for key in ("headline", "offsite", "file_signals"):
+        assert isinstance(surface[key], str) and surface[key].strip()
+    for group in surface.values():
+        if isinstance(group, dict):
+            assert all(isinstance(text, str) and text.strip() for text in group.values())

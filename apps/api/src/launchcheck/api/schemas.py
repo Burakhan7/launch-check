@@ -112,6 +112,8 @@ class ScanReport(BaseModel):
     eta_s: int | None = None
     # Faz 2 rapor bölümleri (fark paneli, öncelik planı, kapılar, yeniden tarama farkı, asset'ler)
     sections: dict[str, Any] | None = None
+    # İş 4: web + APK birleşik harita. Yoksa Faz 2'nin kendi haritası durur.
+    surface: dict[str, Any] | None = None
 
 
 # --- Faz 3 (docs/PHASE3-ASAMA0.md §10)
@@ -251,6 +253,8 @@ class ActiveScanOut(BaseModel):
     results: dict[str, Any] = Field(default_factory=dict)
     summary: dict[str, Any] = Field(default_factory=dict)
     findings: list[dict[str, Any]] = Field(default_factory=list)
+    # Arka yüz haritası (İş 1). Eski taramalarda yok.
+    surface: dict[str, Any] | None = None
     # Seviye B bölümü (PHASE3-ASAMA2 §7.2): durum, nedenler (metinli), ücretsiz tekrar hakkı
     level_b: dict[str, Any] | None = None
     # Taramanın bağlı olduğu sahiplik doğrulaması (B tekrarında yeni oturum kurulumu için)

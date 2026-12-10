@@ -6,9 +6,10 @@ import { useRouter } from "@/i18n/navigation";
 import { startDeepScan, type Finding, type ScanReport } from "@/lib/api";
 import { buildCombinedPrompt } from "@/lib/combinedPrompt";
 import { notifyDone, phase1Findings, phase2Findings, planGroups } from "@/lib/deep";
+import { surfaceFromGates } from "@/lib/surface";
 import { useIsSampleReport } from "@/lib/reportMode";
-import { CONTACT_URL } from "@/lib/site";
 import { CopyButton } from "../report/CopyButton";
+import { BackendSurfaceMap } from "../report/BackendSurfaceMap";
 import { FindingCard } from "../report/FindingCard";
 import { HelpNote, PassedList } from "../report/ReportView";
 import { CategoryBar, SCORE_COLOR, ScoreRing } from "../report/Score";
@@ -91,8 +92,8 @@ export function DeepReport({ report }: { report: ScanReport }) {
         <div id="plan" className="scroll-mt-24">
           <PriorityPlan report={report} />
         </div>
-        <div id="gates" className="scroll-mt-24">
-          <GatesSection report={report} />
+        <div className="scroll-mt-24">
+          <SurfaceBlock report={report} />
         </div>
         <div id="rescan" className="scroll-mt-24">
           <RescanSection report={report} />
@@ -124,7 +125,7 @@ function navSections(
     ["funnel", (meta.funnel?.steps?.length ?? 0) > 0],
     ["benchmark", !!meta.benchmark?.status],
     ["plan", !!s && Object.values(s.plan).some((ids) => ids.length > 0)],
-    ["gates", !!s?.gates?.total],
+    ["gates", !!(s?.surface?.hosts?.length || s?.gates?.total)],
     ["rescan", !!s?.rescan],
   ];
   return visible.filter(([, ok]) => ok).map(([id]) => ({ id, label: label(id) }));
@@ -253,59 +254,15 @@ function PriorityPlan({ report }: { report: ScanReport }) {
   );
 }
 
-function GatesSection({ report }: { report: ScanReport }) {
-  const t = useTranslations("Deep.gates");
-  const gates = report.sections?.gates;
-  if (!gates || !gates.total) return null;
-  const endpoints = gates.api_endpoints ?? [];
-  const supabase = gates.supabase ?? { projects: [], tables: [], buckets: [] };
-  const lists: [string, string[]][] = [
-    [t("endpoints"), endpoints.map((e) => `${e.method} ${e.host}${e.path}`)],
-    [t("supabaseProjects"), supabase.projects],
-    [t("tables"), [...supabase.tables, ...supabase.buckets.map((b) => `${b} (storage)`)]],
-    [t("firebase"), gates.firebase?.projects ?? []],
-    [t("auth"), gates.auth_endpoints ?? []],
-    [t("webhooks"), gates.webhooks ?? []],
-    [t("forms"), gates.personal_data_forms ?? []],
-    [t("admin"), gates.admin_unverified ?? []],
-  ];
-  return (
-    <section className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-6">
-      <SectionHeader title={t("title")} />
-      <p className="text-sm">
-        {t("summary", {
-          endpoints: endpoints.length,
-          projects: supabase.projects.length,
-          tables: supabase.tables.length,
-        })}
-      </p>
-      <p className="text-sm text-muted">{t("notTested")}</p>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {lists
-          .filter(([, items]) => items.length > 0)
-          .map(([title, items]) => (
-            <div key={title} className="flex flex-col gap-1">
-              <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">{title}</h3>
-              <ul className="flex flex-col gap-0.5 font-mono text-xs break-all">
-                {items.slice(0, 15).map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-                {items.length > 15 && <li className="text-muted">+{items.length - 15}</li>}
-              </ul>
-            </div>
-          ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-3 rounded-xl bg-brand-soft p-4 text-sm">
-        <span className="flex-1">{t("phase3")}</span>
-        <a
-          href={CONTACT_URL}
-          className="rounded-xl border border-brand px-4 py-2 font-semibold text-brand"
-        >
-          {t("phase3Cta")}
-        </a>
-      </div>
-    </section>
-  );
+function SurfaceBlock({ report }: { report: ScanReport }) {
+  const joined = report.surface;
+  const built = joined && joined.hosts.length > 0 ? joined : report.sections?.surface;
+  const surface =
+    built && built.hosts.length > 0
+      ? built
+      : surfaceFromGates(report.sections?.gates, report.target_label);
+  if (!surface) return null;
+  return <BackendSurfaceMap surface={surface} />;
 }
 
 function RescanSection({ report }: { report: ScanReport }) {

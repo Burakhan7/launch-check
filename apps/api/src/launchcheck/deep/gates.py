@@ -17,6 +17,8 @@ from selectolax.lexbor import LexborHTMLParser
 
 from launchcheck.checks.shared.domains import registered_domain
 from launchcheck.deep.context import DeepContext
+from launchcheck.deep.routes import linked_paths, origin_of, parse_client_calls, route_meta
+from launchcheck.deep.second_host import apply_second_hosts
 
 MAX_ENDPOINTS = 30
 MAX_NAMES = 20
@@ -181,7 +183,28 @@ def build_preview(ctx: DeepContext) -> dict[str, Any]:
     }
 
 
+def _route_report(ctx: DeepContext) -> dict[str, Any]:
+    render = ctx.render
+    hits: list[dict[str, str]] = list(render.route_hits) if render is not None else []
+    files = list(render.route_files) if render is not None else []
+    offsite = list(render.route_offsite) if render is not None else []
+    texts = _bundle_texts(ctx)
+    html = [page.html for page in ctx.base.pages] if ctx.base is not None else []
+    for text in texts:
+        parsed = parse_client_calls(text)
+        hits.extend(parsed.hits)
+    origin = origin_of(ctx.target_url) or ctx.target_url.rstrip("/")
+    seen = [
+        str(item.get("path") or "")
+        for item in (ctx.meta.get("gates") or {}).get("api_endpoints") or []
+    ]
+    seen.extend(linked_paths(html, origin))
+    return route_meta(hits=hits, files=files, offsite=offsite, seen=seen, origin=origin)
+
+
 def finalize(ctx: DeepContext) -> None:
     """Orkestratör, modüller bitince ve skorlamadan önce çağırır."""
     ctx.meta["gates"] = build_gates(ctx)
     ctx.meta["preview"] = build_preview(ctx)
+    ctx.meta["routes"] = _route_report(ctx)
+    apply_second_hosts(ctx)

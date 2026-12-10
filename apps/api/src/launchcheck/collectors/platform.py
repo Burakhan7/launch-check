@@ -7,6 +7,13 @@ from urllib.parse import urlsplit
 from launchcheck.checks.shared.backends import FIREBASE_PROJECT_RE, SUPABASE_URL_RE
 
 MAX_META_ITEMS = 5
+MAX_API_ENDPOINTS = 20
+_SECRET_URL = re.compile(r"sk-|sb_secret_|AKIA|BEGIN PRIVATE|eyJ[A-Za-z0-9_-]{8,}\.eyJ")
+_API_URL = re.compile(
+    r"https?://([A-Za-z0-9.-]+|\d{1,3}(?:\.\d{1,3}){3})(?::\d+)?(/[A-Za-z0-9._~%+=/@-]*)?",
+    re.I,
+)
+_ASSET_SUFFIX = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".css", ".woff", ".woff2", ".ico")
 
 
 def _host(url: str) -> str:
@@ -60,3 +67,26 @@ def backend_hints(sources: Iterable[str]) -> dict[str, list[str]]:
     if firebase:
         hints["firebase_project_ids"] = firebase[:MAX_META_ITEMS]
     return hints
+
+
+def api_endpoints(sources: Iterable[str]) -> list[dict[str, str]]:
+    """APK string'lerinde zaten duran adresler. Yalnızca host + yol; sorgu ve secret yok."""
+    found: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for text in sources:
+        if not text:
+            continue
+        for match in _API_URL.finditer(text):
+            if _SECRET_URL.search(match.group(0)):
+                continue
+            host = match.group(1).lower().rstrip(".")
+            path = (match.group(2) or "/").split("?", 1)[0] or "/"
+            if ".." in path or path.lower().endswith(_ASSET_SUFFIX):
+                continue
+            if not host or len(host) > 253 or (host, path) in seen:
+                continue
+            seen.add((host, path))
+            found.append({"host": host, "path": path})
+            if len(found) >= MAX_API_ENDPOINTS:
+                return found
+    return found

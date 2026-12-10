@@ -19,6 +19,7 @@ import { CopyButton } from "./CopyButton";
 import { FindingCard } from "./FindingCard";
 import { ScanProgress } from "./ScanProgress";
 import { CategoryBar, SCORE_COLOR, ScoreRing } from "./Score";
+import { BackendSurfaceMap } from "./BackendSurfaceMap";
 
 type LoadState =
   | { kind: "loading" }
@@ -146,6 +147,9 @@ function Report({ report }: { report: ScanReport }) {
       </section>
 
       <Actions report={report} />
+      {report.surface && report.surface.hosts.length > 0 && (
+        <BackendSurfaceMap surface={report.surface} />
+      )}
       {!sample && canStartDeep(report) && <StartDeepScan report={report} />}
 
       <section className="flex flex-col gap-4">

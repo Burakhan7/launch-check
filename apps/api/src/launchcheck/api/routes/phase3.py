@@ -67,6 +67,7 @@ from launchcheck.active.ownership.challenge import (
 from launchcheck.active.ownership.verify import is_ownership_valid, ownership_expires_at, verify
 from launchcheck.api.deps import client_ip, enforce_rate_limit, get_url_guard
 from launchcheck.api.errors import ApiError
+from launchcheck.api.partner import find_partner, join_report_surface
 from launchcheck.api.queue import (
     ACTIVE_QUEUE,
     DEEP_QUEUE,
@@ -870,6 +871,46 @@ async def _mutation_counts(session: AsyncSession, scan_id: uuid.UUID) -> dict[st
     }
 
 
+async def _joined_phase3_surface(session: AsyncSession, scan: Scan, surface: object) -> object:
+    """Faz 3 haritasına APK satırlarını ekler. APK host'una istek gitmez."""
+    if not isinstance(surface, dict) or scan.status != ScanStatus.DONE:
+        return surface
+    base = await session.scalar(
+        select(Scan)
+        .where(
+            Scan.target_label == scan.target_label,
+            Scan.target_type == TargetType.WEB,
+            Scan.phase.in_([1, 2]),
+            Scan.status == ScanStatus.DONE,
+        )
+        .order_by(Scan.phase.desc(), Scan.finished_at.desc())
+        .limit(1)
+    )
+    link_via = base
+    if base is not None and base.phase == 2 and base.parent_scan_id:
+        link_via = await session.get(Scan, base.parent_scan_id) or base
+    found = await find_partner(session, scan, link_via)
+    if found is None:
+        return surface
+    partner, partner_parent, partner_rows = found
+    base_rows = []
+    if base is not None:
+        base_rows = list(
+            (await session.scalars(select(FindingRow).where(FindingRow.scan_id == base.id))).all()
+        )
+    merged = join_report_surface(
+        scan,
+        base,
+        base_rows,
+        surface,
+        partner,
+        partner_parent,
+        partner_rows,
+        link_via,
+    )
+    return merged or surface
+
+
 @router.get("/scans/{scan_id}", response_model=ActiveScanOut)
 async def get_scan(
     scan_id: str,
@@ -902,6 +943,7 @@ async def get_scan(
         results=_localized_results(phase3.get("results") or {}, normalize_lang(lang)),
         summary=phase3.get("summary") or {},
         findings=await _findings(session, scan.id, normalize_lang(lang)),
+        surface=await _joined_phase3_surface(session, scan, phase3.get("surface")),
         level_b=_level_b(scan, phase3.get("results") or {}, normalize_lang(lang)),
         verification_id=scan.ownership_id,
         created_at=scan.created_at,

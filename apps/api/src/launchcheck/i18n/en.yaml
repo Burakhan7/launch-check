@@ -24,6 +24,7 @@ errors:
   site_blocked_bot: "The site uses protection that blocks automated visitors (e.g. a Cloudflare bot check), so we couldn't scan it. If it's your site, you can relax that protection temporarily for the scan."
   site_http_error: "The site's home page returned an error (4xx/5xx). Make sure the site is online and the address is correct."
   consent_required: "To start the scan, you need to confirm that you own this app."
+  link_not_found: "We couldn't find that website report. Paste the full report link."
   invalid_file_type: "You can only upload .apk files."
   invalid_apk: "This file doesn't look like a valid Android app (APK)."
   apk_too_large: "The file is too large. You can upload APKs up to 150 MB."
@@ -166,6 +167,42 @@ phase3_untested:
   sms_otp: "Endpoints that send SMS weren't tested, so that no real person receives an SMS."
   post_injection: "Injection in POST bodies and login bypass weren't tried; this version tests only address (GET) parameters."
   graphql_post: "The GraphQL endpoint only accepts POST queries; introspection wasn't tried to avoid using a write method."
+
+# Backend surface map (job 1). "Not checked" and "names only" are not safe.
+surface:
+  outcome:
+    no_auth_list: "No login, a record list comes back."
+    db_error_leak: "A table name and the query leaked."
+    lock_missing_one: "The lock was left off a single endpoint."
+  reason:
+    ownership_missing: "Not checked, because ownership wasn't verified."
+    session_not_given: "Not checked, because no session was given."
+    seen_only: "Only seen, not tested (Phase 3)."
+    no_listed_result: "No listed result on this endpoint."
+    names_only: "No ownership proof, names only."
+    untested_part: "One part wasn't tried, for safety."
+    second_host: "No ownership proof, not tested."
+    apk_static: "Static analysis. There is no active test on the APK."
+  client:
+    web: "Website only"
+    apk: "APK only"
+    both: "Website and APK"
+  cross:
+    env_mismatch: "The website uses {web_host}, but the APK still goes to {apk_host}. On a real device this app fails or talks to a staging server."
+    secret_only: "This kind of key ({kind}) showed up only on the {client} side."
+    apk_only: "{count} addresses the APK calls are not on the website."
+    shared_backend: "This backend shows up in both the website and the APK: {host}"
+  source:
+    page_request: "page request"
+    js_bundle: "JS bundle"
+    detection: "detection"
+    source_map: "source map"
+    manifest: "manifest"
+    client_calls: "client call"
+    certificate: "certificate record"
+  headline: "We found {count} addresses that aren't in the menu; {sensitive} of them include admin, seed, webhook, cron, export, or delete in the name."
+  offsite: "{host} appears in the code. This scan did not request it."
+  file_signals: "Files with a notable name in the source map: {names}"
 
 # Write consent options on the Phase 3 scan setup screen (single screen)
 phase3_write_options:

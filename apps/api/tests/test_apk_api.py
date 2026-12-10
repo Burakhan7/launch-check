@@ -25,6 +25,17 @@ def files(name: str = "my-app.apk", data: bytes | None = None) -> dict[str, tupl
     return {"file": (name, FIXTURE.read_bytes() if data is None else data)}
 
 
+async def test_apk_unknown_web_link_is_rejected(client: AsyncClient, upload_dir: Path) -> None:
+    resp = await client.post(
+        "/api/scans/apk",
+        files=files(),
+        data={"consent": "true", "web_scan_id": "bu-bir-rapor-degil"},
+    )
+    assert resp.status_code == 400
+    assert resp.json()["error"]["code"] == "link_not_found"
+    assert not upload_dir.exists() or list(upload_dir.iterdir()) == []
+
+
 async def test_apk_upload_accepted(client: AsyncClient, queue: FakeQueue, upload_dir: Path) -> None:
     resp = await client.post("/api/scans/apk", files=files(), data={"consent": "true"})
     assert resp.status_code == 202, resp.text

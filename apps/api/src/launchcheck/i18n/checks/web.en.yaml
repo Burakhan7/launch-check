@@ -354,6 +354,24 @@ web.infra.origin_exposed:
     3. Explain the steps to move static files to object storage or a CDN.
     4. Suggest what I can do to turn off the platform domain or allow access only through the CDN.
 
+web.infra.second_host:
+  title: "A platform address is still up beside your real site"
+  description: "Your real site is {site}, but {host} is also {alive_clause}"
+  why_it_matters: "This address is not your domain. A platform's free address is often left open without the login check and middleware. The same code running there can expose a path you closed on the real site. This scan did not request that address; seeing it is not proof of a hole."
+  fix_steps:
+    - "In the platform dashboard, turn this default address off or redirect it permanently to your real domain."
+    - "If the address must stay, put the same login and permission checks on it."
+    - "This is a different domain. The same test can run there only after you prove you own that address too."
+  fix_prompt: |
+    My real site is {site}, but {host} is still up and separate. The same code may be published there, and the middleware or protection may have been forgotten. Please:
+    1. Turn this platform address off, or redirect it permanently (301) to {site}.
+    2. If it must stay, check that the real site's login and permission checks apply there too.
+    3. Move hardcoded platform addresses into an environment variable.
+    Do not send requests to this address for me.
+  fragments:
+    alive: "still up and separate; the same code may be published there, and the middleware or protection may have been forgotten."
+    unseen: "seen in the source; we could not confirm it is up. The same code may be published there, and the middleware or protection may have been forgotten."
+
 web.render.empty_server_html:
   title: "Some pages' content isn't in the HTML from the server"
   description: "The HTML these pages get from the server doesn't contain the main content (products, articles, descriptions); it only loads in the browser after JavaScript runs. Some pages are a completely empty shell (e.g. <div id=\"root\"></div>)."

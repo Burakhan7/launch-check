@@ -128,8 +128,10 @@ function ApkForm() {
   const errorText = useErrorText();
   const fileInput = useRef<HTMLInputElement>(null);
   const consentId = useId();
+  const linkId = useId();
   const [file, setFile] = useState<File | null>(null);
   const [consent, setConsent] = useState(false);
+  const [webLink, setWebLink] = useState("");
   const [dragging, setDragging] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -155,7 +157,7 @@ function ApkForm() {
     setError(null);
     setProgress(0);
     try {
-      const { scan_id } = await startApkScan(file, locale, setProgress);
+      const { scan_id } = await startApkScan(file, locale, setProgress, webLink);
       router.push(`/report/${scan_id}`);
     } catch (err) {
       setError(errorText(err));
@@ -225,6 +227,19 @@ function ApkForm() {
           className="mt-0.5 h-4 w-4 accent-[var(--brand)]"
         />
         <span>{t("consent")}</span>
+      </label>
+
+      <label htmlFor={linkId} className="flex flex-col gap-1.5 text-sm">
+        <span className="font-medium">{t("linkLabel")}</span>
+        <input
+          id={linkId}
+          type="text"
+          value={webLink}
+          onChange={(e) => setWebLink(e.target.value)}
+          placeholder={t("linkPlaceholder")}
+          className="rounded-xl border border-line bg-surface px-3 py-2 text-sm"
+          autoComplete="off"
+        />
       </label>
 
       {busy && (

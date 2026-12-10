@@ -333,3 +333,10 @@ web.conversion.value_proposition:
   consequence: "Ziyaretçi ilk ekranda ne sunduğunu ve neden önemli olduğunu anlayamazsa ayrılır."
   timeline: {today: "İlk ekran mesajı şu an belirsiz.", week: "Getirdiğin trafiğin bir kısmı hiç kaydırmadan ayrılır.", month: "Mesaj netleştikçe diğer iyileştirmeler daha çok işe yarar."}
   fix_minutes: 90
+
+web.infra.second_host:
+  who: "Sitenin kodunu veya sertifika kaydını okuyan herkes"
+  ease: moderate
+  consequence: "Platformun ücretsiz adresi ayaktaysa, asıl sitede kapattığın bir yol orada açık kalabilir."
+  timeline: {today: "İkinci adres asıl sitenden ayrı duruyor.", week: "Orada unutulan bir kontrol, asıl sitede kapattığın yolu açık bırakır.", month: "Adres açık kaldıkça eski bir sürüm de yayında kalabilir."}
+  fix_minutes: 45

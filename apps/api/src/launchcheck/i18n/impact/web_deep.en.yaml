@@ -333,3 +333,10 @@ web.conversion.value_proposition:
   consequence: "If visitors can't tell on the first screen what you offer and why it matters, they leave."
   timeline: {today: "The first-screen message is unclear right now.", week: "Some of your traffic leaves without scrolling.", month: "Once the message is clear, other improvements pay off more."}
   fix_minutes: 90
+
+web.infra.second_host:
+  who: "Anyone who can read your site's code or certificate records"
+  ease: moderate
+  consequence: "If the platform's free address is still up, a path you closed on the real site can stay open there."
+  timeline: {today: "The second address sits apart from your real site.", week: "A check forgotten there leaves open a path you closed on the real site.", month: "While the address stays up, an old copy can stay published too."}
+  fix_minutes: 45

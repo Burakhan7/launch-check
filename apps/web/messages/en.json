@@ -81,6 +81,8 @@
     "tooLarge": "The file is too large. Up to 150 MB.",
     "needConsent": "Confirm that you own the app to continue.",
     "needUrl": "Please enter a site address.",
+    "linkLabel": "Which site is this APK for? (optional)",
+    "linkPlaceholder": "Link to the website report",
     "passiveNote": "We only look at public files; we never try to read from or write to your site or database."
   },
   "Progress": {
@@ -706,7 +708,7 @@
       "funnel": "Sign-up path",
       "benchmark": "Benchmark",
       "plan": "Priority plan",
-      "gates": "Untested gates",
+      "gates": "Backend",
       "rescan": "Previous scan"
     }
   },
@@ -977,5 +979,64 @@
     "server": "In an active security test, the test account session you give is kept encrypted on our server and destroyed when the scan ends; no cookie is set in your browser for it. The helper code (bookmark) removes what it found from the address bar and browser history right away.",
     "clearTitle": "How to delete",
     "clear": "You can delete cookies and storage for this site in your browser's site data settings. Doing so only resets your language and theme preferences and plan marks."
+  },
+  "Surface": {
+    "title": "The backend of the app",
+    "intro": "Addresses the page and the code give away. A row we didn't check does not mean nothing is wrong.",
+    "tables": "{count} tables",
+    "buckets": "{count} buckets",
+    "rpcs": "{count} RPCs",
+    "collections": "{count} collections",
+    "adminPage": "The {page} page opens for everyone.",
+    "adminLockLooked": "The real lock is {method} {path}, the request this page makes. We looked at it.",
+    "adminLockMissed": "The real lock is {method} {path}, the request this page makes. We couldn't look at it.",
+    "adminLockUnknown": "The real lock is the API request this page makes. We didn't see that request in this scan.",
+    "verifyInvite": "Verify this too, and the same test can run here.",
+    "phase3Invite": "Verify that you own the site, and the same test can run here.",
+    "secondHostInvite": "Verify this too, and the same test can run there.",
+    "aliveUp": "The page loaded this, or its certificate is recent, so it still looks up.",
+    "aliveUnknown": "Seen, but we could not confirm it is up.",
+    "headline": "We found {count} addresses that aren't in the menu; {sensitive} of them include admin, seed, webhook, cron, export, or delete in the name.",
+    "offsite": "{host} appears in the code. This scan did not request it.",
+    "fileSignals": "Files with a notable name in the source map: {names}",
+    "outcome": {
+      "no_auth_list": "No login, a record list comes back.",
+      "db_error_leak": "A table name and the query leaked.",
+      "lock_missing_one": "The lock was left off a single endpoint."
+    },
+    "reason": {
+      "ownership_missing": "Not checked, because ownership wasn't verified.",
+      "session_not_given": "Not checked, because no session was given.",
+      "seen_only": "Only seen, not tested (Phase 3).",
+      "no_listed_result": "No listed result on this endpoint.",
+      "names_only": "No ownership proof, names only.",
+      "untested_part": "One part wasn't tried, for safety.",
+      "second_host": "No ownership proof, not tested.",
+      "apk_static": "Static analysis. There is no active test on the APK."
+    },
+    "source": {
+      "page_request": "page request",
+      "js_bundle": "JS bundle",
+      "detection": "detection",
+      "source_map": "source map",
+      "manifest": "manifest",
+      "client_calls": "client call",
+      "certificate": "certificate record"
+    },
+    "client": {
+      "web": "Website only",
+      "apk": "APK only",
+      "both": "Website and APK"
+    },
+    "clientShort": {
+      "web": "the website",
+      "apk": "the APK"
+    },
+    "cross": {
+      "env_mismatch": "The website uses {web_host}, but the APK still goes to {apk_host}. On a real device this app fails or talks to a staging server.",
+      "secret_only": "This kind of key ({kind}) showed up only on {client}.",
+      "apk_only": "{count} addresses the APK calls are not on the website.",
+      "shared_backend": "This backend shows up in both the website and the APK: {host}"
+    }
   }
 }

@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import re
 import uuid
 from pathlib import Path
 from typing import Annotated, Any
@@ -11,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from launchcheck.api.deep_queue import queue_info
 from launchcheck.api.deps import get_url_guard, rate_limit
 from launchcheck.api.errors import ApiError
+from launchcheck.api.partner import find_partner
 from launchcheck.api.queue import RUN_SCAN_JOB, JobQueue, get_queue
 from launchcheck.api.report import build_report
 from launchcheck.api.schemas import ScanCreated, ScanReport, WebScanRequest
@@ -92,6 +94,29 @@ async def _store_apk(file: UploadFile) -> Path:
     return path
 
 
+def _scan_id_in(value: str) -> uuid.UUID | None:
+    match = re.search(
+        r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+        value,
+    )
+    if match is None:
+        return None
+    return uuid.UUID(match.group(0))
+
+
+async def _linked_web(session: AsyncSession, raw: str) -> Scan | None:
+    text = raw.strip()
+    if not text:
+        return None
+    parsed = _scan_id_in(text)
+    if parsed is None:
+        raise ApiError("link_not_found", 400)
+    web = await session.get(Scan, parsed)
+    if web is None or web.target_type != TargetType.WEB:
+        raise ApiError("link_not_found", 400)
+    return web
+
+
 @router.post(
     "/apk", status_code=202, response_model=ScanCreated, dependencies=[Depends(apk_rate_limit)]
 )
@@ -100,10 +125,12 @@ async def create_apk_scan(
     queue: QueueDep,
     file: Annotated[UploadFile, File()],
     consent: Annotated[bool, Form()] = False,
+    web_scan_id: Annotated[str, Form()] = "",
 ) -> ScanCreated:
     """APK yüklemesi. Dosya adı saklanmaz; target_label tarama sonunda paket adı olur."""
     if not consent:
         raise ApiError("consent_required", 400)
+    linked = await _linked_web(session, web_scan_id)
     try:
         validate_filename(file.filename)
         path = await _store_apk(file)
@@ -111,9 +138,13 @@ async def create_apk_scan(
         raise ApiError(exc.code, 413 if exc.code == "apk_too_large" else 400) from exc
     finally:
         await file.close()
-
     scan = Scan(target_type=TargetType.APK, target_label="", status=ScanStatus.QUEUED)
+    if linked is not None:
+        scan.options = {"linked_scan_id": str(linked.id)}
     session.add(scan)
+    await session.flush()
+    if linked is not None:
+        linked.options = {**(linked.options or {}), "linked_scan_id": str(scan.id)}
     await session.commit()
     try:
         await _enqueue(session, queue, scan, {"upload_path": path.name})
@@ -156,6 +187,7 @@ async def get_scan(
                 ).all()
             )
             previous = (before, before_rows)
+    partner = await find_partner(session, scan, parent)
     return build_report(
         scan,
         rows,
@@ -166,4 +198,5 @@ async def get_scan(
         queue=await queue_info(session, scan, settings.deep_default_duration_s),
         assets=assets,
         previous=previous,
+        partner=partner,
     )

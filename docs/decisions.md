@@ -1430,3 +1430,36 @@ Yerel stack (Faz 3 + Seviye B açık, kasa anahtarı, worker-active + worker-dee
   - API: kod ucu, isteğe bağlı adres, tarama kapsamı.
   - Orchestrator: alt alan adı kabul, 4 yanlış kapsam reddi.
 
+## 2026-12-10 — Arka yüz haritası (İş 1)
+
+- Harita yeni istek atmaz. Faz 3'te `build_surface`, tarama bitince keşif, bulgular, denetim şablonları ve atlanan testlerden kurulur; `phase3.surface` olarak saklanır. Faz 2'de aynı kurucu `mode=observed` ile `meta.gates` ve mevcut bulgulardan kurulur, rapora `sections.surface` olarak eklenir.
+- "Ne yaptık" üç cümleyle sınırlı: girişsiz liste (`api_unauth_data` ve açık okuma bulguları), 500 + SQL hatası (`verbose_errors`), aynı host'ta 401/403 ile listelenen 200'ün yan yana gelmesi. Denetimdeki çıplak 200, liste kanıtı yoksa bu cümleleri üretmez (tek sayfa uygulamasının her yola 200 dönmesi).
+- Sahipliği kanıtlanmamış Supabase/Firebase satırı `names_only`. Oturum verilmeden kalan site satırı `session_not_given`. Faz 2'nin her satırı `seen_only`. Bu üçü `safe: false` taşır; arayüz "güvenli" yazmaz.
+- `client_only_admin_route` haritada iki satırdır: sayfa herkese açılıyor, asıl kilit eşleşen API yolu (yolun son parçası uçta geçiyorsa). Uydurma `/api/admin/users` yazılmaz. Check'in kendisi değişmedi.
+- Eski "test edilmemiş kapılar" bölümü kalktı. `gates` verisi skor özetindeki sayı için duruyor; ekranda harita var. Örnek rapordaki eski JSON, kapılardan salt görünüş haritasına çevrilir.
+- İş 2 (kaynak haritası, manifesto), İş 3 (`alive`) ve İş 4 (`clients`) alanları boş. Başka alan adındaki API hâlâ known-issues C7(b).
+
+## 2026-12-10 — Zengin route keşfi (İş 2)
+
+- Haritaya üç kaynak eklendi: aynı origin kaynak haritası (`source_map`), çatı manifestosu (`manifest`), istemci çağrısı (`client_calls`). Hepsi Faz 2 toplayıcısında, mevcut SSRF'li istemci ve boyut sınırıyla okunur. Başka host'a bu iş yeni istek atmaz.
+- İsim çıkarma muhafazakâr: yalnızca yapısal çapa (literal `.from` / `.rpc`, `trpc.*.useQuery|useMutation`, manifestodaki server action anahtarı). Çıplak `isAdmin` ve `Array.from` sayılmaz. Çıkan her öğe yüksek güven taşır; düşük güven başlığa ve haritaya girmez. Böyle seçildi çünkü minify bundle'da çapasız eşleşme rastgele dizeleri adres sanıyor; kapsamı büyütmek "olası" satırı ister, bu işte yok.
+- Başlık yalnızca menüde ve sayfanın kendi isteğinde olmayan yüksek güvenli adresleri sayar. Hassas kelimeler yolun parçası olarak aranır: admin, seed, webhook, cron, export, delete.
+- Bu adresler Faz 2 haritasında `names_only` (güvenli değil). Sayfanın gördüğü istek `seen_only` kalır. Yeni test koşulmaz. Kaynak gövdesi ve secret meta'ya yazılmaz.
+- `*.up.railway.app` yalnızca sinyal (`offsite` host + yol). Ayrı host, ayakta mı, ve C7(b) sahipliği İş 3 ve sonrası.
+
+## 2026-12-10 — Platformun ikinci adresi (İş 3)
+
+- İkinci adres yeni bir tarama motoru değil. Üç hazır sinyal birleşir: sayfanın kendi başarılı yüklemesi, İş 2'nin bundle/kaynak haritası/manifesto adresleri, mevcut crt.sh (veya Cert Spotter) yanıtında müşteri alan adıyla aynı kayıtta geçen platform adı. Sonek listesi `web.infra.origin_exposed` ile aynıdır (`LC_WEB_PLATFORM_DEFAULT_DOMAINS`); yeniden tanımlanmaz.
+- Canlılık pasif. O host'a HEAD/GET atılmaz: bu, "kapsam dışı host'a istek yok" kuralını deler ve Faz 3'ün kapsam kilidini bozar. Sayfa crawl sırasında o host'tan bir kaynağı başarıyla yüklediyse (sitenin kendi trafiği) ya da sertifika kaydı `LC_SECOND_HOST_CERT_RECENT_DAYS` (90) içindeyse adres "ayakta"dır. Yalnızca kaynak haritasında görülen adres "görüldü, canlılığı doğrulanamadı" kalır. `alive` True ya da boştur; False yazılmaz.
+- Tek orta bulgu (`web.infra.second_host`) ve haritada ayrı host satırı. "Ne yaptık": sahiplik yok, test edilmedi. Davet: bunu da doğrula, aynı test orada da çalışsın. Satır güvenli okunmaz. Sitenin kendisi platform alt alan adındaysa bulgu çıkmaz (mevcut `origin_exposed` ile aynı). Supabase, Firebase ve CDN listede olmadığı için ikinci adres sayılmaz.
+- Faz 3 bu host'u kapsama yazmaz ve ona istek atmaz. Harita satırı, varsa son Faz 2 taramasının meta'sından okunur. Test yarısı known-issues C7(b) olarak açık kalır: ikinci sahiplik kanıtı yok.
+
+## 2026-12-10 — Web + APK tek harita (İş 4)
+
+- Birleştirme rapor okunurken yapılır. Web taraması APK'ya, APK taraması siteye istek atmaz. Yeni veri üretilmez; iki taramanın kendi meta ve bulguları yan yana konur. `build_surface` `clients` listesini boş bırakır; boş liste "henüz birleşmemiş harita" demektir ve rozet gösterilmez.
+- Otomatik eşleşme yalnızca güçlü kimliktedir: aynı Supabase proje ref'i, aynı Firebase proje id'si, ya da APK host'unun web origin'inin alt alan adı olması (`api.siten.com` ile `siten.com`). Paket adı ve marka benzerliğiyle birleşilmez. Yanlış birleşme başka bir taramanın verisini bu raporda gösterir; bu yüzden muhafazakâr kalındı.
+- Güçlü kimlik yoksa kullanıcı APK formuna web raporunun bağlantısını yapıştırır. Bağ `options.linked_scan_id` olarak iki taramaya da yazılır; yeni kolon yok. Faz 2 raporu, Faz 1 ebeveynindeki bağı da görür.
+- Otomatik arama son `LC_SURFACE_JOIN_LOOKBACK` (40) bitmiş taramayla sınırlıdır. Açık bağ bu pencerenin dışını da bulur.
+- Ortam uyuşmazlığı (sitede çalışan adres, APK'da `10.0.2.2` / yerel ağ / `staging-api`) haritanın en üstünde durur. Ortak backend tek satırda "ikisinde"dir. Yalnızca APK'da görülen anahtar türü maskesiz ve tam secret olmadan, tür + taraf olarak yazılır. APK satırı "statik analiz" der; APK üzerinde Faz 3 testi yoktur.
+- C7(b) açık kalır: başka alan adındaki API'ye hâlâ test gitmez.
+

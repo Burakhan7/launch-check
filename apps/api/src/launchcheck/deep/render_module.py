@@ -154,6 +154,9 @@ class RenderModule(DeepModule):
             if base
             else [],
             sourcemap_urls=sourcemap_urls(ctx) if base else [],
+            page_html=[p.html for p in base.pages] if base else [],
+            script_urls=[s.url for s in base.scripts if not s.inline] if base else [],
+            max_text_bytes=settings.probe_max_bytes,
             fetch=fetch,
             save_screenshot=save,
             progress=progress,

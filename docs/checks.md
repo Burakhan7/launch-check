@@ -396,6 +396,26 @@ Kaçırabilir: laboratuvar ölçümü kısıtlamasız ağdadır ve tek ölçümd
 Yakalar: ad, e-posta, telefon, posta adresi, T.C. kimlik, doğum tarihi gibi kişisel veri alanı olan formlarda KVKK onay/aydınlatma bağlantısı yoksa, spam koruması yoksa ya da form HTTP'ye gönderiliyorsa; arama ve giriş formları atlanır. `type="url"` veya `autocomplete="url"` alanları ("Site adresi") web adresidir, posta adresi sayılmaz.
 Kaçırabilir: JS ile sonradan oluşturulan formlar (derin taramada render edilen sayfalar okunur), aydınlatmanın formdan uzakta ama aynı sayfada olduğu durumlar; alan adı/etiketi hiçbir kelimeye uymayan alanlar.
 
+## Arka yüz haritası (İş 1)
+
+Yakalar: keşifteki aynı origin uçları, Supabase/Firebase isim özetleri ve Faz 2'nin sayfa isteklerinden gördüğü host'lar; kimliksiz liste, 500 + SQL hatası ve aynı host'ta 401 ile 200'ün bir arada olduğu uçlar mevcut bulgunun kanıtından müşteri diline çevrilir. `/admin` gibi yalnızca tarayıcıda açılan sayfa, çağırdığı API yolu varsa onunla iki satır halinde durur.
+Kaçırabilir: web ile APK birleşmesi İş 4'tedir ve bu kurucunun çıktısına rapor anında eklenir. İkinci adres ayrı host olarak İş 3'te bağlanır. Denetim günlüğündeki 200 yanıt, yanında liste kanıtı yoksa açık sayılmaz.
+
+## Arka yüz haritası (İş 2) — zengin route keşfi
+
+Yakalar: aynı origin'deki kaynak haritasından API yolu, dosya adı (`service_role` / `admin` / `seed`) ve başka host adresi; Next `_buildManifest` / `app-paths-manifest` ve Vite manifestosundan `/api/...` yolları ile manifesto içindeki server action anahtarı; bundle'da `.from("tablo")`, `.rpc("fn")` ve `trpc.x.y.useQuery/useMutation`. Yüksek güvenli ve menüde/sayfa isteğinde olmayan adresler "Menüde olmayan N adres" cümlesine girer. Haritada `names_only` durur; bu iş test etmez.
+Kaçırabilir: çalışma anında kurulan yol ve isimler, çapasız veya obfuscate edilmiş bundle, herkese açık olmayan sunucu manifestosu, boyut limitini aşan harita. İkinci host bu işte çekilmez; ayrı satır İş 3'tedir.
+
+## Arka yüz haritası (İş 3) — platformun ikinci adresi
+
+Yakalar: sayfanın kendi başarılı yüklemesinde, bundle veya kaynak haritasında, ya da müşteri alan adıyla aynı crt.sh kaydında görünen platform varsayılan adresleri (`web_platform_default_domains`: railway, vercel, fly, onrender, netlify ve listedeki diğerleri). `proje-git-main-….vercel.app` gibi önizleme adı da bu soneklerden birine uyduğu için girer. Haritada ayrı host satırı ve tek orta bulgu (`web.infra.second_host`) olur. Canlılık pasiftir: sayfa kaynağı yüklediyse veya sertifika kaydı `LC_SECOND_HOST_CERT_RECENT_DAYS` içindeyse "ayakta"; yalnızca kaynak haritasında görülen adres için canlılık yazılmaz. Satır "Sahiplik yok, test edilmedi" der ve doğrulama daveti taşır.
+Kaçırabilir: sayfanın hiç yüklemediği ve sertifika kaydında müşteri alan adıyla yan yana durmayan adresler, kendi alan adındaki `pr-12.siten.com` (platform soneki değil; C7a kapsamında), Supabase/Firebase/CDN, sitenin kendisi zaten platform alt alan adındaysa ikinci bir bulgu. Bu host'a Faz 3 isteği gitmez; ikinci sahiplik testi known-issues C7(b) olarak açıktır.
+
+## Arka yüz haritası (İş 4) — web ve APK tek harita
+
+Yakalar: aynı ürünün site taraması ile APK taramasını tek haritada, her satırda "sitede / APK'da / ikisinde" etiketiyle birleştirir. Otomatik birleşme yalnızca aynı Supabase proje ref'i, aynı Firebase proje id'si ya da APK adresinin sitenin alt alan adı olmasıyla olur. Kullanıcı APK yüklerken web raporunun bağlantısını yapıştırırsa bu kimlik olmasa da birleşir. Üstte ortam uyuşmazlığı durur: sitede çalışan bir adres varken APK `10.0.2.2`, yerel ağ ya da `staging-api` gibi deneme adresine gidiyorsa. Ortak backend tek satırda "ikisinde" olur. Yalnızca APK'nın çağırdığı yol `apk` etiketi taşır. APK satırının durumu statik analizdir; APK'ya aktif test daveti yazılmaz.
+Kaçırabilir: paket adı veya marka benzerliği (bilerek birleşmez; yanlış eşleşme başka taramanın verisini gösterir), APK string'lerinde durmayan ve bulguya yazılmamış adresler, bakılan son tarama penceresinin (`LC_SURFACE_JOIN_LOOKBACK`) dışındaki açık bağsız taramalar. Yeni istek ve APK üzerinde Faz 3 testi yoktur. Başka alan adındaki API'ye test known-issues C7(b) olarak açıktır.
+
 ## Faz 3 (aktif test) — Aşama 0
 
 Aşama 0'da kayıtlı Faz 3 check'i yok (`active/packs/` boş); bu bölüm altyapının sınırlarını kaydeder. Aşama 1'de her test buraya kendi "yakalar / kaçırabilir" notuyla eklenir.

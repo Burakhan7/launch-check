@@ -65,9 +65,11 @@ from launchcheck.active.results import (
     group_results,
 )
 from launchcheck.active.scoring import summarize
+from launchcheck.active.surface import build_surface, discovery_view
 from launchcheck.checks.base import Finding, TargetType
 from launchcheck.config import Settings
 from launchcheck.db.models import (
+    ActiveAudit,
     BackendVerification,
     FindingRow,
     OwnershipStatus,
@@ -198,6 +200,8 @@ class RunState:
     redact_terms: list[str] = field(default_factory=list, repr=False)
     vault: str = "none"  # none | destroyed | destroy_failed
     levels: dict[str, str] = field(default_factory=dict)  # test → "A"/"B" (rapor B bölümü)
+    # Harita kurucusunun girdisi (anahtar yok). _execute sonunda dolar.
+    surface_input: dict[str, Any] | None = None
 
 
 VAULT_NONE, VAULT_DESTROYED, VAULT_DESTROY_FAILED = "none", "destroyed", "destroy_failed"
@@ -482,6 +486,13 @@ class ActiveOrchestrator:
                 # Her yolda: oluşturulan test kayıtlarını geri al ve doğrula
                 state.orphans = await run_cleanup(guard)
                 state.plan = guard.plan.to_json()
+                state.surface_input = {
+                    "site_origin": ctx.site_origin,
+                    "discovery": discovery_view(ctx.discovery),
+                    "backend_status": dict(ctx.backend_status),
+                    "verified_backends": sorted(ctx.verified_backends),
+                    "untested_parts": {k: list(v) for k, v in ctx.untested_parts.items()},
+                }
                 if state.orphans:
                     await events.emit(MODULE, "active.event.orphans", count=len(state.orphans))
 
@@ -696,11 +707,31 @@ class ActiveOrchestrator:
                         module=check.pack,
                     )
                 )
+            raw = state.surface_input or {}
+            audit_rows = (
+                await session.scalars(select(ActiveAudit).where(ActiveAudit.scan_id == scan_id))
+            ).all()
+            surface = build_surface(
+                mode="active",
+                site_origin=str(raw.get("site_origin") or scan.target_label),
+                discovery=raw.get("discovery"),
+                findings=[finding for _, finding in state.findings],
+                audit=[
+                    {"method": row.method, "url_template": row.url_template, "status": row.status}
+                    for row in audit_rows
+                ],
+                results=state.results,
+                backend_status=raw.get("backend_status"),
+                verified_backends=raw.get("verified_backends") or [],
+                untested_parts=raw.get("untested_parts"),
+                second_hosts=await _latest_second_hosts(session, scan.target_label),
+            ).to_json()
             scan.meta = {
                 **(scan.meta or {}),
                 "phase3": pg_json(
                     redact(
                         {
+                            "surface": surface,
                             "audit": audit.summary(),
                             "results": {
                                 cid: {
@@ -727,6 +758,25 @@ class ActiveOrchestrator:
             scan.finished_at = utcnow()
             await session.commit()
         return status
+
+
+async def _latest_second_hosts(session: AsyncSession, origin: str) -> list[Any]:
+    """Faz 2 raporundaki ikinci adres satırları. Yalnızca okunur; o host'a istek gitmez."""
+    scan = await session.scalar(
+        select(Scan)
+        .where(
+            Scan.target_label == origin,
+            Scan.target_type == TargetType.WEB,
+            Scan.phase == 2,
+            Scan.status == ScanStatus.DONE,
+        )
+        .order_by(Scan.finished_at.desc())
+        .limit(1)
+    )
+    if scan is None:
+        return []
+    hosts = (scan.meta or {}).get("second_hosts")
+    return list(hosts) if isinstance(hosts, list) else []
 
 
 async def _fingerprint(session: AsyncSession, origin: str) -> dict[str, Any]:

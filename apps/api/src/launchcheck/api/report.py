@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 
 from launchcheck.api.deep_queue import QueueInfo
 from launchcheck.api.deep_report import deep_sections
+from launchcheck.api.partner import join_report_surface
 from launchcheck.api.schemas import (
     ErrorInfo,
     FindingOut,
@@ -143,6 +144,7 @@ def build_report(
     queue: QueueInfo | None = None,
     assets: list[ScanAsset] | None = None,
     previous: tuple[Scan, list[FindingRow]] | None = None,
+    partner: tuple[Scan, Scan | None, list[FindingRow]] | None = None,
 ) -> ScanReport:
     ordered = sorted(rows, key=lambda r: (r.severity.rank, r.check_id))
     deep = scan.phase == 2
@@ -159,6 +161,15 @@ def build_report(
             [_finding_out(r, registry, lang) for r in before_rows],
             before,
         )
+    joined = None
+    if partner is not None and scan.status == ScanStatus.DONE:
+        other, other_parent, other_rows = partner
+        web_surface = (sections or {}).get("surface") if sections else None
+        joined = join_report_surface(
+            scan, parent, rows, web_surface, other, other_parent, other_rows
+        )
+        if joined is not None and sections is not None:
+            sections["surface"] = joined
     meta = {k: v for k, v in (scan.meta or {}).items() if k not in INTERNAL_META_KEYS}
     error = (
         ErrorInfo(code=scan.error_code, message=error_message(scan.error_code, lang))
@@ -186,4 +197,5 @@ def build_report(
         queue_position=queue.position if queue else None,
         eta_s=queue.eta_s if queue else None,
         sections=sections,
+        surface=joined,
     )

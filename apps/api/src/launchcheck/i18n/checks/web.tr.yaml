@@ -354,6 +354,24 @@ web.infra.origin_exposed:
     3. Statik dosyaları bir obje depolamaya veya CDN'e taşımak için gereken adımları anlat.
     4. Platform alan adını kapatmak veya sadece CDN üzerinden erişime izin vermek için yapabileceklerimi öner.
 
+web.infra.second_host:
+  title: "Asıl sitenin yanında platform adresi de duruyor"
+  description: "Asıl siten {site}, ama {host} de {alive_clause}"
+  why_it_matters: "Bu adres senin alan adın değil. Platformun ücretsiz adresi çoğu zaman giriş kontrolü ve ara katman olmadan açık kalır. Orada çalışan aynı kod, asıl sitede kapattığın bir yolu herkese açabilir. Bu tarama oraya istek atmadı; adresin görünmesi, bir açığın kanıtı değildir."
+  fix_steps:
+    - "Platform panelinden bu varsayılan adresi kapat ya da asıl alan adına kalıcı yönlendir."
+    - "Adres duracaksa aynı giriş ve yetki kontrolünü oraya da koy."
+    - "Bu ayrı bir alan adı. Aynı testin orada da çalışması için o adresin de sana ait olduğunu ayrıca kanıtlaman gerekir."
+  fix_prompt: |
+    Asıl sitem {site}, ama {host} de duruyor ve ayrı. Aynı kod orada da yayında olabilir; ara katman ve giriş kontrolü orada unutulmuş olabilir. Lütfen:
+    1. Bu platform adresini kapat ya da {site} adresine kalıcı (301) yönlendir.
+    2. Adres kalacaksa asıl sitedeki giriş ve yetki kontrolünün orada da geçerli olduğunu kontrol et.
+    3. Koddaki sabit platform adreslerini ortam değişkenine taşı.
+    Bu adrese benim yerime istek atma.
+  fragments:
+    alive: "hâlâ ayakta ve ayrı; aynı kod orada da yayında olabilir, ara katman veya koruma orada unutulmuş olabilir."
+    unseen: "kaynakta göründü; canlılığı doğrulanamadı. Aynı kod orada da yayında olabilir, ara katman veya koruma orada unutulmuş olabilir."
+
 web.render.empty_server_html:
   title: "Bazı sayfaların içeriği sunucudan gelen HTML'de yok"
   description: "Bu sayfaların sunucudan gelen HTML'inde ana içerik (ürünler, yazılar, açıklamalar) yok; içerik sadece tarayıcıda JavaScript çalıştıktan sonra yükleniyor. Bazılarında sayfa tamamen boş bir kabuktan (ör. <div id=\"root\"></div>) oluşuyor."

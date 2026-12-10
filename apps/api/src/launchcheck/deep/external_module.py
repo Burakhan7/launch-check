@@ -61,6 +61,7 @@ from launchcheck.deep.external_data import (
     SubFinding,
 )
 from launchcheck.deep.modules import DeepModule, Lane, ModuleOutput
+from launchcheck.deep.second_host import platform_certs_from_ct
 from launchcheck.security.ssrf import UrlGuard, is_public_ip, parse_ip
 from launchcheck.security.url import TargetValidationError
 
@@ -248,6 +249,9 @@ class ExternalModule(DeepModule):
                 "crtsh", crtsh_url(s.deep_crtsh_endpoint, data.domain)
             )
             data.subdomain_source = "crtsh"
+            data.platform_certs = platform_certs_from_ct(
+                payload or [], data.domain, s.web_platform_default_domains
+            )
             return parse_names(payload or [], data.domain)
         except ServiceError as first:
             try:
@@ -257,6 +261,9 @@ class ExternalModule(DeepModule):
             except ServiceError:
                 raise first from None
             data.subdomain_source = "certspotter"
+            data.platform_certs = platform_certs_from_ct(
+                payload or [], data.domain, s.web_platform_default_domains
+            )
             return parse_certspotter(payload or [], data.domain)
 
     async def _takeovers(
