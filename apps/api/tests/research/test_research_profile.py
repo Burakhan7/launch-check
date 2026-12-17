@@ -88,6 +88,8 @@ async def test_research_scan_runs_safe_checks_without_probing() -> None:
         assert result.checks_run > 0
         requested = {call.request.url.path for call in router.calls}
         assert requested <= {"/", "/pricing", *PUBLIC_PROBE_PATHS} | {
-            p for p in requested if p.endswith(".txt") and len(p) > 30  # rastgele baseline yolu
+            p
+            for p in requested
+            if p.endswith(".txt") and len(p) > 30  # rastgele baseline yolu
         }
         assert all(f["category"] != "security" for f in result.findings)
