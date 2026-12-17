@@ -182,7 +182,9 @@ def test_discovered_routes_are_names_only_and_low_confidence_is_dropped() -> Non
                 },
             ],
             "headline": {"unlinked": 1, "sensitive": 1},
-            "offsite": [{"host": "api.up.railway.app", "path": "/v1/users", "source": "source_map"}],
+            "offsite": [
+                {"host": "api.up.railway.app", "path": "/v1/users", "source": "source_map"}
+            ],
             "file_signals": ["service_role.ts"],
         },
     ).to_json()

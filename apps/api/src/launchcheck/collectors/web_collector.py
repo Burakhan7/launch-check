@@ -67,6 +67,9 @@ class WebContext(ScanContext):
     cookieless_samples: list[PageSnapshot] = field(default_factory=list)
     fetcher: Fetcher | None = None
     probe_max_bytes: int = 0
+    # None: her yol yoklanabilir (normal tarama). Küme: sadece bu yollar istenir, gerisi
+    # "bulunamadı" sayılır (araştırma profili, launchcheck.research.profile).
+    allowed_probe_paths: frozenset[str] | None = None
     # Eşzamanlı check'ler aynı yolu isterse tek istek atılır.
     _fetch_tasks: dict[tuple[str, bool], "asyncio.Task[FetchResult | None]"] = field(
         default_factory=dict
@@ -110,7 +113,11 @@ class WebContext(ScanContext):
             return None
 
     async def probe(self, path: str) -> FetchResult | None:
-        """Aynı origin'de bir yolu redirect takip etmeden çeker."""
+        """Aynı origin'de bir yolu redirect takip etmeden çeker. `allowed_probe_paths` doluysa
+        listede olmayan yol (rastgele baseline yolu hariç) hiç istenmez, None döner."""
+        allowed = self.allowed_probe_paths
+        if allowed is not None and path != self._baseline_path and path not in allowed:
+            return None
         return await self.fetch_url(self.origin + path)
 
     async def baseline(self) -> FetchResult | None:
