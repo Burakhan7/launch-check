@@ -4,7 +4,9 @@ Kural: sadece normal bir ziyaretçinin göreceği şeylere bakılır (AGENTS §1
 taraf sitelerde güvenlik check'i çalışmaz). Bu yüzden:
 - Güvenlik kategorisindeki check'ler (açık dosya, sızan anahtar, alt alan adı...) çalışmaz.
 - Gizli yol yoklaması yapılmaz: sadece herkese açık bilinen yollar istenir.
-- Faz 1 check'leri çalışır; tarayıcılı derin tarama (Faz 2) bu profile dahil değildir.
+- Faz 1 check'leri çalışır. İstenirse (`--deep`) Faz 2'nin tarayıcı modülleri de çalışır:
+  sadece render ve huni yürüyüşü; yönetim rotası yoklaması, kaynak haritası ve rota manifestosu
+  çekme kapalıdır (`research.deep`).
 """
 
 from launchcheck.checks.base import Category, Check, TargetType
@@ -12,6 +14,7 @@ from launchcheck.checks.registry import Registry
 from launchcheck.collectors.web_collector import WebContext
 
 RESEARCH_PHASE = 1
+DEEP_PHASE = 2
 EXCLUDED_CATEGORIES = frozenset({Category.SECURITY})
 # Kategori yanlış girilse bile güvenlik ailesi çalışmasın; indirme check'i dosya çeker.
 EXCLUDED_PREFIXES = (
@@ -24,8 +27,8 @@ EXCLUDED_PREFIXES = (
 PUBLIC_PROBE_PATHS = frozenset({"/robots.txt", "/sitemap.xml", "/favicon.ico"})
 
 
-def is_research_safe(check: Check) -> bool:
-    if check.target != TargetType.WEB or check.phase > RESEARCH_PHASE:
+def is_research_safe(check: Check, max_phase: int = RESEARCH_PHASE) -> bool:
+    if check.target != TargetType.WEB or check.phase > max_phase:
         return False
     if check.category in EXCLUDED_CATEGORIES:
         return False
