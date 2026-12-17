@@ -15,7 +15,9 @@ taramadan farklıdır (`launchcheck.research.profile`):
 | `web.files.*`, `web.secrets.*`, `web.security.*`, `web.downloads.*` | çalışır | çalışmaz |
 | Gizli yol yoklaması (`/.env`, `/.git`...) | yapılır | yapılmaz; sadece `/robots.txt`, `/sitemap.xml`, `/favicon.ico` |
 | robots.txt | — | `LaunchCheckBot` yasaklıysa site hiç açılmaz |
-| Faz 2 (tarayıcı) | ayrı derin tarama | dahil değil |
+| Faz 2 (tarayıcı) | 7 modül | sadece render ve huni yürüyüşü (`--deep`) |
+| Faz 2 yönetim rotası yoklaması, kaynak haritası, rota manifestosu | yapılır | yapılmaz |
+| Faz 2 ekran görüntüleri | kaydedilir | kaydedilmez |
 | Kayıt | veritabanı + rapor linki | sadece JSON dosyası, 15 gün |
 
 Yasak olanlar aynen geçerli: form göndermek, giriş denemek, bulunan anahtarı kullanmak, hedefin
@@ -31,8 +33,12 @@ Kuyruk dosyası: `/var/lib/launchcheck-research/queue.txt`, her satırda bir sit
 cd /opt/launch-check
 docker compose exec -T worker python -m launchcheck.research https://ornek.com
 
-# gece işi: kuyruğun ilk 3 sitesi, sonuç /var/lib/launchcheck-research/YYYY-MM-DD.json
+# elle, tek site, tarayıcıyla (Chromium worker-deep imajında)
+docker compose exec -T worker-deep python -m launchcheck.research --deep https://ornek.com
+
+# gece işi: kuyruğun ilk 3 sitesi, Faz 1 + Faz 2, sonuç /var/lib/launchcheck-research/YYYY-MM-DD.json
 sh scripts/research_nightly.sh
+# sadece Faz 1 (worker): DEEP=0 sh scripts/research_nightly.sh
 ```
 
 Cron (`/etc/cron.d/launchcheck-research`):
@@ -41,8 +47,14 @@ Cron (`/etc/cron.d/launchcheck-research`):
 0 3 * * * root cd /opt/launch-check && sh scripts/research_nightly.sh >> /var/log/launchcheck-research.log 2>&1
 ```
 
-Sunucu yükü: siteler sırayla taranır (aynı anda tek site), Faz 1 worker'ının bellek sınırı içinde
-kalır. Gecede 3 site varsayılandır (`LIMIT`).
+Sunucu yükü: siteler sırayla taranır (aynı anda tek site, tek tarayıcı). Faz 2, worker-deep
+konteynerinin bellek sınırı içinde kalır (küçük sunucu profilinde 2,5 GB RAM + swap). O sırada bir
+müşterinin derin taraması da çalışırsa iki Chromium aynı sınırı paylaşır: yavaşlar, swap'e taşar.
+Bu yüzden gece 03:00'te çalışır. Gecede 3 site varsayılandır (`LIMIT`).
+
+Faz 2 ayrıca şunları yapmaz: yönetim rotası adaylarını açmak (`deep_admin_route_probes = 0`),
+kaynak haritası ve rota manifestosu dosyası çekmek (`RenderModule(fetch_files=False)`). Huni
+yürüyüşü sadece link ve `submit` olmayan CTA tıklar, form doldurmaz.
 
 ## Sonraki aşamalar (bu PR'da yok)
 

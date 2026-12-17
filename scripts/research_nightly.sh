@@ -7,14 +7,22 @@
 # DATA_DIR/YYYY-MM-DD.json'a yazılır, taranan siteler kuyruktan çıkar ve KEEP_DAYS günden eski
 # sonuçlar silinir (karar 2026-12-17: 15 gün).
 #
-# Test için ortam değişkenleriyle değiştirilebilir: DATA_DIR, QUEUE, LIMIT, KEEP_DAYS, RUN.
+# DEEP=1 (varsayılan) tarayıcılı Faz 2 modüllerini de çalıştırır; bunun için tarama worker-deep
+# konteynerinde (Chromium orada) yapılır. DEEP=0 sadece Faz 1, worker konteynerinde.
+#
+# Test için ortam değişkenleriyle değiştirilebilir: DATA_DIR, QUEUE, LIMIT, KEEP_DAYS, DEEP, RUN.
 set -eu
 
 DATA_DIR="${DATA_DIR:-/var/lib/launchcheck-research}"
 QUEUE="${QUEUE:-$DATA_DIR/queue.txt}"
 LIMIT="${LIMIT:-3}"
 KEEP_DAYS="${KEEP_DAYS:-15}"
-RUN="${RUN:-docker compose exec -T worker python -m launchcheck.research}"
+DEEP="${DEEP:-1}"
+if [ "$DEEP" = "1" ]; then
+  RUN="${RUN:-docker compose exec -T worker-deep python -m launchcheck.research --deep}"
+else
+  RUN="${RUN:-docker compose exec -T worker python -m launchcheck.research}"
+fi
 
 mkdir -p "$DATA_DIR"
 # Eski sonuçlar her çalışmada silinir, kuyruk boş olsa bile

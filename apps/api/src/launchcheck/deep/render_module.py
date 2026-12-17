@@ -52,11 +52,15 @@ class RenderModule(DeepModule):
         | None = None,
         # Testler için: hedef URL → Faz 1 WebContext. Varsayılan WebCollector (SSRF korumalı).
         collect_base: Callable[[str], Awaitable[WebContext]] | None = None,
+        # False: kaynak haritası ve rota manifestosu dosyaları çekilmez (araştırma profili,
+        # docs/RESEARCH.md). Tarayıcı sadece ziyaretçinin açacağı sayfaları açar.
+        fetch_files: bool = True,
     ) -> None:
         self._settings = settings
         self._guard = guard
         self._collect = collect
         self._collect_base = collect_base
+        self._fetch_files = fetch_files
 
     @property
     def settings(self) -> Settings:
@@ -153,11 +157,11 @@ class RenderModule(DeepModule):
             bundle_texts=[s.content for s in base.scripts if not s.inline][:MAX_BUNDLES]
             if base
             else [],
-            sourcemap_urls=sourcemap_urls(ctx) if base else [],
+            sourcemap_urls=sourcemap_urls(ctx) if base and self._fetch_files else [],
             page_html=[p.html for p in base.pages] if base else [],
             script_urls=[s.url for s in base.scripts if not s.inline] if base else [],
             max_text_bytes=settings.probe_max_bytes,
-            fetch=fetch,
+            fetch=fetch if self._fetch_files else None,
             save_screenshot=save,
             progress=progress,
             on_key_pages=ctx.set_key_urls,
