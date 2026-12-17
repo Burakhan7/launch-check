@@ -229,3 +229,31 @@ web.security.sourcemap_tree_exposed:
     1. Build ayarlarında prod için source map üretimini kapat (Vite: build.sourcemap = false, Next.js: productionBrowserSourceMaps = false).
     2. Hata takibi için gerekiyorsa map'leri sadece hata takip servisine yükleyip yayından sil.
     3. Kodda yorum satırlarında veya dosya adlarında hassas bilgi kalmadığını kontrol et.
+
+web.render.privacy_missing:
+  title: "Çizilen sayfada gizlilik linki yok"
+  description: "Sayfa tarayıcıda açıldığında gizlilik politikasına veya KVKK aydınlatma metnine giden bir link görünmüyor."
+  why_it_matters: "Ziyaretçi verisini ne yaptığını göremiyor. Kayıt veya ödeme varsa mağazalar ve ödeme sağlayıcıları bu linki ayrıca ister."
+  fix_steps:
+    - "Bir gizlilik politikası sayfası yaz."
+    - "Linkini footer'a koy."
+    - "Çerez banner'ı kullanıyorsan orada da aynı link dursun."
+  fix_prompt: |
+    Sitem tarayıcıda açıldığında gizlilik politikası linki görünmüyor. Lütfen:
+    1. Çizilen sayfadaki footer'a ve çerez banner'ına gizlilik / KVKK linki ekle.
+    2. Gizlilik sayfası yoksa /privacy adresinde bir taslak oluştur.
+    3. Mevcut metni silme.
+    Taslağı bir hukukçuya kontrol ettireceğim.
+
+web.render.terms_missing:
+  title: "Çizilen sayfada kullanım şartları linki yok"
+  description: "Sayfa tarayıcıda açıldığında kullanım şartlarına giden bir link görünmüyor."
+  why_it_matters: "Ücretli bir hizmette veya hesap açılan sitede ziyaretçi kuralları, iadeyi ve hesabın kapanmasını göremiyor."
+  fix_steps:
+    - "Bir kullanım şartları sayfası yaz."
+    - "Linkini footer'a ve kayıt ekranına koy."
+  fix_prompt: |
+    Sitem tarayıcıda açıldığında kullanım şartları linki görünmüyor. Lütfen:
+    1. Footer'a kullanım şartları linki ekle.
+    2. Kullanım şartları sayfası yoksa /terms adresinde bir taslak oluştur.
+    3. Gizlilik linkine dokunma.

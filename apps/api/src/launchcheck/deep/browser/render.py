@@ -30,6 +30,7 @@ from launchcheck.deep.browser.viewport import (
     STORAGE_JS,
     parse_broken_images,
     parse_junk,
+    parse_link_labels,
     parse_metrics,
     parse_storage,
 )
@@ -485,6 +486,7 @@ class RenderCollector:
                     if isinstance(v, dict) and v.get("url")
                 },
                 sd=SdSignals.from_js(d_raw.get("sd")),
+                link_labels=parse_link_labels(d_raw),
             )
             page.loaded_hosts = list(dict.fromkeys(d_rec.loaded_hosts + m_rec.loaded_hosts))
             page.widths[page.mobile.width] = page.mobile

@@ -21,7 +21,13 @@ from launchcheck.deep.browser.render import (
 )
 from launchcheck.deep.context import DeepContext, ParentFinding
 from launchcheck.deep.orchestrator import DeepOrchestrator, OrchestratorConfig
-from launchcheck.deep.render_data import ConsoleError, RenderData, RenderedPage, ViewportMetrics
+from launchcheck.deep.render_data import (
+    ConsoleError,
+    LinkLabel,
+    RenderData,
+    RenderedPage,
+    ViewportMetrics,
+)
 from launchcheck.deep.render_module import RenderModule
 from launchcheck.deep.verification import RENDER_RULES
 from tests.checks.helpers import make_ctx
@@ -264,7 +270,17 @@ async def test_render_continues_without_phase1_context() -> None:
     async def fake_collect(ctx: DeepContext, base: Any, out: Any) -> RenderData:
         seen["base"] = base
         return RenderData(
-            pages=[rendered("/", console_errors=[ConsoleError("x", "exception")])],
+            pages=[
+                rendered(
+                    "/",
+                    console_errors=[ConsoleError("x", "exception")],
+                    # Yasal linkler var: yalnızca JS hatası bulgusu beklenir
+                    link_labels=[
+                        LinkLabel(SITE + "/privacy", "Privacy"),
+                        LinkLabel(SITE + "/terms", "Terms"),
+                    ],
+                )
+            ],
             pages_planned=25,
             skipped_for_time=14,
             probes_skipped=True,

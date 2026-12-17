@@ -12,6 +12,7 @@ from launchcheck.deep.render_data import (
     BrokenImage,
     FirstScreenItem,
     JunkText,
+    LinkLabel,
     StorageEntry,
     ViewportMetrics,
 )
@@ -84,6 +85,11 @@ def parse_junk(data: dict[str, Any]) -> list[JunkText]:
         for i in data.get("junk") or []
         if isinstance(i, dict)
     ]
+
+
+def parse_link_labels(data: dict[str, Any]) -> list[LinkLabel]:
+    labels = (LinkLabel.from_js(i) for i in (data.get("linkLabels") or [])[:80])
+    return [label for label in labels if label is not None]
 
 
 def parse_storage(items: Any) -> list[StorageEntry]:

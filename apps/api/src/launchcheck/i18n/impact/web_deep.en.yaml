@@ -340,3 +340,17 @@ web.infra.second_host:
   consequence: "If the platform's free address is still up, a path you closed on the real site can stay open there."
   timeline: {today: "The second address sits apart from your real site.", week: "A check forgotten there leaves open a path you closed on the real site.", month: "While the address stays up, an old copy can stay published too."}
   fix_minutes: 45
+
+# --- legal links on the rendered page
+web.render.privacy_missing:
+  who: "Every visitor who opens the page"
+  ease: easy
+  consequence: "Visitors can't see what happens to their data and hesitate at sign-up or payment."
+  timeline: {today: "The privacy link isn't visible on the rendered page right now.", week: "Providers that require sign-up or payment may ask for this link.", month: "Until the link is added, store and payment applications keep raising the same question."}
+  fix_minutes: 40
+web.render.terms_missing:
+  who: "Visitors who create an account or buy"
+  ease: easy
+  consequence: "Visitors can't see the service's rules, refunds or how an account is closed."
+  timeline: {today: "The terms of use link isn't visible on the rendered page right now.", week: "There's no visible text to point to for refund or account questions.", month: "Until the link is added, there are no written rules to refer to in a dispute."}
+  fix_minutes: 40

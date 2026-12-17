@@ -151,6 +151,16 @@ Kaçırabilir: listede olmayan geliştirme dosyaları ve sunucunun 403 ile gizle
 Yakalar: `com.example` ad alanındaki paketler (Play reddeder, high) ve `com.mycompany`, `com.yourcompany`, `com.company`, `com.test`, `com.demo`, `io.flutter` şablon ad alanları (low); önek tam segment olarak eşleşir (`com.examplecorp` sayılmaz).
 Kaçırabilir: listede olmayan şablon adları (ör. `com.myapp.app`); manifest okunamadıysa bulgu üretilmez.
 
+## web.funnel.annual_discount_mismatch
+
+Yakalar: ana sayfada veya zaten çekilmiş fiyat sayfasında, aynı plandaki aylık ve yıllık fiyatın, yazılan yüzdeyi veya "N ay bedava" iddiasını 2 puandan fazla şaşırması. Yıllık fiyat toplam da olabilir, "aylık karşılık, yıllık faturalanır" da.
+Kaçırabilir: fiyatı yalnızca JS ile basan sayfalar, dönem kelimesi yazılmamış fiyatlar, bir kartta birden fazla aylık fiyat olduğu için eşleşmesi bırakılan planlar, taranmayan iç sayfalardaki fiyatlar.
+
+## web.trust.personal_contact_only
+
+Yakalar: ücretli üründe (fiyat, kısa öğede plan sözü veya Stripe/Paddle/Lemon script'i) görünen tek e-posta serbest posta servisindeyse; alan adı adresi, iletişim formu ve şirket adı yoksa. Kanıtta yalnızca alan adı durur.
+Kaçırabilir: adresi resimde gösteren sayfalar, gövde paragrafına gömülü ve footer'da olmayan gerçek iletişim adresleri, iletişim sayfası collector'ın çekmediği bir yoldaysa oradaki form.
+
 ## Faz 2 — render modülü (gerçek tarayıcı)
 
 Ana sayfa + Faz 1 sayfaları + render sonrası menü/iç linkler (en fazla 25), her biri mobil (375×812) ve masaüstünde (1440×900); ana sayfa ve en fazla 2 kilit sayfa (fiyat > kayıt > ürün > ilk menü linki) ayrıca 320/768/1024 genişliklerinde ölçülür. Ölçümler sayfa içinde yapılır; storage ve çerez değerleri sayfadan hiç çıkmaz. Bot doğrulama sayfası gelirse modül çalışmaz (`meta.deep_blocked`).
@@ -214,6 +224,14 @@ Kaçırabilir: farklı adlandırılmış yönetim rotaları; veriyi sadece giri�
 ### web.security.sourcemap_tree_exposed
 Yakalar: Faz 1'in açık bulduğu map dosyalarının `sources` dizisinden kaynak dosya yolları (node_modules hariç, en fazla 50 örnek + toplam); Faz 1 bulgusunu `escalated` yapar.
 Kaçırabilir: map'te `sources` alanı 1 MB'tan sonra başlıyorsa (alan genelde başta olduğu için nadir).
+
+### web.render.privacy_missing
+Yakalar: tarayıcının çizdiği sayfalarda gizlilik linki (adres, link metni, banner etiketi veya iubenda/termly) yoksa. Faz 1 aynı bulguyu verdiyse ikincisi yazılmaz. Ödeme veya hesap açma yoksa önem low, varsa medium.
+Kaçırabilir: tıklanınca DOM'a sonradan eklenen banner, resmi okunamayan link, açılmayan iç sayfada duran tek link.
+
+### web.render.terms_missing
+Yakalar: çizilen sayfalarda kullanım şartları linki (adres veya metin) yoksa. Faz 1 aynı bulguyu verdiyse ikincisi yazılmaz. Önem low kalır.
+Kaçırabilir: tıklanınca DOM'a eklenen metin, açılmayan sayfadaki tek link, yalnızca "legal" yazıp kullanım şartı olmayan bir menü başlığı dışında bırakılan `/legal` + "Privacy" çifti (o privacy'dir).
 
 ### Faz 1 doğrulama kuralları (render)
 
