@@ -79,7 +79,7 @@ async def research_scan(
         if deep:
             target = normalize_target_url(url).origin
             deep_result = await deep_research(
-                ctx, target, settings, guard, registry, modules=deep_modules
+                ctx, target, settings, guard, registry, deep_modules, result.findings
             )
     finally:
         await ctx.aclose()
@@ -97,7 +97,13 @@ async def research_scan(
         out.checks_run += deep_result.checks_run
         out.checks_failed += deep_result.checks_failed
         out.meta["deep"] = {**deep_result.meta, "failed_modules": deep_result.failed_modules}
-    out.findings = [as_row(f) for f in findings]
+    rows = [as_row(f) for f in findings]
+    if deep_result is not None:
+        # Faz 1 bulgusu tarayıcıda çürütüldüyse silinmez, işaretlenir (yanlış pozitif kaydı)
+        for row in rows:
+            if row["check_id"] in deep_result.verification:
+                row["verification"] = deep_result.verification[row["check_id"]]
+    out.findings = rows
     return out
 
 
