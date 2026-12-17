@@ -104,7 +104,7 @@ def box(text: str = "Buton", **kw: Any) -> Box:
 def test_all_render_checks_are_phase2_and_not_in_phase1() -> None:
     registry = load_builtin_checks()
     deep_ids = {c.id for c in registry.all() if c.module == "render"}
-    assert len(deep_ids) == 15
+    assert len(deep_ids) == 17
     assert all(registry.get(i).phase == 2 for i in deep_ids)  # type: ignore[union-attr]
     phase1 = {c.id for c in registry.for_target(TargetType.WEB, 1)}
     assert not deep_ids & phase1

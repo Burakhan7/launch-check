@@ -229,3 +229,31 @@ web.security.sourcemap_tree_exposed:
     1. Turn off source map generation for production in the build settings (Vite: build.sourcemap = false, Next.js: productionBrowserSourceMaps = false).
     2. If needed for error tracking, upload the maps only to the error tracking service and remove them from the deployment.
     3. Check that no sensitive information is left in comments or file names in the code.
+
+web.render.privacy_missing:
+  title: "No privacy link on the rendered page"
+  description: "When the page opens in a browser, there's no link to a privacy policy or data protection notice."
+  why_it_matters: "Visitors can't see what you do with their data. If there's sign-up or payment, app stores and payment providers ask for this link too."
+  fix_steps:
+    - "Write a privacy policy page."
+    - "Put its link in the footer."
+    - "If you use a cookie banner, put the same link there as well."
+  fix_prompt: |
+    My site shows no privacy policy link when it opens in a browser. Please:
+    1. Add a privacy / data protection link to the footer and the cookie banner of the rendered page.
+    2. If there's no privacy page, create a draft at /privacy.
+    3. Don't delete existing text.
+    I'll have a lawyer review the draft.
+
+web.render.terms_missing:
+  title: "No terms of use link on the rendered page"
+  description: "When the page opens in a browser, there's no link to the terms of use."
+  why_it_matters: "On a paid service or a site with accounts, visitors can't see the rules, refunds or how an account is closed."
+  fix_steps:
+    - "Write a terms of use page."
+    - "Put its link in the footer and on the sign-up screen."
+  fix_prompt: |
+    My site shows no terms of use link when it opens in a browser. Please:
+    1. Add a terms of use link to the footer.
+    2. If there's no terms page, create a draft at /terms.
+    3. Don't touch the privacy link.

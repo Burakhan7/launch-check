@@ -389,3 +389,36 @@ web.render.empty_server_html:
     - Vite + React (SPA): bu sayfalar için SSR/SSG'ye geç (ör. React Router framework modu, vite-plugin-ssr/Vike) veya en azından ön render (prerender) ekle.
     - Diğer React kurulumları: useEffect içindeki veri çekme yerine sunucuda render edilen bir yaklaşım öner.
     3. Değişiklikten sonra sayfa kaynağında içeriğin göründüğünü nasıl doğrulayacağımı anlat.
+
+web.funnel.annual_discount_mismatch:
+  title: "Yıllık indirim, yazılan fiyatla tutmuyor"
+  description: "{page} sayfasında yıllık indirim vaadi var, ama aylık ve yıllık fiyatlar bu oranı vermiyor."
+  why_it_matters: "Ziyaretçi iki fiyatı yan yana görünce hesabı yapar. Vaat tutmuyorsa ödeme adımından önce güvensizlik oluşur ve satış düşer."
+  fix_steps:
+    - "Aylık ve yıllık fiyatları aynı para biriminde yan yana koy."
+    - "İndirim yüzdesini 1 - yıllık / (aylık × 12) formülüyle hesaplayıp yaz."
+    - "Yıllık planın aylık karşılığını gösteriyorsan bunu \"yıllık faturalanır\" diye belirt."
+    - "Hesap tutmuyorsa ya yüzdeyi ya da yıllık fiyatı düzelt."
+  fix_prompt: |
+    Fiyatlandırma bölümümdeki yıllık indirim iddiası fiyatlarla tutmuyor. Lütfen:
+    1. Fiyatlandırma bölümündeki aylık fiyatı, yıllık fiyatı ve indirim cümlesini bul.
+    2. Yıllık fiyatın yıllık toplam mı yoksa aylık karşılık (yıllık faturalanır) mı olduğunu ayır.
+    3. İndirim yüzdesini fiyatlardan hesapla.
+    4. Metindeki yüzdeyi veya "ay bedava" cümlesini bu hesaba göre düzelt; başka metne dokunma.
+
+web.trust.personal_contact_only:
+  title: "Ücretli üründe tek iletişim kişisel e-posta"
+  description: "Sitede ödeme veya ücretli plan var. Ziyaretçinin yazabileceği adres {domain} üzerinde; alan adına ait bir e-posta, iletişim formu veya şirket adı görünmüyor."
+  why_it_matters: "Kart bilgisi bırakacak kişi, yanıtı kişisel bir posta kutusundan gelecek bir işletmeye daha az güvenir. İade ve fatura sorusunda kime yazacağı da belirsiz kalır."
+  fix_steps:
+    - "Kendi alan adında bir adres aç (ör. destek@…)."
+    - "Footer'da ve iletişim sayfasında bu adresi kullan."
+    - "Kısa bir iletişim formu ekle."
+    - "Telif satırına ürün veya şirket adını yaz."
+  fix_prompt: |
+    Sitemde ziyaretçinin gördüğü tek iletişim yolu kişisel bir posta adresi. Lütfen:
+    1. Footer ve iletişim bölümündeki kişisel posta adreslerini bul.
+    2. Bunları alan adıma ait bir adresle değiştir.
+    3. İletişim formu yoksa kısa bir form ekle.
+    4. Telif satırını ürün adıyla örtüşecek şekilde güncelle.
+    Yeni adrese istek atma, sadece metni değiştir.

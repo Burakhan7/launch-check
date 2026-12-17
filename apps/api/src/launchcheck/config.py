@@ -148,6 +148,30 @@ class Settings(BaseSettings):
             "fillout.com",
         ]
     )
+    # web.funnel.annual_discount_mismatch: iddia edilen ve fiyatlardan hesaplanan yıllık indirim
+    # arasındaki yuvarlama payı (yüzde puanı). Fark bunu aşarsa bulgu.
+    web_annual_discount_tolerance_points: int = 2
+    # web.trust.personal_contact_only: serbest posta servisleri (kayıtlı alan adı eşleşir)
+    web_free_mail_domains: list[str] = Field(
+        default_factory=lambda: [
+            "gmail.com",
+            "googlemail.com",
+            "outlook.com",
+            "hotmail.com",
+            "live.com",
+            "yahoo.com",
+            "icloud.com",
+            "me.com",
+            "proton.me",
+            "protonmail.com",
+            "yandex.com",
+            "gmx.com",
+        ]
+    )
+    # web.render.privacy_missing: bilinen gizlilik politikası servisleri (link metni şartı yok)
+    web_privacy_policy_hosts: list[str] = Field(
+        default_factory=lambda: ["iubenda.com", "termly.io", "privacypolicies.com"]
+    )
     # web.files.api_docs_exposed: herkese açık API dokümantasyonu (Swagger/OpenAPI/ReDoc) yolları
     web_api_doc_paths: list[str] = Field(
         default_factory=lambda: [

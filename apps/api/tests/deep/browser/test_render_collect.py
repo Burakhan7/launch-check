@@ -155,6 +155,10 @@ async def test_plain_clean_site_has_no_render_findings() -> None:
     assert data.pages[0].mobile.primary_cta is not None  # "Randevu al" ilk ekranda
     assert len(data.pages) == 3
     assert (data.pages_planned, data.skipped_for_time, data.probes_skipped) == (3, 0, False)
+    # Footer linklerinin metni linkLabels ile gelir (yasal link check'leri buna bakar)
+    footer = {label.text for label in data.pages[0].link_labels}
+    assert {"Gizlilik politikası", "Kullanım şartları"} <= footer
+    assert all("#" not in label.url for label in data.pages[0].link_labels)
 
 
 async def test_time_budget_keeps_home_and_counts_skipped_pages() -> None:
