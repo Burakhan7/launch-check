@@ -56,6 +56,10 @@ Faz 2 ayrıca şunları yapmaz: yönetim rotası adaylarını açmak (`deep_admi
 kaynak haritası ve rota manifestosu dosyası çekmek (`RenderModule(fetch_files=False)`). Huni
 yürüyüşü sadece link ve `submit` olmayan CTA tıklar, form doldurmaz.
 
+Faz 1 bulguları tarayıcıda görülenle doğrulanır (normal derin taramanın render kuralları). Sonuç
+bulgunun `verification` alanına yazılır: `refuted` yanlış pozitiftir (ör. viewport etiketi JS ile
+ekleniyor), bulgu silinmez; açık listesi çıkarılırken sayılmaz.
+
 ## Sonraki aşamalar (bu PR'da yok)
 
 - Aşama 1: kuyruğu otomatik doldurma (Indie Hackers vb. kaynaklardan seçim puanıyla).

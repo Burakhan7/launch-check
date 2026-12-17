@@ -10,6 +10,7 @@ from launchcheck.config import Settings
 from launchcheck.deep.context import DeepContext
 from launchcheck.deep.funnel_module import FunnelModule
 from launchcheck.deep.modules import DeepModule, Lane, ModuleOutput
+from launchcheck.deep.render_data import RenderData, RenderedPage, ViewportMetrics
 from launchcheck.deep.render_module import RenderModule
 from launchcheck.research.deep import deep_research, research_modules, research_settings
 from launchcheck.research.profile import DEEP_PHASE, is_research_safe
@@ -90,9 +91,44 @@ async def test_research_scan_deep_merges_phase2_findings() -> None:
             collector=collector(),
             guard=guard(),
             deep=True,
-            deep_modules=[FakeModule("funnel", [SAFE, UNSAFE])],
+            deep_modules=[FakeRender(), FakeModule("funnel", [SAFE, UNSAFE])],
         )
     assert result.status == "done" and result.phase == 2
     ids = [f["check_id"] for f in result.findings]
     assert SAFE in ids and UNSAFE not in ids
     assert result.meta["deep"]["failed_modules"] == []
+    # og etiketi Faz 1'de yok (HOME'da og yok); render ana sayfayı gördüğü için kural doğrular
+    og = [f for f in result.findings if f["check_id"] == "web.meta.og_missing"]
+    assert og and og[0]["verification"] == "confirmed"
+
+
+class FakeRender(DeepModule):
+    """Mobilde sayfa cihaz genişliğinde çiziliyor: viewport etiketi JS ile ekleniyor."""
+
+    name = "render"
+    lane = Lane.BROWSER
+
+    async def run(self, ctx: DeepContext, out: ModuleOutput) -> None:
+        page = RenderedPage(
+            url=SITE + "/",
+            final_url=SITE + "/",
+            status=200,
+            mobile=ViewportMetrics(375, 812, 375, 375),
+        )
+        ctx.render = RenderData(pages=[page])
+
+
+async def test_deep_research_marks_phase1_findings_refuted_by_render() -> None:
+    phase1 = [
+        Finding(
+            "web.meta.viewport_missing",
+            Severity.MEDIUM,
+            Category.CONVERSION,
+            {"issues": ["missing"]},
+        ),
+        Finding("web.meta.sitemap_missing", Severity.LOW, Category.CONVERSION, {}),
+    ]
+    result = await deep_research(
+        base(), SITE, Settings(), guard(), load_builtin_checks(), [FakeRender()], phase1
+    )
+    assert result.verification == {"web.meta.viewport_missing": "refuted"}
