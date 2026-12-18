@@ -15,7 +15,18 @@ from launchcheck.deep.context import DeepContext
 from launchcheck.deep.render_data import RenderData
 
 NORMALIZE_RE = re.compile(r"https?://\S+|\b\d+\b")
+URL_RE = re.compile(r"https?://[^\s'\"]+")
 API_TYPES = ("fetch", "xhr")
+
+
+def _only_ignored_domains(message: str, ignored: set[str]) -> bool:
+    """Hata yalnız ölçüm/reklam servislerinin adreslerinden bahsediyorsa (ör. doubleclick'e bağlantı
+    CSP'ye veya engelleyiciye takıldı) sitenin kendi JS'i bozuk değildir; failed_requests ile aynı
+    liste kullanılır."""
+    urls = URL_RE.findall(message)
+    return bool(urls) and all(
+        registered_domain(urlsplit(url).hostname or "") in ignored for url in urls
+    )
 
 
 @register
@@ -25,10 +36,13 @@ class JsRuntimeErrors(RenderCheck):
     default_severity = Severity.MEDIUM
 
     async def check(self, ctx: DeepContext, data: RenderData) -> list[Finding]:
+        ignored = set(get_settings().deep_failed_request_ignore_domains)
         grouped: dict[str, dict[str, Any]] = {}
         important = False
         for index, page in enumerate(data.pages):
             for error in page.console_errors:
+                if _only_ignored_domains(error.message, ignored):
+                    continue
                 key = NORMALIZE_RE.sub("#", error.message)
                 entry = grouped.setdefault(
                     key, {"message": error.message, "kind": error.kind, "pages": []}

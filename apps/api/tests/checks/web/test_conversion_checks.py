@@ -630,3 +630,30 @@ def test_score_weights_include_conversion() -> None:
         "prod_readiness": 0.25,
         "conversion": 0.25,
     }
+
+
+# Sitenin kendi alan adı düz metin olarak footer link satırında (daria.gg gece taraması,
+# 18 Ara 2026): marka/imza etiketidir, ölü menü öğesi değil.
+@pytest.mark.parametrize(
+    "footer",
+    [
+        '<div><a href="/features">Features</a><a href="/pricing">Pricing</a>'
+        '<a href="mailto:support@daria.gg">Contact</a><span>daria.gg</span></div>',
+        '<ul><li><a href="/hakkimizda">Hakkımızda</a></li><li><a href="/iletisim">İletişim</a>'
+        "</li><li>www.kafe.com.tr</li></ul>",
+        '<nav><a href="/privacy">Privacy</a><a href="/terms">Terms</a><p>Shop.Example.io</p></nav>',
+    ],
+)
+async def test_nav_own_domain_label_among_footer_links_no_finding(footer: str) -> None:
+    page = f"<html><body><main><h1>X</h1></main><footer>{footer}</footer></body></html>"
+    assert await run(DeadOrInconsistentNav, make_ctx(html=page, final_url="https://s.com/")) == []
+
+
+async def test_nav_plain_item_still_dead_next_to_domain_label() -> None:
+    page = (
+        '<html><body><main><h1>X</h1></main><footer><div><a href="/a">Özellikler</a>'
+        '<a href="/b">Fiyatlar</a><span>Blog</span><span>daria.gg</span></div></footer>'
+        "</body></html>"
+    )
+    (finding,) = await run(DeadOrInconsistentNav, make_ctx(html=page, final_url="https://s.com/"))
+    assert [d["text"] for d in finding.evidence["dead_items"]] == ["Blog"]

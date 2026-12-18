@@ -451,3 +451,36 @@ def test_no_storage_or_cookie_values_in_evidence_types() -> None:
     assert "value" not in StorageEntry.__dataclass_fields__
     assert "value" not in CookieInfo.__dataclass_fields__
     assert json.dumps({"ok": True})
+
+
+# Yalnız ölçüm/reklam servislerinden bahseden console hataları (biketune.app gece taraması,
+# 18 Ara 2026: doubleclick bağlantısı CSP'ye takıldı) sitenin JS hatası sayılmaz.
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Connecting to 'https://stats.g.doubleclick.net/g/collect?v=2&tid=G-X' violates the "
+        "following Content Security Policy directive: \"connect-src 'self'\"",
+        "Failed to load resource https://www.google-analytics.com/g/collect from "
+        "https://www.googletagmanager.com/gtag/js?id=G-X",
+        "Refused to load the script 'https://static.hotjar.com/c/hotjar-1.js'",
+    ],
+)
+async def test_js_errors_only_analytics_domains_ignored(message: str) -> None:
+    err = [ConsoleError(message, "console")]
+    assert await run(JsRuntimeErrors, ctx(page(console_errors=err))) == []
+
+
+async def test_js_errors_site_url_with_analytics_still_reported() -> None:
+    err = [
+        ConsoleError(
+            "Uncaught TypeError at https://app.site.com/main.js called from "
+            "https://www.googletagmanager.com/gtm.js",
+            "exception",
+        ),
+        ConsoleError(
+            "Connecting to 'https://stats.g.doubleclick.net/g/collect' blocked", "console"
+        ),
+    ]
+    (f,) = await run(JsRuntimeErrors, ctx(page(console_errors=err)))
+    assert f.evidence["count"] == 1
+    assert "app.site.com" in f.evidence["errors"][0]["message"]

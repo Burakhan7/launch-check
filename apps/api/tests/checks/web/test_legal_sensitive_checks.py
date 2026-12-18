@@ -593,3 +593,51 @@ def test_old_reports_map_to_renamed_check() -> None:
         canonical_check_id("web.safety.live_chat_without_age_gate") == "web.safety.age_gate_missing"
     )
     assert canonical_check_id("web.files.env_exposed") == "web.files.env_exposed"
+
+
+# Cloudflare e-posta gizleme: sunucu HTML'i adresi "[email protected]" diye yazar (biketune.app
+# gece taraması, 18 Ara 2026). Doldurulmamış iletişim bilgisi değildir.
+CF_LINK = (
+    '<a href="/cdn-cgi/l/email-protection#8bf8fefbfbe4f9ffcbe9e2e0eefffee5eea5eafbfb" '
+    'class="__cf_email__" data-cfemail="8bf8fefbfbe4f9ffcbe9e2e0eefffee5eea5eafbfb">'
+    "[email&#160;protected]</a>"
+)
+CF_NESTED = (
+    '<a href="/cdn-cgi/l/email-protection#8bf8fefb"><span class="__cf_email__" '
+    'data-cfemail="8bf8fefb">[email&#160;protected]</span></a>'
+)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        f"<main><h1>Privacy</h1><p>Questions or data requests: {CF_LINK}.</p></main>",
+        f"<main><h1>Privacy</h1><ul><li>Email: {CF_NESTED}</li></ul></main>",
+        f"<footer><p>Contact {CF_LINK}</p></footer><main><h1>Terms</h1><p>Text.</p></main>",
+    ],
+)
+async def test_placeholders_cloudflare_email_obfuscation_not_reported(body: str) -> None:
+    page = f"<html><head><title>Privacy</title></head><body>{body}</body></html>"
+    ctx = make_ctx(html=page, final_url="https://biketune.app/privacy")
+    assert await run(TemplatePlaceholders, ctx) == []  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Questions, concerns, or data requests: [email protected] .",
+        "Email [email\u00a0protected] with the code it shows.",
+    ],
+)
+def test_find_placeholders_cloudflare_text_not_reported(text: str) -> None:
+    assert find_placeholders(text, client_templates=False) == []
+
+
+async def test_placeholders_real_placeholder_next_to_cloudflare_email_still_reported() -> None:
+    page = (
+        "<html><head><title>Gizlilik</title></head><body><main><h1>Gizlilik politikası</h1>"
+        f"<p>Veri sorumlusu: [Şirket Unvanı]. İletişim: {CF_LINK}</p></main></body></html>"
+    )
+    ctx = make_ctx(html=page, final_url="https://firma.com/gizlilik")
+    (finding,) = await run(TemplatePlaceholders, ctx)  # type: ignore[arg-type]
+    assert [m["text"] for m in finding.evidence["matches"]] == ["[Şirket Unvanı]"]
