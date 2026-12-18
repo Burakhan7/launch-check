@@ -206,10 +206,13 @@
     .reduce((n, el) => n + words(el.innerText), 0);
   out.mainWords = Math.max(0, words(document.body.innerText) - chromeWords);
   const links = new Set(), priority = new Set(), external = new Map();
+  // Her linkin adresi ve metni (menü, footer, çerez banner'ı dahil): yasal link check'leri için
+  out.linkLabels = [];
   for (const a of document.querySelectorAll('a[href]')) {
     let u;
     try { u = new URL(a.getAttribute('href'), location.href); } catch (e) { continue; }
     if (!/^https?:$/.test(u.protocol)) continue;
+    if (out.linkLabels.length < 80) out.linkLabels.push({url: (u.origin + u.pathname).slice(0, 300), text: label(a)});
     if (u.origin !== location.origin) {
       // Dış linkler (link doğrulaması): sorgu dizesi ve # olmadan, konumuyla
       const key = u.origin + u.pathname;

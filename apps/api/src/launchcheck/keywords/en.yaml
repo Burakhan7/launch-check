@@ -163,3 +163,31 @@ phase3:
   sensitive_fields_strong: [password, passwd, pwd, "hash", token, secret, ssn, iban, "card*", "patient*", "diagnos*"]
   sensitive_tables: ["user*", "profile*", "account*", "customer*", "member*", "order*", "payment*", "invoice*", "message*", "patient*", "appointment*", "address*", "wallet*", "subscription*", "session*", "token*"]
   submission_tables: ["contact*", "feedback*", "newsletter*", "subscriber*", "waitlist*", "lead*", "inquir*", "signup request*", "enquir*"]
+
+# web.funnel.annual_discount_mismatch / web.trust.personal_contact_only — price periods and claims.
+# Markers starting with "/" may follow the number directly ("$7/mo"); no left boundary.
+pricing:
+  paths: [pricing, prices, plans, billing]
+  monthly: ["/mo", "/month", "per month", "a month", monthly]
+  yearly_total: ["/yr", "/year", "per year", "a year", "billed yearly", "billed annually", annually]
+  yearly_billed: ["billed yearly", "billed annually"]
+  # Shared monthly/yearly switch text (a claim outside the cards near it applies to every plan)
+  toggle: [monthly, yearly, annual, annually]
+  # "Save 22%", "22% off"
+  discount_words: [save, "off"]
+  percent_words: []
+  # "2 months free"
+  free_months: ["months free", "month free"]
+  # Counted only in short elements (button, link, heading, plan/price class)
+  plan_words: [pro, upgrade, premium, subscribe]
+
+contact:
+  paths: [contact, support]
+  actions: [contact, "contact us", "send message"]
+
+# web.render.privacy_missing / web.render.terms_missing — link address and text on the rendered page.
+legal:
+  privacy: ["privacy*", "datenschutz*", "cookie policy*"]
+  terms: ["terms*", conditions, tos, eula]
+  # A link whose text is only "Legal" counts as terms; so does an empty-text /legal link
+  legal_words: [legal]

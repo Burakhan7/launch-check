@@ -389,3 +389,36 @@ web.render.empty_server_html:
     - Vite + React (SPA): move these pages to SSR/SSG (e.g. React Router framework mode, Vike) or at least add prerendering.
     - Other React setups: suggest a server-rendered approach instead of fetching data in useEffect.
     3. Explain how I can verify that the content shows up in the page source after the change.
+
+web.funnel.annual_discount_mismatch:
+  title: "The yearly discount doesn't match the listed prices"
+  description: "The {page} page promises a yearly discount, but the monthly and yearly prices don't add up to that rate."
+  why_it_matters: "Visitors do the math when they see two prices side by side. If the promise doesn't hold, doubt sets in before checkout and sales drop."
+  fix_steps:
+    - "Show the monthly and yearly prices side by side in the same currency."
+    - "Work out the discount with 1 - yearly / (monthly × 12) and write that number."
+    - "If you show the yearly plan as a monthly amount, say \"billed yearly\" next to it."
+    - "If the math doesn't hold, fix either the percentage or the yearly price."
+  fix_prompt: |
+    The yearly discount claim in my pricing section doesn't match the prices. Please:
+    1. Find the monthly price, the yearly price and the discount sentence in the pricing section.
+    2. Tell apart whether the yearly price is a yearly total or a monthly amount billed yearly.
+    3. Work out the discount percentage from the prices.
+    4. Fix the percentage or the "months free" sentence to match that math; don't touch other text.
+
+web.trust.personal_contact_only:
+  title: "The only contact for a paid product is a personal email"
+  description: "The site has a payment or a paid plan. The address visitors can write to is on {domain}; there's no email on your own domain, no contact form and no company name."
+  why_it_matters: "Someone about to enter card details trusts a business less when replies come from a personal mailbox. It's also unclear whom to write to about refunds and invoices."
+  fix_steps:
+    - "Create an address on your own domain (e.g. support@…)."
+    - "Use that address in the footer and on the contact page."
+    - "Add a short contact form."
+    - "Put the product or company name in the copyright line."
+  fix_prompt: |
+    The only contact visitors see on my site is a personal email address. Please:
+    1. Find the personal email addresses in the footer and contact section.
+    2. Replace them with an address on my own domain.
+    3. Add a short contact form if there isn't one.
+    4. Update the copyright line so it matches the product name.
+    Don't send anything to the new address; only change the text.

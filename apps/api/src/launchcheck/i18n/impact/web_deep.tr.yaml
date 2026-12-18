@@ -340,3 +340,17 @@ web.infra.second_host:
   consequence: "Platformun ücretsiz adresi ayaktaysa, asıl sitede kapattığın bir yol orada açık kalabilir."
   timeline: {today: "İkinci adres asıl sitenden ayrı duruyor.", week: "Orada unutulan bir kontrol, asıl sitede kapattığın yolu açık bırakır.", month: "Adres açık kaldıkça eski bir sürüm de yayında kalabilir."}
   fix_minutes: 45
+
+# --- çizilen sayfada yasal linkler
+web.render.privacy_missing:
+  who: "Sayfayı açan her ziyaretçi"
+  ease: easy
+  consequence: "Ziyaretçi verisinin ne olacağını göremiyor; kayıt veya ödeme adımında tereddüt eder."
+  timeline: {today: "Gizlilik linki çizilen sayfada şu an görünmüyor.", week: "Kayıt veya ödeme isteyen sağlayıcılar bu linki sorabilir.", month: "Link eklenene kadar mağaza ve ödeme başvurularında aynı soru tekrar gelir."}
+  fix_minutes: 40
+web.render.terms_missing:
+  who: "Hesap açan veya satın alan ziyaretçi"
+  ease: easy
+  consequence: "Ziyaretçi hizmetin kurallarını, iadeyi ve hesabın kapanmasını göremiyor."
+  timeline: {today: "Kullanım şartları linki çizilen sayfada şu an görünmüyor.", week: "İade veya hesap sorusunda dayanılacak bir metin görünmez.", month: "Link eklenene kadar anlaşmazlıkta başvurulacak kural yazılı görünmez."}
+  fix_minutes: 40

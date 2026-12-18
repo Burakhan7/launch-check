@@ -193,3 +193,33 @@ phase3:
   sensitive_tables: ["kullanici*", "uye*", "musteri*", "profil*", "siparis*", "odeme*", "fatura*", "mesaj*", "hasta*", "randevu*", "adres*", "cuzdan*"]
   # Herkesin yazabilmesi TASARIM gereği olan tablolar (iletişim formu, bülten): yazma testi denenmez
   submission_tables: ["iletisim*", "abone*", "bulten*", "geri bildirim*", "basvuru*", "talep*", "bekleme listesi*"]
+
+# web.funnel.annual_discount_mismatch / web.trust.personal_contact_only — fiyat dönemleri ve iddialar.
+# "/" ile başlayan işaretler sayının hemen ardından gelebilir ("100₺/ay"), sol sınır aranmaz.
+pricing:
+  paths: [fiyat, fiyatlar, plan, planlar, ucret]
+  monthly: ["/ay", aylik, "her ay"]
+  yearly_total: ["/yil", yillik, "yillik faturalanir", "yillik odenir"]
+  yearly_billed: ["yillik faturalanir", "yillik odenir"]
+  # Ortak aylık/yıllık anahtar metni (kartların dışındaki iddia buna yakınsa her plana uygulanır)
+  toggle: [aylik, yillik]
+  # "%20 tasarruf", "20% indirim"
+  discount_words: [tasarruf, indirim]
+  # "yüzde 20"
+  percent_words: [yuzde]
+  # "2 ay bedava"
+  free_months: ["ay bedava", "ay hediye", "ay ucretsiz"]
+  # Yalnızca kısa öğede (düğme, link, başlık, plan/fiyat sınıflı öğe) sayılır
+  plan_words: ["satin al", "abone ol", yukselt]
+
+contact:
+  paths: [iletisim, bize-ulasin]
+  actions: [iletisim, "bize yazin"]
+
+# web.render.privacy_missing / web.render.terms_missing — çizilen sayfadaki link adresi ve metni.
+# legal_pages tek listedir ve iki check'i ayırmaz; ona dokunulmaz.
+legal:
+  privacy: ["gizlilik*", kvkk, "kisisel veri*", "aydinlatma*", "cerez politika*"]
+  terms: ["kullanim sart*", "kullanim kosul*", "hizmet sart*", "sozlesme*"]
+  # Metni yalnızca "Yasal" olan link terms sayılır; adresi /yasal, metni boş link de
+  legal_words: [yasal]

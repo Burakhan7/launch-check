@@ -142,6 +142,20 @@ class SdSignals:
         )
 
 
+@dataclass(frozen=True)
+class LinkLabel:
+    """Bir `a[href]`: sorgu ve parçası atılmış adres ve görünen metni (menü ve banner dahil)."""
+
+    url: str
+    text: str
+
+    @classmethod
+    def from_js(cls, data: Any) -> "LinkLabel | None":
+        if not isinstance(data, dict) or not data.get("url"):
+            return None
+        return cls(url=str(data["url"])[:300], text=str(data.get("text") or "")[:80])
+
+
 @dataclass
 class RenderedPage:
     url: str
@@ -175,6 +189,9 @@ class RenderedPage:
     # YouTube gömme/link adresi → sayfada gömülü (iframe) mü
     videos: dict[str, bool] = field(default_factory=dict)
     sd: SdSignals = field(default_factory=SdSignals)
+    # Her `a[href]` (en fazla 80): adres + metin. Footer'da metni "Privacy", adresi "/legal" olan
+    # link gibi durumlar için (internal_links metni tutmaz, sd.actions menüyü atar).
+    link_labels: list[LinkLabel] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
