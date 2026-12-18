@@ -233,6 +233,14 @@ Kaçırabilir: tıklanınca DOM'a sonradan eklenen banner, resmi okunamayan link
 Yakalar: çizilen sayfalarda kullanım şartları linki (adres veya metin) yoksa. Faz 1 aynı bulguyu verdiyse ikincisi yazılmaz. Önem low kalır.
 Kaçırabilir: tıklanınca DOM'a eklenen metin, açılmayan sayfadaki tek link, yalnızca "legal" yazıp kullanım şartı olmayan bir menü başlığı dışında bırakılan `/legal` + "Privacy" çifti (o privacy'dir).
 
+### web.conversion.header_cta_offsite
+Yakalar: ana sayfa header'ındaki vurgulu düğmelerin hepsi topluluk veya sosyal alana gidiyorsa ve header'da kayıt, deneme, indirme veya kurulum hedefi yoksa. Discord OAuth ve `/install` kurulum sayılır, davet linki sayılmaz. Adresi olmayan JS düğmesi (tema, arama, menü) vurgu kuralına girmez; metni başlangıç sayılırsa yine bulguyu düşürür.
+Kaçırabilir: vurgusu yalnızca hover renginde olan düğme, header yerine sabit bir çubukta duran ve `header`/`nav` dışında kalan düğme, ölçüm anında henüz çizilmemiş menü.
+
+### web.trust.social_proof_missing
+Yakalar: render edilen sayfada görünür fiyat var (`sd.prices` veya huni fiyat özeti) ama yorum kelimesi, yıldız, AggregateRating/Review, sayılı "kullanıcı / trusted by" kalıbı, adlı blockquote veya Trustpilot/G2/Product Hunt rozeti yoksa. İki ve daha fazla fiyatta medium, tek fiyatta low.
+Kaçırabilir: ölçümden sonra yüklenen yorum widget'ı, yalnızca görseldeki logo şeridi, sayının yazıyla yazıldığı "binlerce kullanıcı" cümlesi.
+
 ### Faz 1 doğrulama kuralları (render)
 
 - `web.render.empty_server_html` → render sonrası ana içerik kelime sayısı sunucu HTML'inin 3 katından fazlaysa `confirmed`.

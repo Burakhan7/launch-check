@@ -143,6 +143,25 @@ class SdSignals:
 
 
 @dataclass(frozen=True)
+class HeaderAction:
+    """Header/nav içindeki link veya düğme. `href` sorgusuz ve parçasız; düğmede boş olabilir."""
+
+    text: str
+    href: str
+    prominent: bool
+
+    @classmethod
+    def from_js(cls, data: Any) -> "HeaderAction | None":
+        if not isinstance(data, dict):
+            return None
+        text = str(data.get("text") or "")[:80]
+        href = str(data.get("href") or "")[:300]
+        if not text and not href:
+            return None
+        return cls(text=text, href=href, prominent=bool(data.get("prominent")))
+
+
+@dataclass(frozen=True)
 class LinkLabel:
     """Bir `a[href]`: sorgu ve parçası atılmış adres ve görünen metni (menü ve banner dahil)."""
 
@@ -192,6 +211,14 @@ class RenderedPage:
     # Her `a[href]` (en fazla 80): adres + metin. Footer'da metni "Privacy", adresi "/legal" olan
     # link gibi durumlar için (internal_links metni tutmaz, sd.actions menüyü atar).
     link_labels: list[LinkLabel] = field(default_factory=list)
+    # Header/nav içindeki link ve düğmeler (en fazla 12)
+    header_actions: list[HeaderAction] = field(default_factory=list)
+    # Görünür metin (en fazla 20.000 karakter). Kanıta hiçbir zaman yazılmaz.
+    text: str = ""
+    # Rakam içeren kısa aria-label/title değerleri ("5 stars" gibi; en fazla 10)
+    star_labels: list[str] = field(default_factory=list)
+    # Adı olan alıntı sayısı (blockquote + cite/figcaption ya da hemen ardından kişi adı)
+    named_quotes: int = 0
 
 
 @dataclass(frozen=True)

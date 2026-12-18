@@ -191,3 +191,16 @@ legal:
   terms: ["terms*", conditions, tos, eula]
   # A link whose text is only "Legal" counts as terms; so does an empty-text /legal link
   legal_words: [legal]
+
+# web.conversion.header_cta_offsite — a header item that starts the product (same-site path or text).
+header_start:
+  paths: [install, signup, sign-up, register, download, pricing, app, get-started]
+  texts: ["get started", "start free", "try free", "sign up", download, install, "add to"]
+
+# web.trust.social_proof_missing — any one signal means social proof is present.
+social_proof:
+  words: [testimonial, testimonials, review, reviews, rating, rated]
+  stars: ["5 stars", "rated 5"]
+  # Counts only next to a number ("used by 10,000", "1,200 users"); the word alone doesn't
+  count_prefix: ["used by", "trusted by", users, customers]
+  badges: ["featured on product hunt", "product hunt", trustpilot]
