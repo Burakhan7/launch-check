@@ -257,3 +257,34 @@ web.render.terms_missing:
     1. Add a terms of use link to the footer.
     2. If there's no terms page, create a draft at /terms.
     3. Don't touch the privacy link.
+
+web.conversion.header_cta_offsite:
+  title: "The prominent header button leaves the site"
+  passed_title: "The prominent header button leads to the product"
+  description: "The highlighted header button ({button}) goes to {host}. There is no button in the header that starts the product."
+  why_it_matters: "Visitors press the header button first. If it goes to a community, they leave the site before trying the product."
+  fix_steps:
+    - "Point the highlighted header button to sign-up, a trial, a download or the install page."
+    - "Keep the community link as a plain menu link, or place it second, next to the start button."
+  fix_prompt: |
+    The highlighted button in my site's header goes to a community instead of the product. Please:
+    1. Find the highlighted button in the header.
+    2. If it points to a Discord invite, Telegram or a social network, change it to the start address (/install, sign-up or a trial).
+    3. Keep the community link in the header as a plain link.
+    4. Don't touch the existing start button in the hero.
+
+web.trust.social_proof_missing:
+  title: "A paid page shows no social proof"
+  passed_title: "The paid page shows social proof"
+  description: "The page shows prices, but no reviews, ratings, user counts, customer logos or press mentions are visible."
+  why_it_matters: "Visitors who see a price want to see that other people use the product. With no sign of that, they hesitate before paying."
+  fix_steps:
+    - "Add a real customer review with the person's name and a short result."
+    - "If you have a store rating or a user count, show it next to the price."
+    - "Don't add made-up reviews or numbers."
+  fix_prompt: |
+    My site shows prices but no social proof. Please:
+    1. Add social proof next to the pricing section.
+    2. Use the real reviews, ratings or user counts I have.
+    3. If there are none, don't add an empty "reviews" heading and don't invent numbers.
+    4. Don't change the prices.

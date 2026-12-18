@@ -354,3 +354,17 @@ web.render.terms_missing:
   consequence: "Visitors can't see the service's rules, refunds or how an account is closed."
   timeline: {today: "The terms of use link isn't visible on the rendered page right now.", week: "There's no visible text to point to for refund or account questions.", month: "Until the link is added, there are no written rules to refer to in a dispute."}
   fix_minutes: 40
+
+web.conversion.header_cta_offsite:
+  who: "Visitors who open the home page"
+  ease: easy
+  consequence: "Visitors who press the highlighted header button go to a community before trying the product."
+  timeline: {today: "The highlighted header button leaves the site right now.", week: "Some visitors who start from the header leave without seeing the product.", month: "Until the button changes, the most visible action on the home page doesn't lead to the product."}
+  fix_minutes: 20
+
+web.trust.social_proof_missing:
+  who: "Visitors who see a price"
+  ease: moderate
+  consequence: "Visitors who see a price find no sign that other people use the product."
+  timeline: {today: "No reviews, ratings or user counts are visible next to the price right now.", week: "Collecting real reviews takes longer than changing a button; hesitation before paying continues meanwhile.", month: "Until proof is added, the pricing page only offers the product's own word."}
+  fix_minutes: 90

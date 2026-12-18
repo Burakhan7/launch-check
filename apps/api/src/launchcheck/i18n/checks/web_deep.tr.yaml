@@ -257,3 +257,34 @@ web.render.terms_missing:
     1. Footer'a kullanım şartları linki ekle.
     2. Kullanım şartları sayfası yoksa /terms adresinde bir taslak oluştur.
     3. Gizlilik linkine dokunma.
+
+web.conversion.header_cta_offsite:
+  title: "Header'daki öne çıkan düğme siteden dışarı gidiyor"
+  passed_title: "Header'daki vurgulu düğme ürüne götürüyor"
+  description: "Header'daki vurgulu düğme ({button}) {host} adresine gidiyor. Ürünü başlatan bir düğme header'da yok."
+  why_it_matters: "Ziyaretçi ilk bakışta header'daki düğmeye basar. O düğme topluluğa gidiyorsa ürünü denemeden siteden ayrılır."
+  fix_steps:
+    - "Header'daki vurgulu düğmeyi kayıt, deneme, indirme veya kurulum adresine bağla."
+    - "Topluluk linkini düz bir menü linki olarak bırak ya da başlangıç düğmesinin yanına ikinci sırada koy."
+  fix_prompt: |
+    Sitemin header'ındaki vurgulu düğme ürüne değil topluluğa gidiyor. Lütfen:
+    1. Header'daki vurgulu düğmeyi bul.
+    2. Hedefi Discord daveti, Telegram veya bir sosyal ağ ise onu başlangıç adresine çevir (/install, kayıt veya deneme).
+    3. Topluluk linkini header'da düz bir link olarak tut.
+    4. Hero'daki mevcut başlangıç düğmesine dokunma.
+
+web.trust.social_proof_missing:
+  title: "Ücretli sayfada sosyal kanıt yok"
+  passed_title: "Ücretli sayfada sosyal kanıt var"
+  description: "Sayfada fiyat var, ama yorum, puan, kullanıcı sayısı, müşteri logosu veya basın izi görünmüyor."
+  why_it_matters: "Fiyatı gören ziyaretçi, başkasının bu ürünü kullandığını da görmek ister. Hiçbir iz yoksa ödeme adımından önce tereddüt eder."
+  fix_steps:
+    - "Gerçek bir kullanıcı yorumunu, adı ve kısa sonucuyla birlikte sayfaya koy."
+    - "Varsa mağaza puanını veya kaç kişinin kullandığını fiyatın yanına yaz."
+    - "Uydurma yorum veya uydurma sayı ekleme."
+  fix_prompt: |
+    Sitemde fiyat var ama sosyal kanıt yok. Lütfen:
+    1. Fiyat bölümünün yanına sosyal kanıt ekle.
+    2. Elimdeki gerçek yorumu, puanı veya kullanıcı sayısını kullan.
+    3. Bunlar yoksa boş bir "yorumlar" başlığı koyma ve sayı uydurma.
+    4. Fiyatları değiştirme.

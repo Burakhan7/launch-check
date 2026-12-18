@@ -223,3 +223,17 @@ legal:
   terms: ["kullanim sart*", "kullanim kosul*", "hizmet sart*", "sozlesme*"]
   # Metni yalnızca "Yasal" olan link terms sayılır; adresi /yasal, metni boş link de
   legal_words: [yasal]
+
+# web.conversion.header_cta_offsite — ürünü başlatan header öğesi (aynı site yolu veya metin).
+header_start:
+  paths: [kayit, indir, kurulum, basla]
+  texts: [basla, "kayit ol", indir, kur, dene]
+
+# web.trust.social_proof_missing — tek bir sinyal sosyal kanıt sayılır.
+social_proof:
+  # Türkçe ekler için ön ek: "yorumlari", "puanlama", "degerlendirmeler"
+  words: ["yorum*", "degerlendirme*", "puan*", "kullanici yorum*"]
+  stars: ["5 yildiz"]
+  # Yalnızca bir sayının yanında sayılır ("10.000 kullanici"); kelime tek başına sayılmaz
+  count_prefix: [kullanici, "kisi kullaniyor", ekip]
+  badges: []

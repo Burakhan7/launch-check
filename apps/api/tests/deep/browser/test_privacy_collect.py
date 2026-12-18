@@ -196,3 +196,30 @@ async def test_render_collects_p6_fields() -> None:
     assert sd.prices == 2 and "Sepete Ekle" in sd.actions
     assert sd.questions == 3 and sd.accordions >= 3
     assert sd.tel == 1 and sd.address
+
+
+async def test_render_collects_header_actions_and_page_text() -> None:
+    """measure.js: header/nav eylemleri (adres sorgusuz, vurgu kuralı), görünür metin, rakamlı
+    aria-label'lar ve adı olan alıntılar. Hero linki ve gizli link header'a girmez."""
+    async with LocalHttpServer(
+        {"/": Route((FIXTURES / "header_proof" / "index.html").read_bytes())}
+    ) as server:
+        base = f"http://site.test:{server.port}"
+        data = RenderInput(
+            home_url=base + "/", seed_urls=[], baseline_path="/x-missing.txt", bundle_texts=[]
+        )
+        allow = frozenset({("127.0.0.1", server.port)})
+        async with BrowserSession.open(UrlGuard(resolver=resolve), UA, allow=allow) as session:
+            result = await RenderCollector(SETTINGS).collect(session, data)
+    home = result.pages[0]
+    actions = {(a.text, a.href, a.prominent) for a in home.header_actions}
+    assert actions == {
+        ("Docs", base + "/docs", False),
+        ("Blog", base + "/blog", False),
+        ("Join the Community", "https://discord.gg/abc", True),
+        ("Telegram", "https://t.me/ornek", True),
+        ("Tema", "", True),
+    }
+    assert "Trusted by 1,200 riders" in home.text
+    assert home.star_labels == ["5 stars"]
+    assert home.named_quotes == 2

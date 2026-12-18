@@ -11,6 +11,7 @@ from launchcheck.deep.render_data import (
     Box,
     BrokenImage,
     FirstScreenItem,
+    HeaderAction,
     JunkText,
     LinkLabel,
     StorageEntry,
@@ -90,6 +91,16 @@ def parse_junk(data: dict[str, Any]) -> list[JunkText]:
 def parse_link_labels(data: dict[str, Any]) -> list[LinkLabel]:
     labels = (LinkLabel.from_js(i) for i in (data.get("linkLabels") or [])[:80])
     return [label for label in labels if label is not None]
+
+
+def parse_header_actions(data: dict[str, Any]) -> list[HeaderAction]:
+    actions = (HeaderAction.from_js(i) for i in (data.get("headerActions") or [])[:12])
+    return [action for action in actions if action is not None]
+
+
+def parse_star_labels(data: dict[str, Any]) -> list[str]:
+    labels = (data.get("starLabels") or [])[:10]
+    return [t[:40] for t in labels if isinstance(t, str) and t]
 
 
 def parse_storage(items: Any) -> list[StorageEntry]:

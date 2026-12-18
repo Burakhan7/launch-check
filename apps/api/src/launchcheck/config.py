@@ -172,6 +172,28 @@ class Settings(BaseSettings):
     web_privacy_policy_hosts: list[str] = Field(
         default_factory=lambda: ["iubenda.com", "termly.io", "privacypolicies.com"]
     )
+    # web.conversion.header_cta_offsite: topluluk/sosyal alan adları (alt alan adı da eşleşir).
+    # discord.com yalnızca /invite yolunda sayılır.
+    web_community_hosts: list[str] = Field(
+        default_factory=lambda: [
+            "discord.gg",
+            "discord.com",
+            "t.me",
+            "telegram.me",
+            "x.com",
+            "twitter.com",
+            "facebook.com",
+            "linkedin.com",
+            "reddit.com",
+            "youtube.com",
+            "instagram.com",
+            "tiktok.com",
+        ]
+    )
+    # web.trust.social_proof_missing: yorum/puan servisleri (link veya yüklenen kaynak)
+    web_social_proof_hosts: list[str] = Field(
+        default_factory=lambda: ["trustpilot.com", "g2.com", "producthunt.com", "capterra.com"]
+    )
     # web.files.api_docs_exposed: herkese açık API dokümantasyonu (Swagger/OpenAPI/ReDoc) yolları
     web_api_doc_paths: list[str] = Field(
         default_factory=lambda: [

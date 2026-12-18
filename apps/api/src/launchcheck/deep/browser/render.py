@@ -29,9 +29,11 @@ from launchcheck.deep.browser.viewport import (
     ROUTES_JS,
     STORAGE_JS,
     parse_broken_images,
+    parse_header_actions,
     parse_junk,
     parse_link_labels,
     parse_metrics,
+    parse_star_labels,
     parse_storage,
 )
 from launchcheck.deep.render_data import (
@@ -487,6 +489,10 @@ class RenderCollector:
                 },
                 sd=SdSignals.from_js(d_raw.get("sd")),
                 link_labels=parse_link_labels(d_raw),
+                header_actions=parse_header_actions(d_raw),
+                text=str(d_raw.get("text") or "")[:20000],
+                star_labels=parse_star_labels(d_raw),
+                named_quotes=int(d_raw.get("namedQuotes") or 0),
             )
             page.loaded_hosts = list(dict.fromkeys(d_rec.loaded_hosts + m_rec.loaded_hosts))
             page.widths[page.mobile.width] = page.mobile

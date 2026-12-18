@@ -248,6 +248,61 @@
     const m = t.match(JUNK);
     if (m) out.junk.push({token: (m[2] || m[0]).trim(), snippet: t});
   }
+  // Header'daki eylemler (web.conversion.header_cta_offsite): adres sorgu ve # olmadan.
+  // prominent: düğme, btn/cta sınıfı ya da header'dan farklı, saydam olmayan arka plan.
+  const HEADER = 'header, nav, [role=banner], [role=navigation]';
+  const PROMINENT = /btn|button|cta|primary/i;
+  const clear = (c) => !c || c === 'transparent' || /^rgba\(.*,\s*0\)$/.test(c);
+  const bgOf = (el) => {
+    for (let p = el; p && p !== document.documentElement; p = p.parentElement) {
+      const c = style(p).backgroundColor;
+      if (!clear(c)) return c;
+    }
+    return '';
+  };
+  out.headerActions = [];
+  const seenActions = new Set();
+  for (const el of document.querySelectorAll('a[href], button, [role=button]')) {
+    if (out.headerActions.length >= 12) break;
+    const head = el.closest(HEADER);
+    if (!head || !visible(el)) continue;
+    const link = el.matches('a[href]') ? el : el.closest('a[href]');
+    let href = '';
+    if (link) {
+      try {
+        const u = new URL(link.getAttribute('href'), location.href);
+        if (/^https?:$/.test(u.protocol)) href = (u.origin + u.pathname).slice(0, 300);
+      } catch (e) { /* geçersiz adres */ }
+    }
+    const text = label(el);
+    const key = href + '|' + text;
+    if (seenActions.has(key)) continue;
+    seenActions.add(key);
+    const own = style(el).backgroundColor;
+    const prominent = el.tagName === 'BUTTON' || el.getAttribute('role') === 'button'
+      || PROMINENT.test(typeof el.className === 'string' ? el.className : '')
+      || (!clear(own) && own !== bgOf(head));
+    out.headerActions.push({text, href, prominent});
+  }
+  // Görünür metin (web.trust.social_proof_missing): kanıta yazılmaz, yalnızca kelime araması
+  out.text = (document.body.innerText || '').slice(0, 20000);
+  out.starLabels = [...document.querySelectorAll('[aria-label], [title]')]
+    .map((el) => short(el.getAttribute('aria-label') || el.getAttribute('title')))
+    .filter((t) => t && t.length <= 40 && /\d/.test(t)).slice(0, 10);
+  // Adı olan alıntı: cite/figcaption ya da blockquote'tan sonraki 80 karakterde iki kelimelik ad
+  const NAME = /(?:^|\s)[A-ZÇĞİÖŞÜ][a-zçğıöşü]+\s+[A-ZÇĞİÖŞÜ][a-zçğıöşü.]+/;
+  out.namedQuotes = 0;
+  for (const bq of [...document.querySelectorAll('blockquote')].slice(0, 20)) {
+    const card = bq.closest('figure') || bq.parentElement;
+    if (bq.querySelector('cite') || (card && card.querySelector('cite, figcaption'))) {
+      out.namedQuotes += 1;
+      continue;
+    }
+    const all = card ? (card.innerText || '') : '';
+    const own = (bq.innerText || '').trim();
+    const at = own ? all.indexOf(own) : -1;
+    if (at >= 0 && NAME.test(all.slice(at + own.length, at + own.length + 80))) out.namedQuotes += 1;
+  }
   out.hasPassword = !!document.querySelector('input[type=password]');
   const headings = [...document.querySelectorAll('h1, h2, title')].map((e) => e.innerText || e.textContent || '').join(' ');
   out.admin = [];

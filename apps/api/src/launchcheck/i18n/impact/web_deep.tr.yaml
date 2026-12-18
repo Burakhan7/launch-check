@@ -354,3 +354,17 @@ web.render.terms_missing:
   consequence: "Ziyaretçi hizmetin kurallarını, iadeyi ve hesabın kapanmasını göremiyor."
   timeline: {today: "Kullanım şartları linki çizilen sayfada şu an görünmüyor.", week: "İade veya hesap sorusunda dayanılacak bir metin görünmez.", month: "Link eklenene kadar anlaşmazlıkta başvurulacak kural yazılı görünmez."}
   fix_minutes: 40
+
+web.conversion.header_cta_offsite:
+  who: "Ana sayfayı açan ziyaretçi"
+  ease: easy
+  consequence: "Header'daki vurgulu düğmeye basan ziyaretçi ürünü denemeden topluluğa gidiyor."
+  timeline: {today: "Header'daki vurgulu düğme şu an siteden dışarı gidiyor.", week: "Header'dan gelen ziyaretçinin bir kısmı ürünü hiç görmeden ayrılır.", month: "Düğme değişene kadar ana sayfanın en görünür eylemi ürüne götürmez."}
+  fix_minutes: 20
+
+web.trust.social_proof_missing:
+  who: "Fiyatı gören ziyaretçi"
+  ease: moderate
+  consequence: "Fiyatı gören ziyaretçi başkalarının ürünü kullandığına dair bir iz göremiyor."
+  timeline: {today: "Fiyatın yanında yorum, puan veya kullanıcı sayısı şu an görünmüyor.", week: "Gerçek yorum toplamak düğme değiştirmekten uzun sürer; bu sürede ödeme öncesi tereddüt sürer.", month: "Kanıt eklenene kadar fiyat sayfası ziyaretçiye yalnızca kendi sözünü söyler."}
+  fix_minutes: 90
