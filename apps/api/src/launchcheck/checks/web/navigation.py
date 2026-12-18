@@ -32,6 +32,9 @@ LETTER_RE = re.compile(r"[^\W\d_]", re.UNICODE)
 # Telif/adres satırları link listesinde düz metin olarak durur; sorun değildir
 NON_ITEM_RE = re.compile(r"©|\(c\)|\b(?:19|20)\d{2}\b|@")
 CHROME = ("nav", "footer")
+# Tek başına yazılmış alan adı ("daria.gg", "www.site.com.tr") marka/imza etiketidir,
+# menü öğesi değil
+DOMAIN_LABEL_RE = re.compile(r"(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}", re.IGNORECASE)
 HEADING_CLASS_RE = re.compile(r"title|heading|baslik|header|label", re.IGNORECASE)
 
 
@@ -66,6 +69,7 @@ def _short_label(text: str) -> bool:
         0 < len(words) <= MAX_DEAD_WORDS
         and bool(LETTER_RE.search(text))
         and not NON_ITEM_RE.search(text)
+        and not DOMAIN_LABEL_RE.fullmatch(text)
     )
 
 

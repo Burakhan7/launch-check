@@ -33,6 +33,10 @@ DUNDER_RE = re.compile(r"__[A-Z][A-Z_]{2,}__")
 DRAFT_MARKER_RE = re.compile(r"(?<![\w])(?:TODO|TBD|FIXME|XXX)(?![\w])")
 LOREM_RE = re.compile(r"lorem ipsum", re.IGNORECASE)
 PLACEHOLDER_WORD_RE = re.compile(r"(?<![\w-])placeholder(?![\w-])", re.IGNORECASE)
+# Cloudflare e-posta gizleme: sunucu HTML'inde adres yerine "[email protected]" yazar, tarayıcıda
+# script gerçek adresi geri koyar. Doldurulmamış alan değildir.
+CF_EMAIL_TEXT_RE = re.compile(r"\[email[\s\u00a0]+protected\]", re.IGNORECASE)
+CF_EMAIL_SELECTOR = '[data-cfemail], .__cf_email__, a[href*="/cdn-cgi/l/email-protection"]'
 LITERAL_RE = re.compile(r"(?<![\w.$])(undefined|null|NaN)(?![\w.(])")
 # undefined/null/NaN sadece kısa öğe metinlerinde sayılır ("Hoş geldin, undefined");
 # uzun hukuki/teknik metinlerde ("null and void") geçmesi normaldir.
@@ -86,6 +90,8 @@ def find_placeholders(text: str, client_templates: bool) -> list[Placeholder]:
     found: list[Placeholder] = []
     for rx in (BRACKET_RE, ANGLE_RE):
         for m in rx.finditer(text):
+            if CF_EMAIL_TEXT_RE.fullmatch(m.group(0)):
+                continue
             kind = _classify_content(m.group(1))
             if kind:
                 found.append(Placeholder(m.group(0), kind))
@@ -108,6 +114,8 @@ def find_placeholders(text: str, client_templates: bool) -> list[Placeholder]:
 def _clean_tree(html: str) -> LexborHTMLParser:
     tree = LexborHTMLParser(html)
     for node in tree.css(", ".join(CODE_TAGS)):
+        node.decompose()
+    for node in tree.css(CF_EMAIL_SELECTOR):
         node.decompose()
     return tree
 
