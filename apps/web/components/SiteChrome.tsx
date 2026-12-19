@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server";
+import { locale as rootLocale } from "next/root-params";
 import { Link } from "@/i18n/navigation";
+import { PAGES } from "@/lib/seo";
 import { LazyThemeSwitcher } from "./LazyThemeSwitcher";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { LogoMark } from "./Logo";
@@ -9,19 +11,45 @@ const TAP = "inline-flex min-h-8 min-w-8 items-center";
 
 export async function Header() {
   const t = await getTranslations("Nav");
+  const locale = (await rootLocale()) === "en" ? "en" : "tr";
+  const anchors = [
+    { hash: "how", label: t("how") },
+    { hash: "checks", label: t("checks") },
+    { hash: "faq", label: t("faq") },
+  ];
   return (
     <header className="sticky top-0 z-20 border-b border-line/70 bg-background/80 backdrop-blur">
-      <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-4">
+      <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-4 px-4">
         <Link href="/" className="flex items-center gap-2.5 font-semibold tracking-tight">
           <LogoMark />
           <span className="text-lg">Launch Check</span>
         </Link>
-        <nav className="flex items-center gap-2 sm:gap-4">
-          <Link href="/privacy" className={`${TAP} text-sm text-muted transition hover:text-brand`}>
-            {t("privacy")}
-          </Link>
-          <LocaleSwitcher />
+        <nav aria-label={t("label")} className="hidden items-center gap-5 md:flex">
+          {anchors.map((item) => (
+            <Link
+              key={item.hash}
+              href={{ pathname: "/", hash: item.hash }}
+              className={`${TAP} text-sm text-muted transition hover:text-foreground`}
+            >
+              {item.label}
+            </Link>
+          ))}
+          <a
+            href={PAGES.sample[locale]}
+            className={`${TAP} text-sm text-muted transition hover:text-foreground`}
+          >
+            {t("sample")}
+          </a>
         </nav>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <LocaleSwitcher />
+          <Link
+            href={{ pathname: "/", hash: "scan" }}
+            className="inline-flex min-h-9 items-center rounded-full bg-foreground px-4 text-sm font-semibold text-background transition hover:opacity-90"
+          >
+            {t("cta")}
+          </Link>
+        </div>
       </div>
     </header>
   );

@@ -20,21 +20,93 @@
     "home": "Ana sayfa",
     "privacy": "Gizlilik",
     "switchLanguage": "English",
-    "switchLanguageLabel": "English: dili değiştir"
+    "switchLanguageLabel": "English: dili değiştir",
+    "how": "Nasıl çalışır",
+    "checks": "Ne bulur",
+    "faq": "SSS",
+    "sample": "Örnek rapor",
+    "cta": "Ücretsiz tara",
+    "label": "Ana menü"
   },
   "Home": {
-    "badge": "Ücretsiz · Kayıt yok",
-    "title": "Yayına çıkmadan önce kontrol et",
-    "subtitle": "Lovable, Bolt, Cursor, FlutterFlow veya Expo ile yaptığın web sitesini ya da Android uygulamanı tara. Sık yapılan hataları, ne anlama geldiklerini ve nasıl düzelteceğini sade bir dille öğren.",
-    "howTitle": "Nasıl çalışır?",
-    "how": {
-      "one": "Site adresini gir veya APK'yı yükle.",
-      "two": "1-2 dakika içinde sadece herkese açık dosyalara bakarak tararız.",
-      "three": "Puanlı raporu ve AI aracına yapıştırabileceğin düzeltme prompt'larını al."
+    "badge": "Ücretsiz · Kayıt yok · E-posta istemiyoruz",
+    "titleA": "Uygulamayı sen yaptın.",
+    "titleB": "Açıkları kullanıcıların bulmadan biz bulalım.",
+    "subtitle": "Lovable, Bolt, Cursor, FlutterFlow veya Expo ile yaptığın siteyi ya da Android uygulamanı tara. Sızan anahtarları, açık dosyaları ve ziyaretçiyi kaçıran eksikleri sade bir dille gör. Her bulgu, AI aracına yapıştıracağın bir düzeltme prompt'uyla gelir.",
+    "trust": {
+      "noSignup": "Kayıt yok",
+      "public": "Sadece herkese açık dosyalar",
+      "apk": "APK tarama biter bitmez silinir",
+      "reports": "Raporlar 7 gün sonra silinir"
     },
-    "privacyNote": "Dosyanı saklamıyoruz: APK tarama biter bitmez silinir. Raporlar 7 gün sonra otomatik silinir.",
-    "privacyLink": "Ayrıntılar",
-    "phasesTitle": "İki aşamalı tarama",
+    "privacyLink": "Gizlilik ayrıntıları",
+    "preview": {
+      "label": "Örnek rapordan · demo site",
+      "score": "Puan",
+      "findings": "{count} bulgu",
+      "prompt": "Düzeltme prompt'u hazır",
+      "cta": "Örnek raporun tamamını gör"
+    },
+    "stats": {
+      "checks": {
+        "value": "120+",
+        "label": "kontrol, web ve Android"
+      },
+      "quick": {
+        "value": "~2 dk",
+        "label": "hızlı taramada rapor"
+      },
+      "gate": {
+        "value": "0",
+        "label": "kayıt, e-posta veya kart"
+      },
+      "retention": {
+        "value": "7 gün",
+        "label": "sonra rapor kendiliğinden silinir"
+      }
+    },
+    "whyTitle": "Çalışıyor olması <g>yayına hazır olduğu</g> anlamına gelmez.",
+    "whyIntro": "AI araçları uygulamayı hızlı çıkarır ama arkada açık kapı bırakır. Güvenlik tarayıcıları sadece açığı arar. Launch Check, ziyaretçiyi müşteriye dönüştürmeni engelleyen eksikleri de bulur.",
+    "why": {
+      "security": {
+        "title": "Verin ve faturan",
+        "text": "Koda sızan bir anahtarla biri kullanıcılarının verisini okuyabilir ya da senin hesabına fatura çıkarabilir. Bunu bir saldırgandan önce sen öğren."
+      },
+      "visibility": {
+        "title": "Görünmez kalmak",
+        "text": "Eksik başlıklar, bozuk paylaşım önizlemeleri ve yavaş açılış seni Google'da ve paylaşımlarda geride bırakır."
+      },
+      "sales": {
+        "title": "Kaçan ziyaretçi",
+        "text": "Butondan forma uzun bir yol, eksik güven sayfaları ve rakiplerin gerisinde kalan bir vitrin, ziyaretçiyi müşteri olmadan geri gönderir."
+      }
+    },
+    "howTitle": "Adresi yapıştır. <g>Düzeltilmiş hâliyle yayına çık.</g>",
+    "howIntro": "Her adım ne yaptığını açıkça söyler. Hiçbir şey senden habersiz çalışmaz.",
+    "how": {
+      "paste": {
+        "title": "Adresi yapıştır",
+        "text": "Site adresini gir ya da APK'yı yükle. Hesap açman gerekmez."
+      },
+      "quick": {
+        "title": "Hızlı tarama",
+        "text": "1-2 dakikada sadece herkese açık dosyalara bakarız: sızan anahtarlar, açık .env ve .git dosyaları, güvenlik ayarları."
+      },
+      "deep": {
+        "title": "Ziyaretçi gözüyle derin tarama",
+        "text": "Siteni gerçek bir tarayıcıda telefonda ve masaüstünde açarız. Hızı, takipçileri ve kayıt yolunu ölçer, seni rakiplerinle kıyaslarız."
+      },
+      "fix": {
+        "title": "AI aracına yapıştır",
+        "text": "Her bulgu sade bir açıklama, neden önemli olduğu ve Cursor, Lovable veya Bolt'a yapıştıracağın bir düzeltme prompt'uyla gelir."
+      },
+      "rescan": {
+        "title": "Tekrar tara",
+        "text": "Düzelttikten sonra tekrar tara. Derin tarama neyin kapandığını, neyin hâlâ açık olduğunu gösterir."
+      }
+    },
+    "step": "Adım {n}:",
+    "phasesTitle": "<g>Yayın öncesi her şey</g> tek raporda.",
     "phasesIntro": "Önce hızlı taramayla açık hataları bul. Web sitelerinde ardından ücretsiz derin taramayla siteni gerçek bir tarayıcıda, bir ziyaretçinin gözünden incele.",
     "quick": {
       "title": "Hızlı tarama",
@@ -61,7 +133,53 @@
     },
     "deepNote": "Derin taramayı hızlı tarama raporunun içinden başlatırsın.",
     "phase3": "Sahipliğini doğruladığın siteleri içeriden test eden ücretli aşama yakında.",
-    "step": "Adım {n}:"
+    "trustTitle": "Senin siten. <g>Senin verin.</g>",
+    "trustIntro": "Launch Check pasif çalışır: normal bir ziyaretçinin yapmayacağı hiçbir şeyi yapmaz.",
+    "trustCards": {
+      "passive": {
+        "title": "Bakar, dokunmaz",
+        "text": "Form göndermez, giriş denemez, bulduğu anahtarları kullanmaz. Veritabanına okuma veya yazma denemesi yapmaz."
+      },
+      "deletion": {
+        "title": "Kendiliğinden silinir",
+        "text": "APK tarama biter bitmez diskten silinir, rapor 7 gün sonra silinir. Bulunan anahtarlar sadece maskeli hâliyle saklanır."
+      },
+      "gate": {
+        "title": "Kapı yok",
+        "text": "Kayıt, e-posta veya kart istemeyiz. Raporun tamamı hemen açılır."
+      }
+    },
+    "trustBot": "Botumuz nasıl çalışır?",
+    "faqTitle": "İlk merak <g>ettiklerin.</g>",
+    "faq": {
+      "free": {
+        "q": "Gerçekten ücretsiz mi?",
+        "a": "Evet. Hızlı tarama ve derin tarama ücretsiz. Kayıt, e-posta veya kart istemez."
+      },
+      "harm": {
+        "q": "Taramak siteme zarar verir mi?",
+        "a": "Hayır. Sadece herkese açık dosyalara ve sayfalara, normal bir ziyaretçinin yapacağı isteklerle bakarız. Form göndermeyiz, giriş denemeyiz, bulduğumuz anahtarları kullanmayız."
+      },
+      "tools": {
+        "q": "Hangi araçlarla yapılan uygulamalar için?",
+        "a": "Lovable, Bolt, Replit, Cursor, Claude Code, FlutterFlow, Expo gibi araçlarla yapılan web siteleri ve Android uygulamaları (APK) için."
+      },
+      "data": {
+        "q": "Dosyamı veya raporumu saklıyor musunuz?",
+        "a": "APK dosyan tarama biter bitmez silinir. Rapor 7 gün sonra otomatik silinir. Bulunan anahtarları asla tam hâliyle saklamaz veya göstermeyiz, sadece maskeli hâlini tutarız."
+      },
+      "after": {
+        "q": "Rapordan sonra ne yapacağım?",
+        "a": "Her bulgunun yanında AI aracına yapıştırabileceğin bir düzeltme prompt'u var. Düzelttikten sonra tekrar tara ve neyin kapandığını gör."
+      },
+      "deep": {
+        "q": "Derin tarama neden ayrı?",
+        "a": "Hızlı tarama açık hataları 1-2 dakikada bulur. Derin tarama siteni gerçek bir tarayıcıda açtığı için 3-10 dakika sürer ve sadece web siteleri içindir. Onu hızlı tarama raporunun içinden başlatırsın."
+      }
+    },
+    "finalTitle": "Bir sonraki yayının <g>sürprizsiz geçsin.</g>",
+    "finalText": "Adresi yapıştır, 2 dakikada nerede durduğunu gör.",
+    "finalCta": "Ücretsiz taramayı başlat"
   },
   "ScanForm": {
     "tabWeb": "Web sitesi",
