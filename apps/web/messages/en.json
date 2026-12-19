@@ -20,21 +20,93 @@
     "home": "Home",
     "privacy": "Privacy",
     "switchLanguage": "Türkçe",
-    "switchLanguageLabel": "Türkçe: change language"
+    "switchLanguageLabel": "Türkçe: change language",
+    "how": "How it works",
+    "checks": "What it finds",
+    "faq": "FAQ",
+    "sample": "Sample report",
+    "cta": "Scan free",
+    "label": "Main menu"
   },
   "Home": {
-    "badge": "Free · No sign-up",
-    "title": "Check before you launch",
-    "subtitle": "Scan the website or Android app you built with Lovable, Bolt, Cursor, FlutterFlow or Expo. Learn about common mistakes, what they mean and how to fix them, in plain language.",
-    "howTitle": "How does it work?",
-    "how": {
-      "one": "Enter your site address or upload your APK.",
-      "two": "We scan in 1-2 minutes, looking only at public files.",
-      "three": "Get a scored report and fix prompts you can paste into your AI tool."
+    "badge": "Free · No sign-up · No email",
+    "titleA": "You built the app.",
+    "titleB": "We find the gaps before your users do.",
+    "subtitle": "Scan the website or Android app you built with Lovable, Bolt, Cursor, FlutterFlow or Expo. See leaked keys, exposed files and the gaps that lose you visitors, in plain language. Every finding comes with a fix prompt you can paste into your AI tool.",
+    "trust": {
+      "noSignup": "No sign-up",
+      "public": "Public files only",
+      "apk": "APK deleted right after the scan",
+      "reports": "Reports deleted after 7 days"
     },
-    "privacyNote": "We don't keep your file: the APK is deleted as soon as the scan ends. Reports are deleted automatically after 7 days.",
-    "privacyLink": "Details",
-    "phasesTitle": "Two-step scan",
+    "privacyLink": "Privacy details",
+    "preview": {
+      "label": "From the sample report · demo site",
+      "score": "Score",
+      "findings": "{count} findings",
+      "prompt": "Fix prompt ready",
+      "cta": "See the full sample report"
+    },
+    "stats": {
+      "checks": {
+        "value": "120+",
+        "label": "checks, web and Android"
+      },
+      "quick": {
+        "value": "~2 min",
+        "label": "to a quick scan report"
+      },
+      "gate": {
+        "value": "0",
+        "label": "sign-ups, emails or cards"
+      },
+      "retention": {
+        "value": "7 days",
+        "label": "then your report deletes itself"
+      }
+    },
+    "whyTitle": "Working doesn't mean <g>ready to launch.</g>",
+    "whyIntro": "AI tools ship fast but leave doors open. Security scanners only look for holes. Launch Check also finds the gaps that stop visitors from becoming customers.",
+    "why": {
+      "security": {
+        "title": "Your data and your bill",
+        "text": "With a key leaked into your code, someone can read your users' data or run up a bill on your account. Find out before an attacker does."
+      },
+      "visibility": {
+        "title": "Staying invisible",
+        "text": "Missing titles, broken share previews and slow loads leave you behind in Google and on social."
+      },
+      "sales": {
+        "title": "Visitors who leave",
+        "text": "A long path from button to form, missing trust pages and a storefront that lags your competitors send visitors away before they buy."
+      }
+    },
+    "howTitle": "Paste a link. <g>Launch the fixed version.</g>",
+    "howIntro": "Every step says what it does. Nothing runs behind your back.",
+    "how": {
+      "paste": {
+        "title": "Paste your link",
+        "text": "Enter your site address or upload your APK. No account needed."
+      },
+      "quick": {
+        "title": "Quick scan",
+        "text": "In 1-2 minutes we look only at public files: leaked keys, exposed .env and .git files, security settings."
+      },
+      "deep": {
+        "title": "Deep scan, through a visitor's eyes",
+        "text": "We open your site in a real browser on phone and desktop, measure speed, trackers and the sign-up path, and compare you with competitors."
+      },
+      "fix": {
+        "title": "Paste into your AI tool",
+        "text": "Every finding comes with a plain explanation, why it matters and a fix prompt for Cursor, Lovable or Bolt."
+      },
+      "rescan": {
+        "title": "Scan again",
+        "text": "After fixing, scan again. The deep scan shows what's closed and what's still open."
+      }
+    },
+    "step": "Step {n}:",
+    "phasesTitle": "<g>Everything before launch</g> in one report.",
     "phasesIntro": "Start with the quick scan to catch obvious mistakes. For websites, then run the free deep scan to look at your site in a real browser, through a visitor's eyes.",
     "quick": {
       "title": "Quick scan",
@@ -61,7 +133,53 @@
     },
     "deepNote": "You start the deep scan from your quick scan report.",
     "phase3": "A paid step that tests sites you've verified you own from the inside is coming soon.",
-    "step": "Step {n}:"
+    "trustTitle": "Your site. <g>Your data.</g>",
+    "trustIntro": "Launch Check is passive: it does nothing an ordinary visitor wouldn't.",
+    "trustCards": {
+      "passive": {
+        "title": "Looks, never touches",
+        "text": "It doesn't submit forms, try to log in or use keys it finds. It never tries to read from or write to your database."
+      },
+      "deletion": {
+        "title": "Deletes itself",
+        "text": "Your APK is deleted as soon as the scan ends, your report after 7 days. Found keys are stored only masked."
+      },
+      "gate": {
+        "title": "No gate",
+        "text": "We don't ask for a sign-up, email or card. The full report opens right away."
+      }
+    },
+    "trustBot": "How does our bot work?",
+    "faqTitle": "What you'll <g>wonder first.</g>",
+    "faq": {
+      "free": {
+        "q": "Is it really free?",
+        "a": "Yes. The quick scan and the deep scan are free. No sign-up, email or card."
+      },
+      "harm": {
+        "q": "Can scanning harm my site?",
+        "a": "No. We only look at public files and pages, with the requests an ordinary visitor would make. We don't submit forms, try to log in or use keys we find."
+      },
+      "tools": {
+        "q": "Which tools is it for?",
+        "a": "Websites and Android apps (APK) built with tools like Lovable, Bolt, Replit, Cursor, Claude Code, FlutterFlow and Expo."
+      },
+      "data": {
+        "q": "Do you keep my file or report?",
+        "a": "Your APK is deleted as soon as the scan ends. Reports are deleted automatically after 7 days. We never store or show found keys in full, only masked."
+      },
+      "after": {
+        "q": "What do I do after the report?",
+        "a": "Every finding has a fix prompt you can paste into your AI tool. After fixing, scan again and see what's closed."
+      },
+      "deep": {
+        "q": "Why is the deep scan separate?",
+        "a": "The quick scan catches obvious mistakes in 1-2 minutes. The deep scan opens your site in a real browser, so it takes 3-10 minutes and works for websites only. You start it from your quick scan report."
+      }
+    },
+    "finalTitle": "Make your next launch <g>surprise-free.</g>",
+    "finalText": "Paste your link and see where you stand in 2 minutes.",
+    "finalCta": "Start your free scan"
   },
   "ScanForm": {
     "tabWeb": "Website",

@@ -21,6 +21,11 @@
   --brand-contrast: #ffffff;
   --ring: #a78bfa;
 
+  /* Başlıklardaki renk geçişi: mor → pembe → turuncu. Açık zeminde koyu tonlar. */
+  --grad-from: #7c3aed;
+  --grad-via: #db2777;
+  --grad-to: #ea580c;
+
   --sev-critical: #dc2626;
   --sev-critical-soft: #fee2e2;
   --sev-high: #ea580c;
@@ -41,17 +46,20 @@
 /* Karanlık mod: kullanıcı seçtiyse (data-theme, alt bilgideki tema seçici) o; seçmediyse
  * işletim sistemi tercihi. Değişkenler iki yerde aynıdır. */
 :root[data-theme="dark"] {
-  --background: #0e0a1a;
-  --foreground: #f4f0ff;
-  --surface: #171127;
-  --surface-strong: #211936;
-  --line: #2e2448;
+  --background: #09070f;
+  --foreground: #f6f3ff;
+  --surface: #120e1c;
+  --surface-strong: #1b1529;
+  --line: #2a2240;
   --muted: #a99bc9;
   --brand: #a78bfa;
   --brand-strong: #c4b5fd;
-  --brand-soft: #2a1f4a;
+  --brand-soft: #241b3f;
   --brand-contrast: #160f2b;
   --ring: #8b5cf6;
+  --grad-from: #c4b5fd;
+  --grad-via: #f472b6;
+  --grad-to: #fb923c;
 
   --sev-critical: #f87171;
   --sev-critical-soft: #3b1219;
@@ -71,17 +79,20 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --background: #0e0a1a;
-    --foreground: #f4f0ff;
-    --surface: #171127;
-    --surface-strong: #211936;
-    --line: #2e2448;
+    --background: #09070f;
+    --foreground: #f6f3ff;
+    --surface: #120e1c;
+    --surface-strong: #1b1529;
+    --line: #2a2240;
     --muted: #a99bc9;
     --brand: #a78bfa;
     --brand-strong: #c4b5fd;
-    --brand-soft: #2a1f4a;
+    --brand-soft: #241b3f;
     --brand-contrast: #160f2b;
     --ring: #8b5cf6;
+    --grad-from: #c4b5fd;
+    --grad-via: #f472b6;
+    --grad-to: #fb923c;
 
     --sev-critical: #f87171;
     --sev-critical-soft: #3b1219;
@@ -135,15 +146,51 @@ body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 
-/* Ana sayfa arka planındaki yumuşak mor ışıltı */
+/* Ana sayfa arka planı: üstte mor, sağda turuncu, solda pembe yumuşak ışıltı */
 .hero-glow {
   background:
     radial-gradient(
-      60rem 30rem at 50% -10%,
-      color-mix(in srgb, var(--brand) 18%, transparent),
+      60rem 32rem at 50% -8%,
+      color-mix(in srgb, var(--brand) 22%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      36rem 28rem at 92% 18%,
+      color-mix(in srgb, var(--grad-to) 12%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      36rem 28rem at 6% 42%,
+      color-mix(in srgb, var(--grad-via) 9%, transparent),
       transparent 70%
     ),
     var(--background);
+}
+
+/* Başlıkların renkli kısmı. Renk geçişi desteklenmezse marka rengi kalır. */
+.text-gradient {
+  color: var(--brand);
+  background-image: linear-gradient(90deg, var(--grad-from), var(--grad-via) 55%, var(--grad-to));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* SSS: tarayıcının üçgeni yerine + işareti (JS yok, <details> ile çalışır) */
+.faq-item summary {
+  list-style: none;
+}
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+.faq-item[open] .faq-plus {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .faq-plus {
+    transition: transform 150ms ease;
+  }
 }
 
 :focus-visible {
