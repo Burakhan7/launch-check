@@ -5,6 +5,7 @@ import { PAGES } from "@/lib/seo";
 import { LazyThemeSwitcher } from "./LazyThemeSwitcher";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { LogoMark } from "./Logo";
+import { ThemeToggle } from "./ThemeToggle";
 
 // Telefonda dokunma hedefi en az 24×24 px olmalı (WCAG 2.5.8); metin linkleri tek başına ~20 px
 const TAP = "inline-flex min-h-8 min-w-8 items-center";
@@ -20,9 +21,14 @@ export async function Header() {
   return (
     <header className="sticky top-0 z-20 border-b border-line/70 bg-background/80 backdrop-blur">
       <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-4 px-4">
-        <Link href="/" className="flex items-center gap-2.5 font-semibold tracking-tight">
+        <Link
+          href="/"
+          aria-label="Launch Check"
+          className="flex items-center gap-2.5 font-semibold tracking-tight"
+        >
           <LogoMark />
-          <span className="text-lg">Launch Check</span>
+          {/* Telefonda menü sığsın diye sadece logo işareti */}
+          <span className="hidden text-lg sm:inline">Launch Check</span>
         </Link>
         <nav aria-label={t("label")} className="hidden items-center gap-5 md:flex">
           {anchors.map((item) => (
@@ -42,6 +48,7 @@ export async function Header() {
           </a>
         </nav>
         <div className="flex items-center gap-2 sm:gap-3">
+          <ThemeToggle />
           <LocaleSwitcher />
           <Link
             href={{ pathname: "/", hash: "scan" }}
