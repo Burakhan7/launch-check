@@ -199,7 +199,12 @@ header_start:
 
 # web.trust.social_proof_missing — any one signal means social proof is present.
 social_proof:
-  words: [testimonial, testimonials, review, reviews, rating, rated]
+  # Anywhere in the visible text
+  words: [testimonial, testimonials, "customer reviews", "user reviews", "what our customers say", "what people say"]
+  # Only in headings: "review" alone is often a verb ("review every offer")
+  heading_words: [reviews, ratings, rated, testimonials]
+  # A heading over a logo strip: "Used by people at", "Trusted by agents at" (no number needed)
+  logo_headings: ["used by", "trusted by", "loved by", "backed by", "as seen in", "as seen on", "featured in"]
   stars: ["5 stars", "rated 5"]
   # Counts only next to a number ("used by 10,000", "1,200 users"); the word alone doesn't
   count_prefix: ["used by", "trusted by", users, customers]

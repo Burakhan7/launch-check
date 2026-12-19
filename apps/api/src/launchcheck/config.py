@@ -192,7 +192,13 @@ class Settings(BaseSettings):
     )
     # web.trust.social_proof_missing: yorum/puan servisleri (link veya yüklenen kaynak)
     web_social_proof_hosts: list[str] = Field(
-        default_factory=lambda: ["trustpilot.com", "g2.com", "producthunt.com", "capterra.com"]
+        default_factory=lambda: [
+            "trustpilot.com",
+            "g2.com",
+            "producthunt.com",
+            "capterra.com",
+            "ycombinator.com",
+        ]
     )
     # web.files.api_docs_exposed: herkese açık API dokümantasyonu (Swagger/OpenAPI/ReDoc) yolları
     web_api_doc_paths: list[str] = Field(
@@ -730,6 +736,12 @@ class Settings(BaseSettings):
             "linkedin.com",
             "sentry.io",
         ]
+    )
+    # web.render.failed_requests / js_runtime_errors: bot doğrulama servisleri (Cloudflare
+    # Turnstile, hCaptcha). Bizim tarayıcımızı reddetmeleri ve konsola gizli "%c" satırları
+    # yazmaları sitenin hatası değildir. Host veya alt alan adı eşleşir.
+    deep_bot_check_hosts: list[str] = Field(
+        default_factory=lambda: ["challenges.cloudflare.com", "hcaptcha.com", "recaptcha.net"]
     )
     # --- Linkler, meta ve yapılandırılmış veri (P6, PHASE2 §6.4; ağ şeridi) ---
     # Bekleme dahil. P11: 120→510 = render beklemesi (420) + link kontrolü (ölçümde render

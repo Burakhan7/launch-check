@@ -12,11 +12,29 @@ from launchcheck.checks.shared.domains import registered_domain
 from launchcheck.checks.web.deep._common import MAX_ITEMS, MAX_PAGES, RenderCheck, path_of
 from launchcheck.config import get_settings
 from launchcheck.deep.context import DeepContext
-from launchcheck.deep.render_data import RenderData
+from launchcheck.deep.render_data import RenderData, RenderedPage
 
 NORMALIZE_RE = re.compile(r"https?://\S+|\b\d+\b")
 URL_RE = re.compile(r"https?://[^\s'\"]+")
 API_TYPES = ("fetch", "xhr")
+# Konsol biçimlendirme satırı ("%c%d font-size:0;color:transparent NaN"): bot doğrulama
+# widget'larının geliştirici araçlarını yoklamak için yazdığı gizli satır
+STYLED_CONSOLE_RE = re.compile(r"^\s*%c")
+
+
+def _host_in(host: str, hosts: list[str]) -> bool:
+    return any(host == h or host.endswith("." + h) for h in hosts)
+
+
+def _bot_check_host(url: str) -> bool:
+    return _host_in((urlsplit(url).hostname or "").lower(), get_settings().deep_bot_check_hosts)
+
+
+def _loads_bot_check(page: RenderedPage) -> bool:
+    hosts = get_settings().deep_bot_check_hosts
+    return any(_host_in(h.lower(), hosts) for h in page.loaded_hosts) or any(
+        _bot_check_host(f.url) for f in page.failures
+    )
 
 
 def _only_ignored_domains(message: str, ignored: set[str]) -> bool:
@@ -40,8 +58,11 @@ class JsRuntimeErrors(RenderCheck):
         grouped: dict[str, dict[str, Any]] = {}
         important = False
         for index, page in enumerate(data.pages):
+            bot_check = _loads_bot_check(page)
             for error in page.console_errors:
                 if _only_ignored_domains(error.message, ignored):
+                    continue
+                if bot_check and STYLED_CONSOLE_RE.match(error.message):
                     continue
                 key = NORMALIZE_RE.sub("#", error.message)
                 entry = grouped.setdefault(
@@ -85,7 +106,7 @@ class FailedRequests(RenderCheck):
                 if failure.resource_type == "image":
                     continue
                 domain = registered_domain(urlsplit(failure.url).hostname or "")
-                if domain in ignored:
+                if domain in ignored or _bot_check_host(failure.url):
                     continue
                 if domain != site and failure.resource_type not in API_TYPES:
                     continue  # başka sitenin statik dosyası: sitenin API'si değil

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Çakışma ölçümü: yanlış alarm yapıları</title>
+<style>
+  body { margin: 0; font-family: sans-serif; font-size: 16px; line-height: 1.5; }
+  main { padding: 16px; max-width: 360px; }
+  /* Kapalı <details> içeriği yine kutu alıyor (bazı içindekiler bileşenleri gibi) */
+  details:not([open]) .toc a { display: block; height: 44px; color: transparent; }
+  details .toc { position: absolute; left: 36px; top: 120px; width: 303px; }
+  .wrap a { padding: 4px 0; }
+  .real { position: relative; height: 40px; }
+  .real span { position: absolute; left: 0; top: 0; }
+  .real span + span { left: 10px; top: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <details>
+    <summary>Contents</summary>
+    <div class="toc">
+      <a href="#s1">1. Introduction</a>
+      <a href="#s2">2. Information we collect</a>
+    </div>
+  </details>
+  <p id="s1">Welcome to the policy. This paragraph sits right under the collapsed contents
+    list and should not count as overlapping with it.</p>
+  <p id="s2">By using the Service you agree to the terms. Another paragraph of plain text.</p>
+  <a href="#e1" style="position:absolute;left:36px;top:300px;width:303px;height:44px"></a>
+  <p style="position:absolute;left:16px;top:296px;width:343px">An empty overlay link sits on
+    this paragraph and is not something a visitor can read.</p>
+  <p class="wrap" style="margin-top:200px">Read the <a href="/terms">Google Maps End User
+    Additional Terms of Service</a> and the <a href="/privacy">Google Privacy Policy</a>
+    before you continue.</p>
+  <div class="real"><span>Kayıt ol şimdi</span><span>Kampanyalar burada</span></div>
+</main>
+</body>
+</html>

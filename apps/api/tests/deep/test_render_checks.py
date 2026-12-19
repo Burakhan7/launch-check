@@ -484,3 +484,51 @@ async def test_js_errors_site_url_with_analytics_still_reported() -> None:
     (f,) = await run(JsRuntimeErrors, ctx(page(console_errors=err)))
     assert f.evidence["count"] == 1
     assert "app.site.com" in f.evidence["errors"][0]["message"]
+
+
+# Bot doğrulama widget'ı (docuview.ai gece taraması, 19 Ara 2026: Cloudflare Turnstile bizim
+# tarayıcımıza 401 verdi ve konsola gizli "%c" satırları yazdı) sitenin hatası sayılmaz.
+TURNSTILE = "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/pat/abc"
+
+
+async def test_failed_requests_bot_check_hosts_ignored() -> None:
+    failures = [
+        NetworkFailure(TURNSTILE, "fetch", 401, "http_4xx"),
+        NetworkFailure("https://api.hcaptcha.com/checksiteconfig", "xhr", 403, "http_4xx"),
+    ]
+    assert await run(FailedRequests, ctx(page("/contact", failures=failures))) == []
+
+
+async def test_failed_requests_site_api_next_to_bot_check_still_high() -> None:
+    failures = [
+        NetworkFailure(TURNSTILE, "fetch", 401, "http_4xx"),
+        NetworkFailure(SITE + "/api/contact", "fetch", 500, "http_5xx"),
+    ]
+    (f,) = await run(FailedRequests, ctx(page("/contact", failures=failures)))
+    assert f.severity == Severity.HIGH and f.evidence["count"] == 1
+    assert f.evidence["requests"][0]["url"] == SITE + "/api/contact"
+
+
+@pytest.mark.parametrize(
+    "message",
+    ["%c%d font-size:0;color:transparent NaN", "%c%o font-size:0;color:transparent {}"],
+)
+async def test_js_errors_styled_console_lines_ignored_with_bot_check(message: str) -> None:
+    err = [ConsoleError(message, "console")]
+    by_host = page("/contact", console_errors=err, loaded_hosts=["challenges.cloudflare.com"])
+    assert await run(JsRuntimeErrors, ctx(by_host)) == []
+    failures = [NetworkFailure(TURNSTILE, "fetch", 401, "http_4xx")]
+    by_failure = page("/contact", console_errors=err, failures=failures)
+    assert await run(JsRuntimeErrors, ctx(by_failure)) == []
+
+
+async def test_js_errors_styled_line_without_bot_check_and_real_error_reported() -> None:
+    styled = [ConsoleError("%c%d font-size:0;color:transparent NaN", "console")]
+    (f,) = await run(JsRuntimeErrors, ctx(page("/contact", console_errors=styled)))
+    assert f.evidence["count"] == 1
+    real = [ConsoleError("TypeError: form is null", "exception")]
+    with_turnstile = page(
+        "/contact", console_errors=real, loaded_hosts=["challenges.cloudflare.com"]
+    )
+    (f,) = await run(JsRuntimeErrors, ctx(with_turnstile))
+    assert f.evidence["errors"][0]["message"] == "TypeError: form is null"

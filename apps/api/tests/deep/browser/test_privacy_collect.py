@@ -223,3 +223,27 @@ async def test_render_collects_header_actions_and_page_text() -> None:
     assert "Trusted by 1,200 riders" in home.text
     assert home.star_labels == ["5 stars"]
     assert home.named_quotes == 2
+
+
+async def test_render_overlaps_skip_hidden_toc_empty_links_and_wrapped_inline_links() -> None:
+    """measure.js (docuview.ai gece taraması, 19 Ara 2026): kapalı <details> içindeki
+    içindekiler linkleri, metni boş kaplama linki ve iki satıra kırılan satır içi linkler
+    çakışma sayılmaz; gerçekten üst üste binen iki metin hâlâ sayılır."""
+    async with LocalHttpServer(
+        {"/": Route((FIXTURES / "overlap_fp" / "index.html").read_bytes())}
+    ) as server:
+        base = f"http://site.test:{server.port}"
+        data = RenderInput(
+            home_url=base + "/", seed_urls=[], baseline_path="/x-missing.txt", bundle_texts=[]
+        )
+        allow = frozenset({("127.0.0.1", server.port)})
+        async with BrowserSession.open(UrlGuard(resolver=resolve), UA, allow=allow) as session:
+            result = await RenderCollector(SETTINGS).collect(session, data)
+    home = result.pages[0]
+    for metrics in home.widths.values():
+        texts = {(a.text, b.text) for a, b in metrics.overlaps}
+        assert ("Kayıt ol şimdi", "Kampanyalar burada") in texts, metrics.width
+        flat = {t for pair in texts for t in pair}
+        assert "" not in flat, metrics.width
+        assert not {"1. Introduction", "2. Information we collect"} & flat, metrics.width
+        assert "Google Privacy Policy" not in flat, metrics.width

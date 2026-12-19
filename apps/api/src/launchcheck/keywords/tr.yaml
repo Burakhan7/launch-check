@@ -231,8 +231,12 @@ header_start:
 
 # web.trust.social_proof_missing — tek bir sinyal sosyal kanıt sayılır.
 social_proof:
-  # Türkçe ekler için ön ek: "yorumlari", "puanlama", "degerlendirmeler"
-  words: ["yorum*", "degerlendirme*", "puan*", "kullanici yorum*"]
+  # Görünür metnin herhangi bir yerinde
+  words: ["kullanici yorum*", "musteri yorum*", "musterilerimiz ne diyor*", "ne diyorlar"]
+  # Yalnızca başlıkta: "yorum" ve "puan" fiil ya da başka anlamda da geçer
+  heading_words: ["yorumlar*", "degerlendirmeler*", "puanlar*"]
+  # Logo şeridinin başlığı: "... bize güveniyor", "... tercih ediyor" (sayı gerekmez)
+  logo_headings: ["guveniyor*", "tercih ediyor*", "tercih eden*", "kullaniyor*", "basinda biz"]
   stars: ["5 yildiz"]
   # Yalnızca bir sayının yanında sayılır ("10.000 kullanici"); kelime tek başına sayılmaz
   count_prefix: [kullanici, "kisi kullaniyor", ekip]

@@ -150,6 +150,69 @@ async def test_render_login_and_noindex_pages_skipped() -> None:
     assert await run(EmptyServerHtml, ctx) == []
 
 
+# Kısa ama doğası gereği kısa sayfalar (docuview.ai gece taraması, 19 Ara 2026: 35 kelimelik
+# iletişim formu, gizlilik ve şartlar metinlerinin 1495 kelimelik ortancasıyla kıyaslandı).
+FORM_PAGE = (
+    "<html><head><title>Contact</title></head><body><main><h1>Contact us</h1>"
+    "<p>Write to us and we reply within a day.</p><form><input name=email type=email>"
+    "<textarea name=message></textarea><button>Send</button></form></main></body></html>"
+)
+SHORT_PAGE = (
+    "<html><head><title>Shop</title></head><body><main><h1>Shop</h1><p>Soon.</p></main>"
+    "</body></html>"
+)
+
+
+@pytest.mark.parametrize("path", ["/contact", "/iletisim", "/bize-ulasin"])
+async def test_render_contact_path_short_page_not_flagged(path: str) -> None:
+    full = fixture_html("render_full.html")
+    ctx = make_ctx(html=full, pages=[(f"{SITE}{path}", SHORT_PAGE)])
+    assert await run(EmptyServerHtml, ctx) == []
+
+
+async def test_render_short_page_with_form_not_flagged() -> None:
+    full = fixture_html("render_full.html")
+    ctx = make_ctx(html=full, pages=[(f"{SITE}/demo", FORM_PAGE)])
+    assert await run(EmptyServerHtml, ctx) == []
+    assert measure(PageSnapshot("u", 200, {}, FORM_PAGE)).has_form
+    hidden_only = FORM_PAGE.replace(
+        "<input name=email type=email><textarea name=message></textarea>",
+        "<input type=hidden name=t>",
+    )
+    assert not measure(PageSnapshot("u", 200, {}, hidden_only)).has_form
+
+
+async def test_render_contact_path_empty_shell_still_flagged() -> None:
+    full = fixture_html("render_full.html")
+    shell = fixture_html("render_shell.html")
+    ctx = make_ctx(html=full, pages=[(f"{SITE}/contact", shell)])
+    (finding,) = await run(EmptyServerHtml, ctx)
+    assert finding.evidence["pages"][0]["url"] == f"{SITE}/contact"
+
+
+async def test_render_reference_median_leaves_out_legal_pages() -> None:
+    full = fixture_html("render_full.html")
+
+    def titled(name: str, extra: str = "") -> str:
+        return full.replace("<title>", f"<title>{name} ").replace("</main>", extra + "</main>")
+
+    legal = "<p>" + "clause " * 3000 + "</p>"
+    ctx = make_ctx(
+        html=full,
+        pages=[
+            (f"{SITE}/shop", SHORT_PAGE),
+            (f"{SITE}/a", titled("A")),
+            (f"{SITE}/b", titled("B")),
+            (f"{SITE}/privacy", titled("Privacy", legal)),
+            (f"{SITE}/terms", titled("Terms", legal)),
+            (f"{SITE}/cookies", titled("Cookies", legal)),
+        ],
+    )
+    (finding,) = await run(EmptyServerHtml, ctx)
+    assert finding.evidence["pages"][0]["url"] == f"{SITE}/shop"
+    assert 0 < finding.evidence["reference_median_words"] < 3000
+
+
 def test_empty_shell_detection_variants() -> None:
     from selectolax.lexbor import LexborHTMLParser
 

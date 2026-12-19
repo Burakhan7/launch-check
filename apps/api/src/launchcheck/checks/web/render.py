@@ -43,6 +43,18 @@ SHELL_IGNORED_TAGS = {
 }
 WORD_RE = re.compile(r"\w+", re.UNICODE)
 MIN_REFERENCE_PAGES = 3
+FORM_FIELD_SELECTOR = "textarea, select, input:not([type=hidden]):not([type=submit])"
+
+
+def _short_by_design(page: "PageContent") -> bool:
+    """Formu olan veya iletişim yolundaki sayfa kısa olabilir; boş SPA kabuğu ise yine sorun."""
+    if page.empty_shell:
+        return False
+    return page.has_form or keywords.has("contact.paths", fold(urlsplit(page.url).path))
+
+
+def _legal(url: str) -> bool:
+    return keywords.has("legal_pages", fold(urlsplit(url).path))
 
 
 @dataclass(frozen=True)
@@ -51,6 +63,8 @@ class PageContent:
     words: int  # ana içerik kelime sayısı (h1 dahil)
     words_without_h1: int
     empty_shell: bool
+    # Görünür alanı olan form (iletişim, bülten): bu sayfalar doğası gereği kısadır
+    has_form: bool = False
 
 
 def _count_words(text: str) -> int:
@@ -83,6 +97,7 @@ def measure(page: PageSnapshot) -> PageContent:
     # Ağaç değiştirildiği için önbellekteki ağaç değil, sayfanın kendi kopyası kullanılır.
     tree = LexborHTMLParser(page.html)
     shell = is_empty_shell(tree)
+    has_form = any(node.css_first(FORM_FIELD_SELECTOR) is not None for node in tree.css("form"))
     for selector in (*INVISIBLE_SELECTORS, *CHROME_SELECTORS):
         for node in tree.css(selector):
             node.decompose()
@@ -90,7 +105,7 @@ def measure(page: PageSnapshot) -> PageContent:
     text = body.text(deep=True, separator=" ") if body is not None else ""
     h1_words = sum(_count_words(n.text(deep=True, separator=" ")) for n in tree.css("h1"))
     words = _count_words(text)
-    return PageContent(page.url, words, words - h1_words, shell)
+    return PageContent(page.url, words, words - h1_words, shell, has_form)
 
 
 def _skipped_path(url: str, skip_paths: list[str]) -> bool:
@@ -115,10 +130,15 @@ class EmptyServerHtml(WebCheck):
             and not is_noindex(page, page_tree(ctx, page))
             and page.url not in covered
         ]
-        flagged = [p for p in measured if p.empty_shell or p.words_without_h1 < threshold]
+        flagged = [
+            p
+            for p in measured
+            if (p.empty_shell or p.words_without_h1 < threshold) and not _short_by_design(p)
+        ]
         if not flagged:
             return []
-        healthy = [p.words for p in measured if p not in flagged]
+        # Uzun gizlilik/şartlar metinleri ortanca kelime sayısını şişirir; kıyas onlarsız
+        healthy = [p.words for p in measured if p not in flagged and not _legal(p.url)]
         reference = int(statistics.median(healthy)) if len(healthy) >= MIN_REFERENCE_PAGES else 0
         severity = Severity.HIGH if any(p.empty_shell for p in flagged) else Severity.MEDIUM
         return [

@@ -183,7 +183,7 @@ async def test_plain_page_two_prices_no_proof_medium() -> None:
     assert finding.evidence == {
         "page": "/",
         "prices": 2,
-        "checked": ["words", "stars", "schema", "count", "quote", "badge"],
+        "checked": ["words", "headings", "stars", "schema", "count", "quote", "badge"],
     }
 
 
@@ -218,7 +218,7 @@ async def test_funnel_prices_trigger_when_rendered_count_is_zero() -> None:
         "Featured on Product Hunt",
         "Used by 10k teams",
         "10.000 kullanıcı bu uygulamayı seçti",
-        "Read our reviews",
+        "Read our customer reviews",
         "Kullanıcı yorumları",
         "★★★★★ from the App Store",
         "Trustpilot",
@@ -255,6 +255,36 @@ async def test_named_quote_and_badge_host_no_finding() -> None:
 async def test_proof_on_another_rendered_page_counts() -> None:
     other = page("/about", text="What our customers say: testimonials")
     assert await run(PROOF, ctx(priced("Pro $9"), other)) == []
+
+
+# sottoring.com ve docuview.ai gece taraması (19 Ara 2026): logo şeridinin başlığı ("Used by
+# people at", "Trusted by agents at") sayı olmadan da kanıttır; "review" fiili kanıt değildir.
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "Used by people at",
+        "Trusted by agents at",
+        "Customer reviews",
+        "Rated 4.8 on the App Store",
+        "Bize güveniyorlar",
+        "Müşteri yorumları",
+    ],
+)
+async def test_logo_and_review_headings_are_proof(heading: str) -> None:
+    sd = SdSignals(prices=2, headings=[heading])
+    assert await run(PROOF, ctx(page("/", text="Pro $9", sd=sd))) == []
+
+
+async def test_review_verb_is_not_proof() -> None:
+    text = "Pro $40 a month. Anyone you invite can review for free. Leave a rating later."
+    sd = SdSignals(prices=2, headings=["Review every offer with your seller."])
+    (finding,) = await run(PROOF, ctx(page("/", text=text, sd=sd)))
+    assert finding.severity == Severity.MEDIUM
+
+
+async def test_yc_launch_badge_link_is_proof() -> None:
+    links = {"https://www.ycombinator.com/launches/a4C-sotto": "content"}
+    assert await run(PROOF, ctx(priced("Ring $159", external_links=links))) == []
 
 
 def test_count_word_alone_is_not_proof() -> None:
