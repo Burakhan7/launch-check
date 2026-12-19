@@ -78,8 +78,14 @@ export default async function HomePage() {
           ))}
         </ul>
         <p className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm">
-          {sample && <a href={PAGES.sample[locale]} className={LINK}>{ts("homeLink")} →</a>}
-          <Link href="/privacy" className="text-muted hover:text-brand">{t("privacyLink")}</Link>
+          {sample && (
+            <a href={PAGES.sample[locale]} className={LINK}>
+              {ts("homeLink")} →
+            </a>
+          )}
+          <Link href="/privacy" className="text-muted hover:text-brand">
+            {t("privacyLink")}
+          </Link>
         </p>
       </section>
 
@@ -199,8 +205,12 @@ export default async function HomePage() {
           ))}
         </div>
         <p className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
-          <Link href="/privacy" className={LINK}>{t("privacyLink")}</Link>
-          <Link href="/bot" className={LINK}>{t("trustBot")}</Link>
+          <Link href="/privacy" className={LINK}>
+            {t("privacyLink")}
+          </Link>
+          <Link href="/bot" className={LINK}>
+            {t("trustBot")}
+          </Link>
         </p>
       </section>
 
@@ -356,7 +366,9 @@ async function ReportPreview({
             </li>
           ))}
           <li>
-            <a href={href} className={`text-sm ${LINK}`}>{t("cta")} →</a>
+            <a href={href} className={`text-sm ${LINK}`}>
+              {t("cta")} →
+            </a>
           </li>
         </ul>
       </div>
