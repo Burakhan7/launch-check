@@ -62,20 +62,30 @@
     }
     return false;
   };
-  const leaves = all.filter((el) => (ownText(el) || el.matches(interactive)) && visible(el)
-    && el.getAttribute('aria-hidden') !== 'true' && !fixedLayer(el)).slice(0, 400);
+  // Metni boş link/düğme (kapalı <details> içindeki içindekiler linki, görünmez kaplama) ve
+  // kapalı <details> içeriği ziyaretçinin gördüğü bir çakışma değildir.
+  const hiddenInDetails = (el) => !!el.closest('details:not([open])') && !el.closest('summary');
+  const leaves = all.filter((el) => (ownText(el) || (el.matches(interactive) && label(el)))
+    && visible(el) && el.getAttribute('aria-hidden') !== 'true' && !fixedLayer(el)
+    && !hiddenInDetails(el)).slice(0, 400);
+  // İki satıra kırılan satır içi link tek bir büyük kutu değildir: satır kutuları karşılaştırılır
+  const rects = (el) => {
+    const list = [...el.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+    return list.length > 1 ? list : [el.getBoundingClientRect()];
+  };
+  const overlapping = (as, bs) => as.some((ra) => bs.some((rb) => {
+    const ix = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+    const iy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+    if (ix <= 0 || iy <= 0) return false;
+    return ix * iy > 0.5 * Math.min(ra.width * ra.height, rb.width * rb.height);
+  }));
   out.overlaps = [];
   for (let i = 0; i < leaves.length && out.overlaps.length < 10; i++) {
-    const a = leaves[i], ra = a.getBoundingClientRect();
+    const a = leaves[i], ra = rects(a);
     for (let j = i + 1; j < leaves.length; j++) {
       const b = leaves[j];
       if (a.contains(b) || b.contains(a)) continue;
-      const rb = b.getBoundingClientRect();
-      const ix = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
-      const iy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
-      if (ix <= 0 || iy <= 0) continue;
-      const smaller = Math.min(ra.width * ra.height, rb.width * rb.height);
-      if (ix * iy > 0.5 * smaller) { out.overlaps.push([box(a), box(b)]); break; }
+      if (overlapping(ra, rects(b))) { out.overlaps.push([box(a), box(b)]); break; }
     }
   }
 

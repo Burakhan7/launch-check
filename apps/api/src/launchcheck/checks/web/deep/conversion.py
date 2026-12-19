@@ -119,7 +119,7 @@ NUMBER_BEFORE = re.compile(NUMBER + r"\s*$")
 NUMBER_AFTER = re.compile(r"^\s*" + NUMBER + r"(?![a-z0-9])")
 SCHEMA_RE = re.compile(r'"(?:AggregateRating|Review)"|"aggregateRating"')
 SCHEMA_TYPES = ("aggregaterating", "review")
-CHECKED = ["words", "stars", "schema", "count", "quote", "badge"]
+CHECKED = ["words", "headings", "stars", "schema", "count", "quote", "badge"]
 
 
 def has_count(folded: str) -> bool:
@@ -139,6 +139,12 @@ def has_social_proof(page: RenderedPage) -> bool:
     folded = fold(page.text)
     if keywords.has("social_proof.words", folded) or keywords.has("social_proof.badges", folded):
         return True
+    for heading in page.sd.headings:
+        h = fold(heading)
+        if keywords.has("social_proof.heading_words", h) or keywords.has(
+            "social_proof.logo_headings", h
+        ):
+            return True
     if any(c in page.text for c in STAR_CHARS):
         return True
     if any(keywords.has("social_proof.stars", fold(label)) for label in page.star_labels):

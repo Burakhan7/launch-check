@@ -166,12 +166,12 @@ Kaçırabilir: adresi resimde gösteren sayfalar, gövde paragrafına gömülü 
 Ana sayfa + Faz 1 sayfaları + render sonrası menü/iç linkler (en fazla 25), her biri mobil (375×812) ve masaüstünde (1440×900); ana sayfa ve en fazla 2 kilit sayfa (fiyat > kayıt > ürün > ilk menü linki) ayrıca 320/768/1024 genişliklerinde ölçülür. Ölçümler sayfa içinde yapılır; storage ve çerez değerleri sayfadan hiç çıkmaz. Bot doğrulama sayfası gelirse modül çalışmaz (`meta.deep_blocked`).
 
 ### web.render.js_runtime_errors
-Yakalar: yakalanmamış istisnalar ve `console.error` mesajları (kaynak yükleme ve CORS mesajları hariç; onlar failed_requests'te), sayılar/URL'ler normalize edilerek tekilleştirilir; ana sayfa veya fiyat/kayıt sayfasındaysa high.
+Yakalar: yakalanmamış istisnalar ve `console.error` mesajları (kaynak yükleme ve CORS mesajları hariç; onlar failed_requests'te; bot doğrulama widget'ı yükleyen sayfada `%c` ile başlayan gizli biçimli satırlar sayılmaz), sayılar/URL'ler normalize edilerek tekilleştirilir; ana sayfa veya fiyat/kayıt sayfasındaysa high.
 Kaçırabilir: sadece kullanıcı etkileşiminden (tıklama, form) sonra oluşan hatalar; sadece belirli tarayıcı/cihazlarda oluşan hatalar.
 
 ### web.render.failed_requests
 Yakalar: sitenin kendi alan adına giden 4xx/5xx ve ağ hataları, herhangi bir host'a giden fetch/xhr (API) hataları, CORS hataları (console mesajıyla eşleştirilir); API isteği başarısızsa high.
-Kaçırabilir: oturum gerektiren API'ler (giriş yapılmadığı için 401 normaldir ve 4xx olarak görünür; yanlış pozitif olabilir), ölçüm/reklam servisleri (bilinçli olarak hariç), görseller (broken_images'ın işi), bizim proxy'mizin engellediği iç adresler.
+Kaçırabilir: oturum gerektiren API'ler (giriş yapılmadığı için 401 normaldir ve 4xx olarak görünür; yanlış pozitif olabilir), ölçüm/reklam servisleri ve bot doğrulama servisleri (Cloudflare Turnstile, hCaptcha; bilinçli olarak hariç), görseller (broken_images'ın işi), bizim proxy'mizin engellediği iç adresler.
 
 ### web.render.spa_deep_link_404
 Yakalar: ana sayfada linki olan bir iç sayfa doğrudan açılınca 404 dönüyor ama ana sayfadan tıklanınca adres değişip içerik (≥10 kelime) çiziliyorsa.
@@ -190,7 +190,7 @@ Yakalar: 320/375 px'te layout viewport genişliği (`clientWidth`) 4 px'ten fazl
 Kaçırabilir: sadece etkileşimle açılan öğelerin taşması; viewport etiketi olmayan sayfalar (sayfa 980 px'te çizilir, viewport_missing'in konusu).
 
 ### web.mobile.overlapping_elements
-Yakalar: kendi metni olan veya etkileşimli görünür öğelerden ikisinin kesişimi küçük olanın alanının yarısından fazlaysa (iç içe öğeler, fixed/sticky katmanlar ve aria-hidden hariç); aynı öğe çifti tüm sayfalarda bir kez sayılır.
+Yakalar: kendi metni olan veya metinli etkileşimli görünür öğelerden ikisinin kesişimi küçük olanın alanının yarısından fazlaysa (iç içe öğeler, fixed/sticky katmanlar, aria-hidden, metni boş link/düğme ve kapalı `<details>` içeriği hariç; satır içi öğede satır kutuları ayrı ayrı karşılaştırılır); aynı öğe çifti tüm sayfalarda bir kez sayılır.
 Kaçırabilir: metni görsel olarak üst üste binen ama kutuları kesişmeyen durumlar (ör. negatif harf aralığı); bilinçli tasarlanmış üst üste rozetler yanlış pozitif olabilir.
 
 ### web.mobile.cta_below_fold
@@ -238,7 +238,7 @@ Yakalar: ana sayfa header'ındaki vurgulu düğmelerin hepsi topluluk veya sosya
 Kaçırabilir: vurgusu yalnızca hover renginde olan düğme, header yerine sabit bir çubukta duran ve `header`/`nav` dışında kalan düğme, ölçüm anında henüz çizilmemiş menü.
 
 ### web.trust.social_proof_missing
-Yakalar: render edilen sayfada görünür fiyat var (`sd.prices` veya huni fiyat özeti) ama yorum kelimesi, yıldız, AggregateRating/Review, sayılı "kullanıcı / trusted by" kalıbı, adlı blockquote veya Trustpilot/G2/Product Hunt rozeti yoksa. İki ve daha fazla fiyatta medium, tek fiyatta low.
+Yakalar: render edilen sayfada görünür fiyat var (`sd.prices` veya huni fiyat özeti) ama yorum kelimesi, yıldız, AggregateRating/Review, sayılı "kullanıcı / trusted by" kalıbı, adlı blockquote veya Trustpilot/G2/Product Hunt/YC rozeti yoksa. Logo şeridi başlığı ("Used by people at", "Trusted by agents at") sayı olmadan da kanıttır. "reviews/ratings" yalnızca başlıkta sayılır; metindeki "review" fiili kanıt değildir. İki ve daha fazla fiyatta medium, tek fiyatta low.
 Kaçırabilir: ölçümden sonra yüklenen yorum widget'ı, yalnızca görseldeki logo şeridi, sayının yazıyla yazıldığı "binlerce kullanıcı" cümlesi.
 
 ### Faz 1 doğrulama kuralları (render)
