@@ -221,16 +221,17 @@ export async function request<T>(input: string, init?: RequestInit): Promise<T> 
   return (await res.json()) as T;
 }
 
-/** `apkScanId`: APK raporundan "bu sunucuyu da tara" (API modu, iki rapor birbirine bağlanır). */
-export function startWebScan(
-  url: string,
-  lang: string,
-  apkScanId?: string,
-): Promise<{ scan_id: string }> {
+interface ScanStarted {
+  scan_id: string;
+}
+
+/** `apk`: APK raporundan "bu sunucuyu da tara" (API modu, iki rapor birbirine bağlanır). */
+export function startWebScan(url: string, lang: string, apk?: string): Promise<ScanStarted> {
+  const body = apk ? { url, apk_scan_id: apk } : { url };
   return request(`/api/scans/web?lang=${lang}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(apkScanId ? { url, apk_scan_id: apkScanId } : { url }),
+    body: JSON.stringify(body),
   });
 }
 
