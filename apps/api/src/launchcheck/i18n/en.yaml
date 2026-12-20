@@ -127,6 +127,7 @@ phase3_session_errors:
   provider_attempts_exceeded: "No mobile app login attempts are left for this account. Check the test account's password and start a new setup, or use token paste."
   session_rejected: "The response looked logged-out even with this session. It may have expired or the wrong value was copied; log in again and retry."
   check_url_not_protected: "The address you gave also opens without logging in, so we could not verify the session. Give an address that does not open when logged out (e.g. /api/me or /api/profile)."
+  check_url_uid_unknown: "We could not find the user id to put in place of {uid} in the session (the token is not a JWT). Give an address without the placeholder, or paste a JWT-style token in the Authorization field."
   check_url_unreachable: "We could not reach the check address or got an unexpected response. Check the address and try again."
   helper_no_token: "The helper code found no readable login token on this page. Your app may keep the session in a cookie JavaScript cannot read (httpOnly). Use token paste or email + password instead."
   helper_wrong_site: "You ran the helper code on a different site, not the one you verified. Try again in the tab where you are logged into your app."

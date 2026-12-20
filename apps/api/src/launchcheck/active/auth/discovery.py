@@ -21,7 +21,6 @@ herkesin verisini döndürüyorsa sahipsiz kayıtların hepsi iki hesapta da gö
 Değerler saklanmaz: yalnızca kimlik, alan ADLARI ve adresler (bellekte; rapora sayılar girer).
 """
 
-import base64
 import contextlib
 import json
 import logging
@@ -30,6 +29,7 @@ from typing import Any, Literal
 from urllib.parse import quote, urlsplit
 
 from launchcheck.active.auth.client import AuthedClient
+from launchcheck.active.auth.user_url import session_user_id, url_for_session
 from launchcheck.active.auth.vault import ACCOUNTS, Account, AuthSession, origin_of
 from launchcheck.active.discovery import SupabaseProject, discover
 from launchcheck.active.engine.client import ActiveResponse
@@ -38,7 +38,6 @@ from launchcheck.active.errors import ActiveRequestError, OutOfScopeError
 logger = logging.getLogger(__name__)
 
 ID_FIELDS = ("id", "uuid", "_id")
-USER_ID_CLAIMS = ("sub", "user_id", "uid", "id")
 LIST_WRAPPERS = ("data", "items", "results", "rows", "records", "list")
 ResourceKind = Literal["rest", "supabase"]
 
@@ -91,17 +90,7 @@ def _norm(name: str) -> str:
 
 def jwt_user_id(session: AuthSession) -> str | None:
     """Oturumdaki JWT'nin kullanıcı kimliği (imza doğrulanmaz; yalnızca okunur)."""
-    for value in session.secret_values():
-        parts = value.split(".")
-        if len(parts) != 3:
-            continue
-        with contextlib.suppress(ValueError, json.JSONDecodeError):
-            payload = json.loads(base64.urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4)))
-            if isinstance(payload, dict):
-                for claim in USER_ID_CLAIMS:
-                    if isinstance(payload.get(claim), str | int) and str(payload[claim]):
-                        return str(payload[claim])
-    return None
+    return session_user_id(session)
 
 
 def _json(response: ActiveResponse) -> Any:
@@ -225,10 +214,11 @@ class AccountDiscovery:
 
     async def alive(self, account: Account) -> bool:
         """Doğrulama adresi oturumla hâlâ açılıyor mu (kurulumdan bu yana düşmüş olabilir)."""
-        if not self._check_url:
+        url = self._url(account)
+        if not url:
             return True
         try:
-            response = await self._clients[account].get(self._check_url)
+            response = await self._clients[account].get(url)
         except (ActiveRequestError, OutOfScopeError):
             return True  # ağ hatası oturumun düştüğünü göstermez
         return not (response.status in (401, 403) or 300 <= response.status < 400)
@@ -238,18 +228,25 @@ class AccountDiscovery:
         listings: dict[Account, dict[str, _Listing]] = {}
         for account, client in self._clients.items():
             view = views[account]
-            me = await self._me(client)
+            me = await self._me(account, client)
             view.user_id = jwt_user_id(self._sessions[account]) or json_user_id(me)
             view.free_plan = plan_state(me, self._plan_fields, self._free_values)
             listings[account] = await self._collect(client, view)
         self._assign(views, listings)
         return views
 
-    async def _me(self, client: AuthedClient) -> Any:
-        if not self._check_url:
+    def _url(self, account: Account) -> str | None:
+        """Bu hesabın doğrulama adresi (`{uid}` varsa hesabın kimliğiyle doldurulur)."""
+        if not self._check_url or account not in self._sessions:
+            return self._check_url
+        return url_for_session(self._check_url, self._sessions[account])
+
+    async def _me(self, account: Account, client: AuthedClient) -> Any:
+        url = self._url(account)
+        if not url:
             return None
         with contextlib.suppress(ActiveRequestError, OutOfScopeError):
-            return _json(await client.get(self._check_url))
+            return _json(await client.get(url))
         return None
 
     def _candidate_endpoints(self, extra: list[str], client: AuthedClient) -> list[str]:

@@ -27,6 +27,7 @@ from typing import Any, Literal
 from urllib.parse import urlsplit
 
 from launchcheck.active.auth.client import session_headers
+from launchcheck.active.auth.user_url import url_for_session
 from launchcheck.active.auth.vault import (
     ACCOUNTS,
     Account,
@@ -73,6 +74,8 @@ CREDENTIALS_INVALID = "credentials_invalid"
 CHECK_URL_OUT_OF_SCOPE = "check_url_out_of_scope"
 # Token/yardımcı kod için doğrulama adresi gerekir (parolalı girişte otomatik bulunur)
 CHECK_URL_REQUIRED = "check_url_required"
+# Adreste {uid} var ama oturumda kullanıcı kimliği okunamadı (JWT değil): adres kurulamaz
+CHECK_URL_UID_UNKNOWN = "check_url_uid_unknown"
 # Web giriş formunda parola hiç yazılmadan biten sonuçlar (ör. sayfada giriş alanı yok): deneme
 # hakkından düşmez. Değer login.LOGIN_FORM_NOT_FOUND ile aynı (login bu modülü içe aktarıyor).
 NO_PASSWORD_TYPED = frozenset({"login_form_not_found"})
@@ -227,18 +230,26 @@ def _logged_out(status: int) -> bool:
 async def validate_first(
     get: Getter, check_url: str, sessions: list[AuthSession]
 ) -> tuple[AuthSession | None, str | None]:
-    """§2.2: adayları sırayla dener; ilk geçerli oturumu döndürür. Oturumsuz istek bir kez atılır:
-    adres oturumsuz da açılıyorsa hiçbir aday kanıtlanamaz."""
-    try:
-        anonymous, _ = await get(check_url, {})
-    except Exception:
-        return None, CHECK_URL_UNREACHABLE
-    if not _logged_out(anonymous):
-        return None, CHECK_URL_UNREACHABLE if anonymous >= 500 else CHECK_URL_NOT_PROTECTED
+    """§2.2: adayları sırayla dener; ilk geçerli oturumu döndürür. Oturumsuz istek adres başına bir
+    kez atılır: adres oturumsuz da açılıyorsa hiçbir aday kanıtlanamaz. Adreste `{uid}` varsa her
+    aday kendi kullanıcı kimliğiyle doldurulmuş adreste denenir."""
     error = SESSION_REJECTED
+    anonymous_ok: set[str] = set()
     for session in sessions:
+        url = url_for_session(check_url, session)
+        if url is None:
+            error = CHECK_URL_UID_UNKNOWN
+            continue
+        if url not in anonymous_ok:
+            try:
+                anonymous, _ = await get(url, {})
+            except Exception:
+                return None, CHECK_URL_UNREACHABLE
+            if not _logged_out(anonymous):
+                return None, CHECK_URL_UNREACHABLE if anonymous >= 500 else CHECK_URL_NOT_PROTECTED
+            anonymous_ok.add(url)
         try:
-            authed, _ = await get(check_url, session_headers(session, check_url))
+            authed, _ = await get(url, session_headers(session, url))
         except Exception:
             error = CHECK_URL_UNREACHABLE
             continue

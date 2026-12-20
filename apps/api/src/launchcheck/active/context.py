@@ -5,6 +5,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 from launchcheck.active.auth.client import AuthedClient
+from launchcheck.active.auth.user_url import url_for_session
 from launchcheck.active.auth.vault import ACCOUNTS, Account, AuthSession
 from launchcheck.active.discovery import Discovery, FirebaseProject, SupabaseProject
 from launchcheck.active.engine.canary import CanaryStore
@@ -79,6 +80,13 @@ class ActiveContext:
             for a in ACCOUNTS
             if a in self.sessions and self.session_state.get(a) == SessionState.VALID
         ]
+
+    def check_url_for(self, account: Account) -> str | None:
+        """Bu hesabın doğrulama adresi: `{uid}` yer tutucusu hesabın kimliğiyle doldurulur;
+        kimlik okunamazsa None."""
+        if not self.check_url or account not in self.sessions:
+            return self.check_url
+        return url_for_session(self.check_url, self.sessions[account])
 
     def authed(self, account: Account) -> AuthedClient:
         """Bu hesabın oturumuyla istemci. Oturum yoksa/düştüyse uygun "atlandı" sinyali."""

@@ -127,6 +127,7 @@ phase3_session_errors:
   provider_attempts_exceeded: "Bu hesap için mobil uygulama girişinde deneme hakkı doldu. Test hesabının parolasını kontrol edip yeni bir kurulum başlat ya da token yapıştırma yöntemini kullan."
   session_rejected: "Bu oturumla da giriş yapılmamış gibi yanıt geldi. Oturum süresi dolmuş ya da yanlış değer kopyalanmış olabilir; yeniden giriş yapıp tekrar dene."
   check_url_not_protected: "Verdiğin adres giriş yapmadan da açılıyor, bu yüzden oturumu doğrulayamadık. Giriş yapmadan açılmayan bir adres ver (ör. /api/me ya da /api/profile)."
+  check_url_uid_unknown: "Adresteki {uid} yerine koyacağımız kullanıcı kimliğini oturumda bulamadık (token bir JWT değil). Yer tutucusuz bir adres ver ya da Authorization alanına JWT biçimindeki token'ı yapıştır."
   check_url_unreachable: "Doğrulama adresine ulaşamadık ya da beklenmeyen bir yanıt geldi. Adresi kontrol edip tekrar dene."
   helper_no_token: "Yardımcı kod bu sayfada okunabilir bir giriş token'ı bulamadı. Uygulaman oturumu JavaScript'in okuyamadığı bir çerezde (httpOnly) tutuyor olabilir. Token yapıştırma ya da e-posta + parola seçeneğini kullan."
   helper_wrong_site: "Yardımcı kodu doğruladığın sitenin sekmesinde değil, başka bir sitede çalıştırdın. Uygulamanda giriş yapmış sekmede tekrar dene."

@@ -1027,7 +1027,7 @@
       "summaryWrite": "Yetki ve başkasının verisini değiştirme testleri için bir sonraki adımda \"uygulama API'ne yazma\" onayı vermen gerekir; her değişiklik hemen geri alınır.",
       "summaryFinds": "Aranan açıklar: başkasının kaydını okuma/değiştirme (IDOR), yetki yükseltme, fazladan alan kabul etme, ücretli özelliği ödemeden kullanma, çıkıştan sonra geçerli kalan oturum, değiştirilmiş kimlikle kabul edilen token.",
       "checkUrlLabel": "Gelişmiş: giriş yapmışken açılan adres",
-      "checkUrlHelp": "Genelde gerekmez: e-posta + parola ile girişte bu adresi kendimiz buluruz. Token ya da yardımcı kod kullanacaksan, giriş yapmadan açılmayan bir adres ver (en iyisi bir API adresi, ör. /api/me). İki test hesabının da kendi oturumuyla açabildiği bir adres olmalı: yalnızca A hesabına ait bir yol (ör. içinde A'nın kimliği geçen) B'yi doğrulatmaz.",
+      "checkUrlHelp": "Genelde gerekmez: e-posta + parola ile girişte bu adresi kendimiz buluruz. Token ya da yardımcı kod kullanacaksan, giriş yapmadan açılmayan bir adres ver (en iyisi bir API adresi, ör. /api/me). İki test hesabının da kendi oturumuyla açabildiği bir adres olmalı. Kullanıcı kimliği yolda geçiyorsa (ör. /users/kimlik) kimliğin yerine '{uid}' yaz: her hesabın adresini o hesabın kimliğiyle biz doldururuz, ayrıca B hesabının A'nın adresini açıp açamadığını da deneriz.",
       "checkUrlPlaceholder": "https://siten.com/api/me",
       "checkUrlSave": "Kaydet",
       "checkUrlChange": "Değiştir",
