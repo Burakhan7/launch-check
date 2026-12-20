@@ -2,6 +2,7 @@
 
 apk.secrets.leaked_key:
   title: "A secret API key is inside your app"
+  passed_title: "No secret API keys inside the app"
   description: "The app file (APK) contains a key that should only live on a server (e.g. OpenAI, Stripe, Clerk, AWS). Anyone who downloads the APK can unpack it in minutes and read this key."
   why_it_matters: "With this key someone can act on your behalf: run up your AI bill, or reach your payment system or data. As long as the app can be downloaded, the key is public; obfuscating the code doesn't prevent this."
   fix_steps:
@@ -21,6 +22,7 @@ apk.secrets.leaked_key:
 
 apk.secrets.google_api_key:
   title: "Google API key found, check its restrictions"
+  passed_title: "No Google API key inside the app"
   description: "The app contains a Google API key (starting with AIza...). If you use Firebase this is usually normal: the key from google-services.json is designed to be embedded in the app."
   why_it_matters: "A key in the same format could belong to Gemini, Google Maps or another paid Google service. An unrestricted key can be used by others in their own projects, and the bill comes to you."
   fix_steps:
@@ -36,6 +38,7 @@ apk.secrets.google_api_key:
 
 apk.secrets.service_role:
   title: "Your Supabase admin key is inside the app"
+  passed_title: "No Supabase admin key inside the app"
   description: "The app contains Supabase's service_role key. This key bypasses every security rule (RLS) in your database."
   why_it_matters: "Anyone who downloads the APK can extract this key and read, change and delete all of your users' data."
   fix_steps:
@@ -52,6 +55,7 @@ apk.secrets.service_role:
 
 apk.build.debuggable:
   title: "The app was built in debug mode"
+  passed_title: "The app isn't built in debug mode"
   description: "The app's manifest contains android:debuggable=\"true\". This setting is meant for development only."
   why_it_matters: "Someone with access to the phone can interfere with the running app, read its memory and reach the data it stores (including sign-in data). Google Play doesn't accept debuggable apps."
   fix_steps:
@@ -64,6 +68,7 @@ apk.build.debuggable:
 
 apk.build.debug_certificate:
   title: "The app is signed with a developer (debug) certificate"
+  passed_title: "The app is signed with a real release certificate"
   description: "The APK is signed with the 'Android Debug' certificate that Android generates automatically. This certificate is for development only."
   why_it_matters: "Google Play doesn't accept debug-signed apps. The certificate is also different on every developer machine, so users can't install your next version as an update."
   fix_steps:
@@ -78,6 +83,7 @@ apk.build.debug_certificate:
 
 apk.build.flutter_debug:
   title: "The Flutter app was built in debug mode"
+  passed_title: "The Flutter build is in release mode"
   description: "The APK contains kernel_blob.bin, a file specific to Flutter debug builds. This means the app was built in development mode, not release mode."
   why_it_matters: "Flutter apps in debug mode run much slower, may show a 'DEBUG' banner, and their Dart code is easy to read. Google Play usually rejects such builds."
   fix_steps:
@@ -90,6 +96,7 @@ apk.build.flutter_debug:
 
 apk.build.rn_dev_mode:
   title: "The React Native / Expo app was built in development mode"
+  passed_title: "The React Native / Expo build is in release mode"
   description: "The APK doesn't contain the app's JavaScript code (bundle), or it includes the Expo development tool (dev client). Such builds are designed to load code from the developer's computer."
   why_it_matters: "Users' phones don't have a development server, so the app won't open or will show an error screen. Dev client builds also include the developer menu and tools."
   fix_steps:
@@ -104,6 +111,7 @@ apk.build.rn_dev_mode:
 
 apk.network.localhost_urls:
   title: "The app still contains your development machine's address"
+  passed_title: "No development machine addresses left in the app"
   description: "The app contains addresses like localhost, 127.0.0.1, 10.0.2.2 (the Android emulator) or 192.168.x.x that only work in a development environment."
   why_it_matters: "These addresses don't work on your users' phones. If the app sends requests to them, features like sign-in, sign-up or loading data are broken for real users."
   fix_steps:
@@ -118,6 +126,7 @@ apk.network.localhost_urls:
 
 apk.network.staging_urls:
   title: "Test/staging server addresses are in the app"
+  passed_title: "No test/staging server addresses"
   description: "The app contains server addresses belonging to development environments such as staging, dev or test."
   why_it_matters: "The app may be sending real users' data to a test server, or features may break when the test environment is shut down. You can't recall a published app version; users keep old versions for a long time."
   fix_steps:
@@ -131,7 +140,8 @@ apk.network.staging_urls:
 
 apk.network.cleartext:
   title: "The app allows unencrypted (HTTP) connections"
-  description: "The app's settings allow unencrypted HTTP traffic (usesCleartextTraffic or the network security config), or the app contains API addresses starting with http://."
+  passed_title: "The app only uses encrypted (HTTPS) connections"
+  description: "What we found: {reason_text}. {evidence_note}"
   why_it_matters: "On an unencrypted connection, someone on the same network (e.g. café Wi-Fi) can see or alter users' sign-in data, tokens and other data."
   fix_steps:
     - "Change every API address to https://."
@@ -142,9 +152,19 @@ apk.network.cleartext:
     1. Find every http:// API address in the code and replace it with https://.
     2. Remove the usesCleartextTraffic setting from AndroidManifest.xml.
     3. If I need HTTP to a local server during development, limit it with a network_security_config that applies only to debug builds.
+  fragments:
+    manifest_uses_cleartext_traffic: "android:usesCleartextTraffic=\"true\" is on in AndroidManifest.xml"
+    default_for_old_target_sdk: "the target Android version (targetSdk) is below 28, so Android allows unencrypted traffic by default"
+    network_security_config_base: "the network security config allows unencrypted traffic to every address"
+    network_security_config_domains: "the network security config allows unencrypted traffic to these domains: {domains}"
+    http_api_urls: "the app contains API addresses starting with http://: {urls}"
+    generic: "the app allows unencrypted HTTP traffic"
+    note_http_urls: "Requests to these addresses may be going out unencrypted right now, which is why this is rated high."
+    note_setting_only: "We found no API address starting with http:// in the app, so there's no sign that traffic goes out unencrypted today. But while the setting stays on, an http:// address added by mistake later won't be blocked."
 
 apk.sdk.target_too_low:
   title: "The app's target Android version is too low for Google Play"
+  passed_title: "Target Android version meets Google Play's minimum"
   description: "The app's targetSdkVersion is below the minimum Google Play requires for new apps and updates."
   why_it_matters: "Google Play won't accept this app or its update. The security and privacy protections of newer Android versions also won't apply to your app."
   fix_steps:
@@ -159,6 +179,7 @@ apk.sdk.target_too_low:
 
 apk.manifest.allow_backup:
   title: "App data is open to automatic backup"
+  passed_title: "App data is excluded from automatic backup"
   description: "The app has android:allowBackup on (or unset, which means on by default). The data the app stores can then be copied into device backups."
   why_it_matters: "If your app stores sign-in tokens, session data or personal data, these can be extracted from backups or moved to another device. That can leave the account signed in on another device."
   fix_steps:
@@ -173,6 +194,7 @@ apk.manifest.allow_backup:
 
 apk.manifest.exported_components:
   title: "Some app components are open to other apps"
+  passed_title: "No unprotected components open to other apps"
   description: "The app has components (activity, service, receiver, provider) with exported=\"true\" that aren't protected by an intent-filter or a permission. Other apps on the phone can launch them directly."
   why_it_matters: "A malicious app can trigger these components to open your app's internal screens, reach its data or make it perform actions."
   fix_steps:
@@ -187,6 +209,7 @@ apk.manifest.exported_components:
 
 apk.permissions.sensitive:
   title: "The app requests sensitive permissions"
+  passed_title: "No sensitive permissions requested"
   description: "The app requests sensitive permissions such as SMS, call log, contacts, background location, all-files access or listing installed apps."
   why_it_matters: "Google Play restricts most of these permissions; using them requires a special declaration form and a valid reason, otherwise the app is rejected or removed. Users also distrust apps that ask for unnecessary permissions."
   fix_steps:
@@ -201,6 +224,7 @@ apk.permissions.sensitive:
 
 apk.logging.sensitive_log:
   title: "The app may be writing sensitive data to logs"
+  passed_title: "No code found that logs sensitive data"
   description: "The app's code has log calls (Log.d, System.out.println, etc.) containing words like token, password or secret key. This is a heuristic check and may be a false alarm."
   why_it_matters: "Logs can be read on the device with other tools and can end up in crash reports. If a token or password is logged, it can lead to account takeover."
   fix_steps:
@@ -236,6 +260,7 @@ apk.manifest.example_package:
 
 apk.secrets.db_connection_string:
   title: "Your database password is inside the app file"
+  passed_title: "No database password inside the app file"
   description: "The app file (APK) contains a database connection address with a username and password ({kind}, {provider_domain}). Anyone who downloads the APK can unpack it and read this address."
   why_it_matters: "With this address anyone can connect to your database directly: read, change or delete all user data. None of your app's security rules (including RLS) can stop this connection, and obfuscating the code doesn't hide the address."
   fix_steps:

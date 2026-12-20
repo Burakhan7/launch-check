@@ -683,3 +683,7 @@ Kaçırabilir: kendi sertifika doğrulamasını (pinning) yapan uygulamalar da r
 
 Yakalar: 2000 karakter yakınında "openweathermap" geçen 32 haneli küçük harf hex değer (orta).
 Kaçırabilir: anahtarı adresten uzak bir dosyada veya parçalara bölünmüş tutan uygulamalar; aynı yakınlıkta duran başka bir 32 haneli hex (ör. md5) yanlış pozitif verebilir.
+## Sunucu (API modu) taraması — APK raporundan
+
+Yakalar: APK string'lerindeki `https://` adreslerinden, bilinen servis alan adları (Google/Firebase, Supabase, analitik, sosyal ağlar, CDN, ödeme…) elendikten sonra kalan en fazla 5 host (`meta.backend_hosts`; AWS API Gateway/Lambda URL host'ları korunur). Kullanıcı birini seçince web taraması API modunda çalışır: sadece `api_relevant` check'ler (güvenlik başlıkları, HTTPS, açık dosyalar, API dokümanı, origin, anahtarlar); kök adresin 4xx/5xx dönmesi taramayı durdurmaz, bot duvarı durdurur.
+Kaçırabilir: adresini kodda parça parça kuran uygulamalar ve listede olmayan üçüncü taraf servisler (kullanıcıya aday olarak görünebilir, taranması zararsızdır); API'nin kökte değil `/api` altında sunduğu başlıklar.

@@ -8,7 +8,7 @@ from typing import Any, Protocol
 
 import httpx
 
-from launchcheck.checks.base import ScanContext, TargetType
+from launchcheck.checks.base import SCAN_MODE_API, ScanContext, TargetType
 from launchcheck.collectors.base import CollectorError
 from launchcheck.collectors.fetcher import FetchError, FetchResult, SafeFetcher
 from launchcheck.collectors.platform import backend_hints, detect_platforms
@@ -166,11 +166,12 @@ def is_bot_challenge(res: FetchResult) -> bool:
     return any(marker in head for marker in BOT_CHALLENGE_MARKERS)
 
 
-def raise_for_unscannable(main: FetchResult) -> None:
-    """Ana sayfa hata veya bot doğrulama sayfası dönüyorsa yanıltıcı rapor üretme."""
+def raise_for_unscannable(main: FetchResult, mode: str | None = None) -> None:
+    """Ana sayfa hata veya bot doğrulama sayfası dönüyorsa yanıltıcı rapor üretme. API modunda
+    kök adresin 404/401 dönmesi normaldir: başlıklar ve açık dosya kontrolleri yine anlamlı."""
     if is_bot_challenge(main):
         raise CollectorError("site_blocked_bot")
-    if main.status >= HTTP_ERROR_MIN:
+    if main.status >= HTTP_ERROR_MIN and mode != SCAN_MODE_API:
         raise CollectorError("site_http_error")
 
 
@@ -194,7 +195,7 @@ class WebCollector:
     async def collect(self, scan_id: uuid.UUID, args: dict[str, Any]) -> ScanContext:
         fetcher = self._new_fetcher()
         try:
-            return await self._collect(fetcher, str(args["url"]))
+            return await self._collect(fetcher, str(args["url"]), args.get("mode"))
         except FetchError as exc:
             await fetcher.aclose()
             raise CollectorError(exc.code) from exc
@@ -202,9 +203,9 @@ class WebCollector:
             await fetcher.aclose()
             raise
 
-    async def _collect(self, fetcher: SafeFetcher, url: str) -> WebContext:
+    async def _collect(self, fetcher: SafeFetcher, url: str, mode: str | None = None) -> WebContext:
         main = await fetcher.fetch(url, self._settings.max_html_bytes)
-        raise_for_unscannable(main)
+        raise_for_unscannable(main, mode)
         html = main.text
         page = extract_html_scripts(html, main.final_url)
         scripts = [
@@ -234,6 +235,8 @@ class WebCollector:
             **signals.flags(),
             **backend_hints(sources),
         }
+        if mode == SCAN_MODE_API:
+            meta["scan_mode"] = SCAN_MODE_API
         return WebContext(
             target_type=TargetType.WEB,
             target_label=normalize_target_url(url).origin,

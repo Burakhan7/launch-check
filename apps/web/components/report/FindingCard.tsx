@@ -95,7 +95,9 @@ export function FindingCard({ finding, defaultOpen }: { finding: Finding; defaul
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h4 className="font-semibold text-brand">{t("fixPrompt")}</h4>
-                <p className="text-xs text-muted">{t("fixPromptHint")}</p>
+                <p className="text-xs text-muted">
+                  {t(finding.check_id.startsWith("apk.") ? "fixPromptHintApp" : "fixPromptHint")}
+                </p>
               </div>
               <CopyButton
                 text={finding.fix_prompt}

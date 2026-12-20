@@ -23,6 +23,7 @@ from launchcheck.collectors.web_collector import WebContext
 @register
 class LeakedKey(WebCheck):
     id = "web.secrets.leaked_key"
+    api_relevant = True
     category = Category.SECURITY
     default_severity = Severity.CRITICAL
 
@@ -42,6 +43,7 @@ class GoogleApiKey(WebCheck):
     """Firebase web config anahtarları public'tir; ama aynı format Gemini vb. anahtar olabilir."""
 
     id = "web.secrets.google_api_key"
+    api_relevant = True
     category = Category.SECURITY
     default_severity = Severity.MEDIUM
 
@@ -56,6 +58,7 @@ class GoogleApiKey(WebCheck):
 @register
 class ServiceRole(WebCheck):
     id = "web.secrets.service_role"
+    api_relevant = True
     category = Category.SECURITY
     default_severity = Severity.CRITICAL
 
@@ -73,6 +76,7 @@ class DbConnectionString(WebCheck):
     kanıta hiçbir biçimde girmez (mask_secret de kullanılmaz)."""
 
     id = "web.secrets.db_connection_string"
+    api_relevant = True
     category = Category.SECURITY
     default_severity = Severity.CRITICAL
 
