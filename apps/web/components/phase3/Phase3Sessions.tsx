@@ -534,6 +534,59 @@ function AdvancedMethods({
   );
 }
 
+// Mobil uygulamada (web giriş sayfası yok) token'ı almak için sağlayıcıya göre debug kodu.
+// Kod değil kullanıcının kendi uygulamasında çalışır; değer hiçbir yere gönderilmez.
+const TOKEN_SNIPPETS: { id: string; code: string }[] = [
+  {
+    id: "firebaseFlutter",
+    code: "final token = await FirebaseAuth.instance.currentUser?.getIdToken(true);\ndebugPrint('TOKEN: $token');",
+  },
+  {
+    id: "firebaseJs",
+    code: "const token = await auth().currentUser?.getIdToken(true);\nconsole.log('TOKEN', token);",
+  },
+  {
+    id: "supabaseFlutter",
+    code: "debugPrint('TOKEN: ${Supabase.instance.client.auth.currentSession?.accessToken}');",
+  },
+  {
+    id: "supabaseJs",
+    code: "const { data } = await supabase.auth.getSession();\nconsole.log('TOKEN', data.session?.access_token);",
+  },
+  {
+    id: "clerk",
+    code: "const { getToken } = useAuth();\nconsole.log('TOKEN', await getToken());",
+  },
+  {
+    id: "auth0",
+    code: "const { getCredentials } = useAuth0();\nconsole.log('TOKEN', (await getCredentials())?.accessToken);",
+  },
+];
+
+/** Token yapıştırma rehberi: web'de geliştirici araçları, mobilde sağlayıcıya göre tek satır. */
+function TokenGuide() {
+  const t = useTranslations("Phase3.sessions");
+  return (
+    <details className="rounded-xl border border-line p-3 text-xs">
+      <summary className="cursor-pointer font-semibold">{t("tokenGuideTitle")}</summary>
+      <div className="mt-2 flex flex-col gap-2">
+        <p>{t("tokenGuideWeb")}</p>
+        <p>{t("tokenGuideMobile")}</p>
+        {TOKEN_SNIPPETS.map((snippet) => (
+          <div key={snippet.id} className="flex flex-col gap-1">
+            <span className="font-medium">{t(`tokenGuide.${snippet.id}`)}</span>
+            <pre className="overflow-x-auto rounded-lg bg-surface p-2 font-mono">
+              <code>{snippet.code}</code>
+            </pre>
+          </div>
+        ))}
+        <p>{t("tokenGuideOwnApi")}</p>
+        <p className="text-muted">{t("tokenGuideSafety")}</p>
+      </div>
+    </details>
+  );
+}
+
 function TokenForm({
   account,
   setup,
@@ -576,6 +629,7 @@ function TokenForm({
   return (
     <form onSubmit={submit} className="flex flex-col gap-2">
       <p className="text-xs text-muted">{t("tokenHelp")}</p>
+      <TokenGuide />
       <label htmlFor={`${id}-auth`} className="text-sm">
         {t("authorizationLabel")}
       </label>

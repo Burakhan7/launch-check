@@ -1043,7 +1043,20 @@
         "helper": "Yardımcı kod",
         "password": "E-posta + parola"
       },
-      "tokenHelp": "Uygulamana bu hesapla giriş yap, tarayıcının geliştirici araçlarında (Ağ sekmesi) bir API isteğini seç ve Authorization başlığını ya da Cookie satırını kopyala. Parola vermezsin.",
+      "tokenHelp": "Bu hesapla giriş yapmış hâldeki oturum token'ını (Authorization başlığı) ya da çerez satırını yapıştır. Parola vermezsin.",
+      "tokenGuideTitle": "Token nasıl alınır?",
+      "tokenGuideWeb": "Web uygulaması: bu hesapla giriş yap, tarayıcının geliştirici araçlarında (Ağ sekmesi) bir API isteğini seç ve Authorization başlığını ya da Cookie satırını kopyala.",
+      "tokenGuideMobile": "Mobil uygulama: uygulamanın debug build'ine kullandığın giriş servisine göre aşağıdaki satırı geçici olarak ekle, test hesabıyla giriş yap ve konsolda çıkan değeri kopyala.",
+      "tokenGuide": {
+        "firebaseFlutter": "Firebase Auth (Flutter)",
+        "firebaseJs": "Firebase Auth (React Native)",
+        "supabaseFlutter": "Supabase (Flutter)",
+        "supabaseJs": "Supabase (React Native / JS)",
+        "clerk": "Clerk (React Native / Expo)",
+        "auth0": "Auth0 (React Native)"
+      },
+      "tokenGuideOwnApi": "Kendi giriş API'n varsa: giriş isteğinin yanıtındaki token'ı ya da uygulamanın sonraki isteklere eklediği Authorization başlığını kullan.",
+      "tokenGuideSafety": "Satırı iş bitince sil ve yayın build'ine koyma. Token'ı sadece bu alana yapıştır; Firebase ve Supabase token'ları yaklaşık 1 saat geçerli, taramayı hemen başlat.",
       "authorizationLabel": "Authorization değeri (ör. Bearer eyJ…)",
       "cookieLabel": "Cookie satırı (ör. session=…; csrf=…)",
       "verify": "Doğrula",
