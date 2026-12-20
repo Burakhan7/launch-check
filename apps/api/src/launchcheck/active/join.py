@@ -11,7 +11,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from launchcheck.checks.shared.dev_urls import KNOWN_SAFE_HOSTS, is_non_prod_host
-from launchcheck.collectors.platform import is_non_api
+from launchcheck.checks.shared.non_api_hosts import is_non_api
 
 _DEV_WORDS = ("staging", "stage", "dev", "develop", "development", "test", "qa", "uat", "local")
 _LOCAL = {"localhost", "127.0.0.1", "0.0.0.0", "10.0.2.2", "10.0.3.2"}  # noqa: S104

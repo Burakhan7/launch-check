@@ -207,7 +207,7 @@ async def test_payment_kind_adds_payment_fix_step(lang: str) -> None:
         check.id, lang, check.text_params({"kind": "openai"}, fragment_fn(check.id, lang))
     )
     assert len(text.fix_steps) == len(plain.fix_steps) + 1
-    assert "Clerk" in text.description
+    assert "iyzico" in text.description
     assert IYZI_VALUE not in json.dumps(finding.evidence)
 
 
