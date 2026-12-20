@@ -20,6 +20,7 @@ import { FindingCard } from "./FindingCard";
 import { ScanProgress } from "./ScanProgress";
 import { CategoryBar, SCORE_COLOR, ScoreRing } from "./Score";
 import { BackendSurfaceMap } from "./BackendSurfaceMap";
+import { BackendHosts, startBackendScan } from "./BackendHosts";
 
 type LoadState =
   | { kind: "loading" }
@@ -150,6 +151,12 @@ function Report({ report }: { report: ScanReport }) {
       {report.surface && report.surface.hosts.length > 0 && (
         <BackendSurfaceMap surface={report.surface} />
       )}
+      {report.meta.scan_mode === "api" && (
+        <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted">
+          {t("apiModeNotice")}
+        </p>
+      )}
+      {!sample && report.target_type === "apk" && <BackendHosts report={report} />}
       {!sample && canStartDeep(report) && <StartDeepScan report={report} />}
 
       <section className="flex flex-col gap-4">
@@ -333,7 +340,10 @@ function RescanButton({ report }: { report: ScanReport }) {
   async function rescan() {
     setBusy(true);
     try {
-      const { scan_id } = await startWebScan(report.target_label, locale);
+      const apk = String(report.meta.source_apk_scan_id ?? "");
+      const { scan_id } = apk
+        ? await startBackendScan(report.target_label, locale, apk)
+        : await startWebScan(report.target_label, locale);
       router.push(`/report/${scan_id}`);
     } catch {
       setBusy(false);

@@ -147,6 +147,31 @@ async def test_unscannable_home_page(
         assert exc.value.code == code
 
 
+async def test_api_mode_accepts_error_root_but_not_bot_wall() -> None:
+    """APK'dan bulunan sunucu: kök adresin 404 dönmesi normal, bot duvarı yine durdurur."""
+    with respx.mock(assert_all_called=False) as router:
+        router.get(f"{SITE}/").mock(
+            return_value=httpx.Response(
+                404, json={"detail": "Not Found"}, headers={"server": "uvicorn"}
+            )
+        )
+        router.route().mock(return_value=httpx.Response(404))
+        ctx = await collector().collect(uuid.uuid4(), {"url": f"{SITE}/", "mode": "api"})
+        try:
+            assert ctx.meta["scan_mode"] == "api"
+        finally:
+            await ctx.aclose()
+    with respx.mock:
+        respx.get(f"{SITE}/").mock(
+            return_value=httpx.Response(
+                403, text=CF_CHALLENGE, headers={"content-type": "text/html"}
+            )
+        )
+        with pytest.raises(CollectorError) as exc:
+            await collector().collect(uuid.uuid4(), {"url": f"{SITE}/", "mode": "api"})
+        assert exc.value.code == "site_blocked_bot"
+
+
 # --- İç sayfa taraması
 
 HOME_LINKS = (Path(__file__).parent.parent / "fixtures" / "web" / "collector_home.html").read_text(

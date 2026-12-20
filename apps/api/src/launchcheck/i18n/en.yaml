@@ -25,6 +25,7 @@ errors:
   site_http_error: "The site's home page returned an error (4xx/5xx). Make sure the site is online and the address is correct."
   consent_required: "To start the scan, you need to confirm that you own this app."
   link_not_found: "We couldn't find that website report. Paste the full report link."
+  host_not_in_apk: "This server isn't among the servers the app talks to in the APK report. Pick one from the list."
   invalid_file_type: "You can only upload .apk files."
   invalid_apk: "This file doesn't look like a valid Android app (APK)."
   apk_too_large: "The file is too large. You can upload APKs up to 150 MB."
