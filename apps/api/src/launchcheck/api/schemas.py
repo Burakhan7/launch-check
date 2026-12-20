@@ -12,6 +12,8 @@ from launchcheck.security.url import MAX_URL_LENGTH
 
 class WebScanRequest(BaseModel):
     url: str = Field(min_length=1, max_length=MAX_URL_LENGTH)
+    # APK raporundan "bu sunucuyu da tara": API modunda tarar, iki raporu birbirine bağlar.
+    apk_scan_id: str = Field(default="", max_length=200)
 
 
 class ScanCreated(BaseModel):

@@ -12,6 +12,7 @@ from launchcheck.checks.base import Category, Finding, FragmentFn, Severity
 from launchcheck.checks.registry import register
 from launchcheck.checks.shared.secret_patterns import (
     GOOGLE_API_KEY_PATTERN,
+    SecretHit,
     connection_evidence,
     connection_findings_meta,
     leaked_key_text_params,
@@ -47,10 +48,24 @@ class GoogleApiKey(ApkCheck):
 
     async def check(self, ctx: ApkContext) -> list[Finding]:
         return [
-            self.finding(to_evidence(hit))
+            self.finding(to_evidence(hit), severity=_google_key_severity(hit))
             for hit in cached_secrets(ctx)
             if hit.pattern_id == GOOGLE_API_KEY_PATTERN
         ]
+
+
+def _google_key_severity(hit: SecretHit) -> Severity | None:
+    """Sadece res/values*/strings.xml'de duran anahtar, google-services eklentisinin oraya
+    yazdığı Firebase anahtarıdır (uygulamaya gömülmek üzere tasarlanmış): düşük. Kodda veya
+    asset'lerde de geçiyorsa başka bir Google servisine ait olabilir: varsayılan (orta)."""
+    files = [loc.file for loc in hit.locations]
+    if files and all(_is_values_strings(f) for f in files):
+        return Severity.LOW
+    return None
+
+
+def _is_values_strings(path: str) -> bool:
+    return path.startswith("res/values") and path.endswith("/strings.xml")
 
 
 @register

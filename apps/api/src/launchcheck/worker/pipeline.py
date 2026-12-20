@@ -42,7 +42,8 @@ async def _collect_and_check(
     collector = cfg.resolve_collector(scan.target_type)
     ctx = await collector.collect(scan.id, args)
     try:
-        checks = cfg.registry.for_target(scan.target_type, scan.phase)
+        mode = (scan.options or {}).get("mode")
+        checks = cfg.registry.for_scan(scan.target_type, scan.phase, mode)
         return ctx, await run_checks(ctx, checks)
     finally:
         await ctx.aclose()

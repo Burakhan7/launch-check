@@ -24,6 +24,7 @@ def _csp(ctx: WebContext) -> str:
 @register
 class HstsMissing(WebCheck):
     id = "web.headers.hsts_missing"
+    api_relevant = True
     category = Category.SECURITY
     default_severity = Severity.MEDIUM
 
@@ -59,6 +60,7 @@ class FrameOptionsMissing(WebCheck):
 @register
 class NosniffMissing(WebCheck):
     id = "web.headers.nosniff_missing"
+    api_relevant = True
     category = Category.SECURITY
     default_severity = Severity.LOW
 
@@ -71,6 +73,7 @@ class NosniffMissing(WebCheck):
 @register
 class ServerVersionLeak(WebCheck):
     id = "web.headers.server_version_leak"
+    api_relevant = True
     category = Category.SECURITY
     default_severity = Severity.LOW
 

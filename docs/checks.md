@@ -687,3 +687,8 @@ Kaçırabilir: e-postasını resim veya form olarak veren politikalar.
 ### apk.links.assetlinks_invalid
 Yakalar: `autoVerify="true"` intent-filter host'unda assetlinks.json yok (200 dışı, yönlendirme izlenmez), JSON değil veya `handle_all_urls` ile bu paket adını listelemiyor.
 Kaçırabilir: SHA-256 parmak izi uyuşmazlığı (APK imzası ile Play imzası farklı olabilir, karşılaştırılmaz); joker (`*.`) host'lar.
+
+## Sunucu (API modu) taraması — APK raporundan
+
+Yakalar: APK string'lerindeki `https://` adreslerinden, bilinen servis alan adları (Google/Firebase, Supabase, analitik, sosyal ağlar, CDN, ödeme…) elendikten sonra kalan en fazla 5 host (`meta.backend_hosts`; AWS API Gateway/Lambda URL host'ları korunur). Kullanıcı birini seçince web taraması API modunda çalışır: sadece `api_relevant` check'ler (güvenlik başlıkları, HTTPS, açık dosyalar, API dokümanı, origin, anahtarlar); kök adresin 4xx/5xx dönmesi taramayı durdurmaz, bot duvarı durdurur.
+Kaçırabilir: adresini kodda parça parça kuran uygulamalar ve listede olmayan üçüncü taraf servisler (kullanıcıya aday olarak görünebilir, taranması zararsızdır); API'nin kökte değil `/api` altında sunduğu başlıklar.

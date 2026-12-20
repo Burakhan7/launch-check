@@ -31,6 +31,7 @@ from launchcheck.collectors.apk_strings import (
     printable_strings,
     smali_const_strings,
 )
+from launchcheck.collectors.backend_hosts import backend_hosts
 from launchcheck.collectors.base import CollectorError
 from launchcheck.collectors.fetcher import SafeFetcher
 from launchcheck.collectors.platform import api_endpoints, backend_hints
@@ -337,6 +338,9 @@ class ApkCollector:
         endpoints = api_endpoints(texts)
         if endpoints:
             meta["api_endpoints"] = endpoints
+        hosts = backend_hosts(texts)
+        if hosts:
+            meta["backend_hosts"] = hosts
         return meta
 
 
