@@ -190,7 +190,7 @@ Yakalar: 320/375 px'te layout viewport genişliği (`clientWidth`) 4 px'ten fazl
 Kaçırabilir: sadece etkileşimle açılan öğelerin taşması; viewport etiketi olmayan sayfalar (sayfa 980 px'te çizilir, viewport_missing'in konusu).
 
 ### web.mobile.overlapping_elements
-Yakalar: kendi metni olan veya metinli etkileşimli görünür öğelerden ikisinin kesişimi küçük olanın alanının yarısından fazlaysa (iç içe öğeler, fixed/sticky katmanlar, aria-hidden, metni boş link/düğme ve kapalı `<details>` içeriği hariç; satır içi öğede satır kutuları ayrı ayrı karşılaştırılır); aynı öğe çifti tüm sayfalarda bir kez sayılır.
+Yakalar: kendi metni olan veya metinli etkileşimli görünür öğelerden ikisinin kesişimi küçük olanın alanının yarısından fazlaysa (iç içe öğeler, fixed/sticky katmanlar, `aria-hidden`/`role=img`/`svg` içindeki metin, metni boş link/düğme, kapalı `<details>` içeriği ve aynı metnin aynı yerdeki iki kopyası hariç; satır içi öğede satır kutuları ayrı ayrı karşılaştırılır); aynı öğe çifti tüm sayfalarda bir kez sayılır.
 Kaçırabilir: metni görsel olarak üst üste binen ama kutuları kesişmeyen durumlar (ör. negatif harf aralığı); bilinçli tasarlanmış üst üste rozetler yanlış pozitif olabilir.
 
 ### web.mobile.cta_below_fold
@@ -198,11 +198,11 @@ Yakalar: mobil ana sayfada menü dışındaki ilk "btn/cta/primary" sınıflı v
 Kaçırabilir: CTA'sı bu sınıf adlarını kullanmayan ve hero dışında duran sayfalar (CTA bulunamazsa bulgu üretilmez).
 
 ### web.mobile.tap_targets_small
-Yakalar: mobilde 24×24 px'ten küçük en az 3 tıklanabilir öğe olan sayfalar (cümle içindeki satır içi linkler WCAG istisnası gereği hariç).
+Yakalar: mobilde 24×24 px'ten küçük en az 3 tıklanabilir öğe olan sayfalar (cümle içindeki satır içi linkler WCAG istisnası gereği hariç; alt piksel yuvarlaması için 23,5 px ve üstü yeterli sayılır).
 Kaçırabilir: yeterince büyük ama birbirine çok yakın hedefler (aralık ölçülmez).
 
 ### web.ux.custom_404_missing
-Yakalar: Faz 1'in rastgele yolu render edildiğinde nginx/Apache/Express/Vercel/Netlify/IIS varsayılan sayfası veya 15 kelimeden kısa ve ana sayfa linki olmayan sayfa.
+Yakalar: Faz 1'in rastgele yolu render edildiğinde nginx/Apache/Express/Vercel/Netlify/IIS/Firebase Hosting/GitHub Pages varsayılan sayfası veya 15 kelimeden kısa ve ana sayfa linki olmayan sayfa.
 Kaçırabilir: 200 ile ana sayfayı gösteren SPA'lar (soft 404; bu check'in konusu değil) ve varsayılan sayfası listede olmayan sunucular.
 
 ### web.ux.offline_breaks_page
@@ -394,7 +394,7 @@ Yakalar: kayıt formunda türü `email` olmayan e-posta alanları, `tel` olmayan
 Kaçırabilir: alan türünü adından/etiketinden çıkaramadığımız alanlar ("Kullanıcı bilgisi" gibi genel etiketler), JS ile maskelenmiş özel giriş bileşenleri.
 
 ### web.funnel.price_hidden
-Yakalar: ücretli plan sinyali (fiyat sayfası adresi, "premium/abonelik/satın al/pricing/upgrade" kelimeleri veya sitede fiyat) var ama fiyat görünen en yakın sayfa ana sayfadan 2+ tık uzakta ya da hiçbir sayfada fiyat yok. Fiyat yerine "teklif alın / satış ekibiyle görüşün" diyen sayfalarda low.
+Yakalar: ücretli plan sinyali (fiyat sayfası adresi, "premium/abonelik/satın al/pricing/upgrade" kelimeleri veya sitede fiyat) var ama fiyat görünen en yakın sayfa ana sayfadan 2+ tık uzakta ya da hiçbir sayfada fiyat yok. Fiyat yerine "teklif alın / satış ekibiyle görüşün" diyen sayfalarda low. Fiyat sayfası ürünü ücretsiz diyorsa ve hiçbir sayfada fiyat yoksa bulgu yok (bedava ürün).
 Kaçırabilir: fiyatı görselde veya PDF'te gösteren siteler (yanlış pozitif olabilir), render'ın açmadığı derin sayfalardaki fiyatlar.
 
 ### web.funnel.vat_excluded_price

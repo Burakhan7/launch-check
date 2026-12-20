@@ -385,6 +385,37 @@ async def test_test_data_three_matches_is_medium() -> None:
     assert texts == ["deneme", "asdf", "Lorem ipsum dolor", "foo"]
 
 
+# macremote.io gece taraması (20 Ara 2026) ve bilinen sorun A2: cümle içindeki "dummy",
+# "sample", "test" test verisi değildir; kısa etiketin başındaki ise hâlâ sayılır.
+@pytest.mark.parametrize(
+    "html",
+    [
+        "<title>Headless Mac Display With No Dummy Plug Needed | Vesper</title>",
+        "<h3>What is a headless Mac, and why the dummy plug?</h3>",
+        "<ul><li><span>No dummy plug</span> A headless Mac mini gets its display.</li></ul>",
+        '<a href="/r">See a sample report</a>',
+        "<h2>Run your test suite from the phone</h2>",
+    ],
+)
+async def test_test_data_word_inside_sentence_no_finding(html: str) -> None:
+    page = f"<html><head>{html if html.startswith('<title') else ''}</head><body><main>"
+    page += ("" if html.startswith("<title") else html) + "</main></body></html>"
+    assert await run(TestDataInProduction, corp_ctx(pages=[(f"{CORP}/x", page)])) == []  # type: ignore[arg-type]
+
+
+async def test_test_data_short_labels_and_strong_markers_found() -> None:
+    html = """<html><body><main><h3>Dummy product</h3><h3>Sample item 3</h3>
+    <h3>Deneme ürün 2</h3><p><strong>Our story lorem ipsum dolor sit</strong></p></main></body></html>"""
+    (finding,) = await run(TestDataInProduction, corp_ctx(pages=[(f"{CORP}/x", html)]))  # type: ignore[arg-type]
+    texts = [m["text"] for m in finding.evidence["matches"]]
+    assert texts == [
+        "Dummy product",
+        "Sample item 3",
+        "Deneme ürün 2",
+        "Our story lorem ipsum dolor sit",
+    ]
+
+
 # --- web.ids.sequential_public_ids
 
 

@@ -247,3 +247,5 @@ async def test_render_overlaps_skip_hidden_toc_empty_links_and_wrapped_inline_li
         assert "" not in flat, metrics.width
         assert not {"1. Introduction", "2. Information we collect"} & flat, metrics.width
         assert "Google Privacy Policy" not in flat, metrics.width
+        assert not {"iPhone key", "Dekor yazı bir", "Dekor yazı iki"} & flat, metrics.width
+        assert ("Household budget", "Household budget") not in texts, metrics.width

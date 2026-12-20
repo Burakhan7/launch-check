@@ -65,9 +65,15 @@
   // Metni boş link/düğme (kapalı <details> içindeki içindekiler linki, görünmez kaplama) ve
   // kapalı <details> içeriği ziyaretçinin gördüğü bir çakışma değildir.
   const hiddenInDetails = (el) => !!el.closest('details:not([open])') && !el.closest('summary');
+  // role=img içindeki metin (HTML ile çizilmiş ürün görseli, şifre duvarı) ve aria-hidden
+  // katmanın altındakiler resmin parçasıdır; okunacak metin değildir.
+  const pictureLayer = (el) => !!el.closest('[aria-hidden=true], [role=img], svg');
   const leaves = all.filter((el) => (ownText(el) || (el.matches(interactive) && label(el)))
-    && visible(el) && el.getAttribute('aria-hidden') !== 'true' && !fixedLayer(el)
+    && visible(el) && !pictureLayer(el) && !fixedLayer(el)
     && !hiddenInDetails(el)).slice(0, 400);
+  // Aynı metnin birebir üst üste iki kopyası (geçiş animasyonu katmanı) tek metin gibi görünür
+  const sameCopy = (a, b, ra, rb) => label(a) === label(b) && Math.abs(ra.left - rb.left) < 4
+    && Math.abs(ra.top - rb.top) < 4;
   // İki satıra kırılan satır içi link tek bir büyük kutu değildir: satır kutuları karşılaştırılır
   const rects = (el) => {
     const list = [...el.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
@@ -85,7 +91,9 @@
     for (let j = i + 1; j < leaves.length; j++) {
       const b = leaves[j];
       if (a.contains(b) || b.contains(a)) continue;
-      if (overlapping(ra, rects(b))) { out.overlaps.push([box(a), box(b)]); break; }
+      const rb = rects(b);
+      if (sameCopy(a, b, ra[0], rb[0])) continue;
+      if (overlapping(ra, rb)) { out.overlaps.push([box(a), box(b)]); break; }
     }
   }
 
@@ -96,7 +104,8 @@
     for (const el of document.querySelectorAll(interactive)) {
       if (!visible(el)) continue;
       const r = el.getBoundingClientRect();
-      if (r.width >= 24 && r.height >= 24) continue;
+      // 24 px (WCAG 2.5.8); alt piksel yuvarlaması (23.98) küçük sayılmaz
+      if (r.width >= 23.5 && r.height >= 23.5) continue;
       if (el.tagName === 'A' && style(el).display === 'inline') {
         const parentText = (el.parentElement && el.parentElement.innerText) || '';
         if (words(parentText) > words(el.innerText) + 2) continue;

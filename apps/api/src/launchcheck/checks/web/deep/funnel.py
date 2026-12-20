@@ -166,6 +166,18 @@ class MobileInputTypes(FunnelCheck):
         return {"count": str(evidence.get("count", 0)), "page": str(evidence.get("page", ""))}
 
 
+def is_free_product(data: FunnelData) -> bool:
+    """Fiyat sayfası "ücretsiz" diyor ve hiçbir yerde fiyat yok: gizlenmiş fiyat değil, bedava
+    ürün (macremote.io gece taraması, 19-20 Ara 2026: /pricing "Vesper is free")."""
+    pages = data.pricing
+    return (
+        bool(pages)
+        and all(p.prices == 0 and not p.quote_based for p in pages)
+        and any(p.free_tier for p in pages)
+        and "prices_on_site" not in data.paid_signals
+    )
+
+
 @register
 class PriceHidden(FunnelCheck):
     """Ücretli plan sinyali var (fiyat sayfası, "premium/abonelik/satın al"...) ama fiyat render
@@ -179,6 +191,8 @@ class PriceHidden(FunnelCheck):
         if not data.paid_signals:
             return []
         if data.price_distance is not None and data.price_distance < 2:
+            return []
+        if is_free_product(data):
             return []
         quote = any(p.quote_based for p in data.pricing)
         evidence = {

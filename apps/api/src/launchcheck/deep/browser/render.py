@@ -78,6 +78,16 @@ DEFAULT_404_MARKERS = {
     "vercel": re.compile(r"404: NOT_FOUND", re.IGNORECASE),
     "netlify": re.compile(r"Looks like you've followed a broken link", re.IGNORECASE),
     "iis": re.compile(r"Server Error in '/' Application|HTTP Error 404", re.IGNORECASE),
+    "firebase": re.compile(
+        r"no\s+index\.html\s+found in the current directory|"
+        r"deployed the wrong directory for your application",
+        re.IGNORECASE,
+    ),
+    "github_pages": re.compile(
+        r"There isn't a GitHub Pages site here|"
+        r"The site configured at this address does not contain the requested file",
+        re.IGNORECASE,
+    ),
 }
 OFFLINE_MESSAGE_RE = re.compile(
     r"offline|çevrimdışı|cevrimdisi|bağlantı|baglanti|connection|internet|tekrar dene|"
