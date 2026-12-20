@@ -472,3 +472,52 @@ async def test_funnel_checks_reject_phase1_context() -> None:
     checks = [c for c in load_builtin_checks().all() if c.module == "funnel"]
     result = await run_checks(make_ctx(), checks)
     assert sorted(result.failed) == sorted(FUNNEL_IDS)
+
+
+# macremote.io gece taraması (20 Ara 2026): /pricing "Vesper is free", hiçbir yerde fiyat yok.
+# Bedava ürünün fiyat sayfası gizlenmiş fiyat değildir.
+def free_render() -> RenderData:
+    return RenderData(pages=[page(f"{SITE}/", [f"{SITE}/pricing"]), page(f"{SITE}/pricing", [])])
+
+
+def pricing_steps(home_text: str, pricing_text: str) -> FunnelRaw:
+    return FunnelRaw(
+        steps=[
+            RawStep("home", f"{SITE}/", 0, 500, "direct", inspect_with(text=home_text)),
+            RawStep("pricing", f"{SITE}/pricing", 1, 500, "link", inspect_with(text=pricing_text)),
+        ]
+    )
+
+
+@pytest.mark.parametrize(
+    "pricing_text",
+    ["Vesper is free. Price Free", "Free forever. No credit card", "Ücretsiz. Fiyat: $0"],
+)
+async def test_price_hidden_free_product_pricing_page_no_finding(pricing_text: str) -> None:
+    raw = pricing_steps("Pricing Blog Download", pricing_text)
+    _, found = await run_module(raw, free_render())
+    assert "web.funnel.price_hidden" not in found
+
+
+async def test_price_hidden_pricing_page_without_free_or_price_still_found() -> None:
+    raw = pricing_steps("Pricing Blog Download", "Plans coming soon")
+    _, found = await run_module(raw, free_render())
+    assert found["web.funnel.price_hidden"].severity == Severity.MEDIUM
+
+
+async def test_price_hidden_free_word_with_far_prices_still_found() -> None:
+    """ "Free trial" diyen ama fiyatı 2 tık uzakta duran ücretli site bedava sayılmaz."""
+    render = RenderData(
+        pages=[
+            page(f"{SITE}/", [f"{SITE}/about"]),
+            page(f"{SITE}/about", [f"{SITE}/premium"]),
+            page(f"{SITE}/premium", [], prices=1),
+        ]
+    )
+    raw = FunnelRaw(
+        steps=[
+            RawStep("home", f"{SITE}/", 0, 500, "direct", inspect_with(text="premium free trial"))
+        ]
+    )
+    _, found = await run_module(raw, render)
+    assert found["web.funnel.price_hidden"].evidence["price_distance"] == 2

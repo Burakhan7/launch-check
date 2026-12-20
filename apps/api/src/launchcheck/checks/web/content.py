@@ -29,6 +29,11 @@ from launchcheck.config import get_settings
 MAX_MATCHES = 10
 MAX_TITLE_CHARS = 60
 MEDIUM_MATCHES = 3
+# Her uzunlukta test verisi sayılan güçlü işaretler; diğer anahtar kelimeler ("test", "dummy",
+# "sample", "deneme") yalnızca kısa etikette ve etiketin başında sayılır ("Test ürün 2"),
+# cümle içinde sayılmaz ("No dummy plug needed", "See a sample report").
+STRONG_TEST_MARKERS = ("lorem ipsum", "asdf", "qwerty", "test123", "aaa", "xxx", "denemee")
+WEAK_MAX_WORDS = 4
 TITLE_SELECTORS = (
     "title, h1, h2, h3, h4, h5, h6, a, li, strong, a > span, a > div, li > span,"
     " [class*=title], [class*=name], [class*=baslik]"
@@ -44,7 +49,10 @@ class TestDataInProduction(WebCheck):
 
     async def check(self, ctx: WebContext) -> list[Finding]:
         settings = get_settings()
-        keyword_re = phrase_regex(settings.web_test_data_keywords)
+        strong = [k for k in settings.web_test_data_keywords if k in STRONG_TEST_MARKERS]
+        weak = [k for k in settings.web_test_data_keywords if k not in STRONG_TEST_MARKERS]
+        strong_re = phrase_regex(strong) if strong else None
+        weak_re = phrase_regex(weak) if weak else None
         exact = set(settings.web_test_data_exact_only)
         exceptions = settings.web_test_data_exceptions
         matches: dict[str, dict[str, str]] = {}
@@ -60,13 +68,24 @@ class TestDataInProduction(WebCheck):
                 folded = fold(text)
                 if folded in matches or any(e in folded for e in exceptions):
                     continue
-                if folded in exact or keyword_re.search(folded):
+                if folded in exact or _test_label(folded, strong_re, weak_re):
                     matches[folded] = {"text": text, "page": page.url}
         if not matches:
             return []
         severity = Severity.MEDIUM if len(matches) >= MEDIUM_MATCHES else Severity.LOW
         evidence = {"matches": list(matches.values())[:MAX_MATCHES], "count": len(matches)}
         return [self.finding(evidence, severity=severity)]
+
+
+def _test_label(
+    folded: str, strong_re: re.Pattern[str] | None, weak_re: re.Pattern[str] | None
+) -> bool:
+    if strong_re is not None and strong_re.search(folded):
+        return True
+    if weak_re is None or len(folded.split()) > WEAK_MAX_WORDS:
+        return False
+    m = weak_re.search(folded)
+    return m is not None and not folded[: m.start()].strip()
 
 
 MAX_PATTERNS = 5
