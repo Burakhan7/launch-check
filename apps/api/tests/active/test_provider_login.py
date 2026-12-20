@@ -11,7 +11,9 @@ from httpx import AsyncClient
 
 from launchcheck.active.auth.provider import (
     FIREBASE_SIGN_IN,
+    PROVIDER_ATTEMPTS_EXCEEDED,
     PROVIDER_CONFIG_INVALID,
+    PROVIDER_KEY_RESTRICTED,
     PROVIDER_LOGIN_REJECTED,
     PROVIDER_PASSWORD_DISABLED,
     PROVIDER_UNREACHABLE,
@@ -179,7 +181,9 @@ async def test_wrong_password_uses_up_attempts(p3b: AsyncClient) -> None:
         account = response.json()["accounts"]["a"]
         assert account["state"] == "invalid" and account["error"] == PROVIDER_LOGIN_REJECTED
         assert account["error_text"]
-    assert (await login(p3b, sid)).status_code == 429
+    blocked = await login(p3b, sid)
+    assert blocked.status_code == 429
+    assert blocked.json()["error"]["code"] == PROVIDER_ATTEMPTS_EXCEEDED
 
 
 async def test_password_disabled_points_to_token_paste(p3b: AsyncClient) -> None:
@@ -189,3 +193,56 @@ async def test_password_disabled_points_to_token_paste(p3b: AsyncClient) -> None
     account = (await login(p3b, sid)).json()["accounts"]["a"]
     assert account["error"] == PROVIDER_PASSWORD_DISABLED
     assert "token" in account["error_text"].lower()
+
+
+# Google'ın Android'e kısıtlı anahtar için verdiği yanıt (mesaj + ErrorInfo nedeni)
+ANDROID_BLOCKED = {
+    "error": {
+        "code": 403,
+        "message": "Requests from this Android client application <empty> are blocked.",
+        "status": "PERMISSION_DENIED",
+        "details": [
+            {
+                "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+                "reason": "API_KEY_ANDROID_APP_BLOCKED",
+            }
+        ],
+    }
+}
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        ANDROID_BLOCKED,
+        {
+            "error": {
+                "message": "Requests from this Android client application <empty> are blocked."
+            }
+        },
+        {"error": {"message": "Requests from referer <empty> are blocked."}},
+    ],
+)
+async def test_restricted_key_is_named(body: dict[str, Any]) -> None:
+    with pytest.raises(ProviderError) as exc:
+        await provider_token(
+            FakePost(403, body),
+            "firebase",
+            api_key=FIREBASE_KEY,
+            project_url=None,
+            email="a@test.com",
+            password=PASSWORD,
+        )
+    assert exc.value.code == PROVIDER_KEY_RESTRICTED
+
+
+async def test_restricted_key_does_not_use_up_attempts(p3b: AsyncClient) -> None:
+    vid = await verified_id(p3b)
+    sid = (await setup(p3b, vid))["setup_id"]
+    app.state.phase3_provider_post = FakePost(403, ANDROID_BLOCKED)
+    for _ in range(4):
+        response = await login(p3b, sid)
+        assert response.status_code == 200, response.text
+        account = response.json()["accounts"]["a"]
+        assert account["error"] == PROVIDER_KEY_RESTRICTED
+        assert account["error_text"]

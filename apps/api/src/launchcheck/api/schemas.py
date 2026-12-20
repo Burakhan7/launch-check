@@ -236,6 +236,8 @@ class SessionSetupOut(BaseModel):
     setup_id: str
     check_url: str
     skipped: bool
+    # Sunucuyu kullanan mobil uygulamada görülen giriş servisleri (firebase/supabase)
+    mobile_backends: list[str] = []
     accounts: dict[str, AccountStatusOut]
     # Hesap başına bookmarklet (`javascript:` bağlantısı)
     helper: dict[str, str] | None = None

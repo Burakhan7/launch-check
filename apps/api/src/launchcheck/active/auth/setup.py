@@ -73,6 +73,9 @@ CREDENTIALS_INVALID = "credentials_invalid"
 CHECK_URL_OUT_OF_SCOPE = "check_url_out_of_scope"
 # Token/yardımcı kod için doğrulama adresi gerekir (parolalı girişte otomatik bulunur)
 CHECK_URL_REQUIRED = "check_url_required"
+# Web giriş formunda parola hiç yazılmadan biten sonuçlar (ör. sayfada giriş alanı yok): deneme
+# hakkından düşmez. Değer login.LOGIN_FORM_NOT_FOUND ile aynı (login bu modülü içe aktarıyor).
+NO_PASSWORD_TYPED = frozenset({"login_form_not_found"})
 # Yardımcı kod JS ile okunabilir token bulamadı (httpOnly çerez): diğer seçeneklere yönlendir
 HELPER_NO_TOKEN = "helper_no_token"  # noqa: S105 (hata kodu, sır değil)
 # Yardımcı kod doğrulanmış sitenin değil başka bir sitenin sekmesinde çalıştırıldı
@@ -94,7 +97,10 @@ class AccountStatus:
     error: str | None = None
     detail: str | None = None  # hataya ek bilgi (ör. engellenen backend host'u); sır içermez
     since: float | None = None  # working başlangıcı (epoch sn); takılan işi zaman aşımı sayar
-    password_attempts: int = 0  # parola deneme sayısı (kötüye kullanım sınırı)
+    password_attempts: int = 0  # web giriş formunda parola deneme sayısı (kötüye kullanım sınırı)
+    # Mobil uygulama (Firebase/Supabase) girişinde ayrı sayaç: web formunda alan bulunamaması
+    # mobil yöntemin hakkını yemesin (iki yolun parolası farklı yere gider)
+    provider_attempts: int = 0
 
 
 @dataclass
@@ -105,6 +111,9 @@ class SetupMeta:
     accounts: dict[str, AccountStatus] = field(default_factory=dict)
     skipped: bool = False
     site_origin: str = ""
+    # Sunucuyu kullanan mobil uygulamada (bağlı APK taraması) görülen giriş servisleri: kurulum
+    # ekranı bunlarla mobil yöntemi öne alır. Yalnızca varlık bilgisi, anahtar yok.
+    mobile_backends: list[str] = field(default_factory=list)
 
     @property
     def origin(self) -> str:
@@ -124,6 +133,7 @@ class SetupMeta:
             "setup_id": self.setup_id,
             "check_url": self.check_url,
             "skipped": self.skipped,
+            "mobile_backends": list(self.mobile_backends),
             "accounts": {
                 a: {
                     k: v
@@ -262,9 +272,19 @@ class SetupStore:
         return f"setup-{setup_id}"
 
     async def create(
-        self, verification_id: str, check_url: str = "", site_origin: str = ""
+        self,
+        verification_id: str,
+        check_url: str = "",
+        site_origin: str = "",
+        mobile_backends: list[str] | None = None,
     ) -> SetupMeta:
-        meta = SetupMeta(str(uuid.uuid4()), verification_id, check_url, site_origin=site_origin)
+        meta = SetupMeta(
+            str(uuid.uuid4()),
+            verification_id,
+            check_url,
+            site_origin=site_origin,
+            mobile_backends=list(mobile_backends or []),
+        )
         await self._save(meta)
         return meta
 
@@ -279,6 +299,15 @@ class SetupStore:
     async def _save(self, meta: SetupMeta) -> None:
         await self._redis.set(self._key(meta.setup_id), meta.to_json(), ex=self._ttl)
 
+    @staticmethod
+    def _counts(meta: SetupMeta, account: Account) -> dict[str, int]:
+        """Hesabın deneme sayaçları; her durum değişikliği bunları taşır."""
+        previous = meta.accounts.get(account, AccountStatus())
+        return {
+            "password_attempts": previous.password_attempts,
+            "provider_attempts": previous.provider_attempts,
+        }
+
     async def submit(
         self,
         meta: SetupMeta,
@@ -288,6 +317,7 @@ class SetupStore:
         get: Getter,
         empty_error: str = HELPER_NO_TOKEN,
         password_attempts: int | None = None,
+        provider_attempts: int | None = None,
     ) -> AccountStatus:
         """Adayları doğrular; ilk geçerliyi kurulum kasasına ekler (aynı hesabın eskisinin yerine).
         Aday yoksa (yardımcı kod httpOnly çerezi okuyamaz) `helper_no_token` ile geçersiz."""
@@ -296,15 +326,12 @@ class SetupStore:
             valid, error = await validate_first(get, meta.check_url, sessions_in)
         else:
             valid, error = None, empty_error
-        previous = meta.accounts.get(account, AccountStatus())
-        status = AccountStatus(
-            "valid" if valid else "invalid",
-            method,
-            error,
-            password_attempts=previous.password_attempts
-            if password_attempts is None
-            else password_attempts,
-        )
+        counts = self._counts(meta, account)
+        if password_attempts is not None:
+            counts["password_attempts"] = password_attempts
+        if provider_attempts is not None:
+            counts["provider_attempts"] = provider_attempts
+        status = AccountStatus("valid" if valid else "invalid", method, error, **counts)
         await self._record(meta, account, status, valid)
         return status
 
@@ -337,9 +364,12 @@ class SetupStore:
         error: str,
         detail: str | None = None,
     ) -> None:
-        """Doğrulamaya hiç gelmeden geçersiz (ör. yanlış sitede çalışan yardımcı kod)."""
-        attempts = meta.accounts.get(account, AccountStatus()).password_attempts
-        status = AccountStatus("invalid", method, error, detail, password_attempts=attempts)
+        """Doğrulamaya hiç gelmeden geçersiz (ör. yanlış sitede çalışan yardımcı kod). Web
+        formunda giriş alanı hiç bulunamadıysa parola yazılmamıştır: deneme hakkı geri verilir."""
+        counts = self._counts(meta, account)
+        if method == "password" and error in NO_PASSWORD_TYPED:
+            counts["password_attempts"] = max(0, counts["password_attempts"] - 1)
+        status = AccountStatus("invalid", method, error, detail, **counts)
         await self._record(meta, account, status, None)
 
     async def mark_working(
@@ -347,15 +377,15 @@ class SetupStore:
     ) -> None:
         """Parolayla giriş kuyruğa alındı (`count`: deneme sayılır) ya da doğrulama kodu geldi,
         giriş sürüyor. Hesabın önceki oturumu düşer (son deneme kazanır)."""
-        attempts = meta.accounts.get(account, AccountStatus()).password_attempts + int(count)
-        status = AccountStatus("working", "password", None, since=now, password_attempts=attempts)
+        counts = self._counts(meta, account)
+        counts["password_attempts"] += int(count)
+        status = AccountStatus("working", "password", None, since=now, **counts)
         await self._record(meta, account, status, None)
 
     async def mark_code_required(self, meta: SetupMeta, account: Account, now: float) -> None:
         """Site doğrulama kodu istedi; tarayıcı kullanıcının kodu yazmasını bekliyor."""
-        attempts = meta.accounts.get(account, AccountStatus()).password_attempts
         status = AccountStatus(
-            "code_required", "password", None, since=now, password_attempts=attempts
+            "code_required", "password", None, since=now, **self._counts(meta, account)
         )
         await self._record(meta, account, status, None)
 
@@ -366,21 +396,21 @@ class SetupStore:
         (diğer hesap da aynı adresle doğrulanır, tarama da onu kullanır)."""
         if not meta.check_url:
             meta.check_url = url
-        attempts = meta.accounts.get(account, AccountStatus()).password_attempts
-        status = AccountStatus("valid", method, None, password_attempts=attempts)
+        status = AccountStatus("valid", method, None, **self._counts(meta, account))
         await self._record(meta, account, status, session)
         return status
 
     async def set_check_url(self, meta: SetupMeta, url: str) -> None:
         """Gelişmiş yöntemler için kullanıcının verdiği adres. Adres değişince önceki adresle
-        doğrulanmış oturumlar geçerliliğini korumaz: hepsi düşer."""
+        doğrulanmış oturumlar geçerliliğini korumaz: hepsi düşer. Eski hata da düşer: ekranda
+        yeni adresle yapılmamış bir denemenin sonucu kalmasın."""
         if url == meta.check_url:
             return
         meta.check_url = url
         await self._vault.destroy(self._vault_id(meta.setup_id))
         for account, status in list(meta.accounts.items()):
-            if status.state == "valid":
-                meta.accounts[account] = AccountStatus(password_attempts=status.password_attempts)
+            if status.state in ("valid", "invalid"):
+                meta.accounts[account] = AccountStatus(**self._counts(meta, account))
         await self._save(meta)
 
     async def skip(self, meta: SetupMeta) -> None:

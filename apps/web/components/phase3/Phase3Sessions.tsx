@@ -7,6 +7,7 @@ import {
   type Account,
   type AccountStatus,
   type Level,
+  type MobileBackend,
   phase3,
   type SessionSetup,
   sessionsReady,
@@ -49,6 +50,8 @@ export function SessionsStep({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const starting = useRef(false);
+  // Sunucuyu bir mobil uygulama kullanıyorsa web giriş sayfası yoktur: mobil yöntem öne alınır
+  const mobile: MobileBackend | null = setup?.mobile_backends?.[0] ?? null;
 
   async function start() {
     if (setup || starting.current) return;
@@ -128,6 +131,12 @@ export function SessionsStep({
               {t("begin")}
             </button>
           )}
+          {mobile && (
+            <p className="rounded-xl border border-brand bg-surface p-4 text-sm">
+              {t("mobileNote", { provider: t(`provider.${mobile}`) })}
+            </p>
+          )}
+          {setup && mobile && <AdvancedCheckUrl setup={setup} onChange={setSetup} defaultOpen />}
           {setup &&
             ACCOUNTS.map((account) => (
               <AccountPanel
@@ -137,9 +146,10 @@ export function SessionsStep({
                 onChange={setSetup}
                 loginUrl={loginUrl}
                 onLoginUrl={setLoginUrl}
+                mobile={mobile}
               />
             ))}
-          {setup && <AdvancedCheckUrl setup={setup} onChange={setSetup} />}
+          {setup && !mobile && <AdvancedCheckUrl setup={setup} onChange={setSetup} />}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -167,8 +177,25 @@ export function SessionsStep({
   );
 }
 
-function StatusLine({ status, name }: { status: AccountStatus; name: string }) {
+function StatusLine({
+  status,
+  name,
+  failed,
+}: {
+  status: AccountStatus;
+  name: string;
+  /** Son denemenin istek hatası (ör. deneme hakkı doldu): sunucudaki eski durumun yerine geçer. */
+  failed: string;
+}) {
   const t = useTranslations("Phase3.sessions");
+  if (failed && status.state !== "working" && status.state !== "code_required")
+    return (
+      <div role="alert" className="flex flex-col gap-1 text-sm">
+        <p className="font-medium text-sev-high">{t("invalid", { account: name })}</p>
+        <p>{failed}</p>
+        <p className="text-muted">{t("retryHint")}</p>
+      </div>
+    );
   if (status.state === "valid")
     return (
       <p className="text-sm font-medium text-score-good">
@@ -204,16 +231,24 @@ function AccountPanel({
   onChange,
   loginUrl,
   onLoginUrl,
+  mobile,
 }: {
   account: Account;
   setup: SessionSetup;
   onChange: (s: SessionSetup) => void;
   loginUrl: string;
   onLoginUrl: (url: string) => void;
+  mobile: MobileBackend | null;
 }) {
   const t = useTranslations("Phase3.sessions");
   const lang = useLocale();
   const name = t(`account.${account}`);
+  // Hangi yöntemle olursa olsun son denemenin sonucu üstteki satırda görünür
+  const [failed, setFailed] = useState("");
+  const changed = (s: SessionSetup) => {
+    setFailed("");
+    onChange(s);
+  };
   const status = setup.accounts[account];
   const waiting = status.state === "working" || status.state === "code_required";
 
@@ -232,20 +267,53 @@ function AccountPanel({
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-line p-4">
       <h3 className="font-semibold">{name}</h3>
-      <StatusLine status={status} name={name} />
+      <StatusLine status={status} name={name} failed={failed} />
+      {mobile && (
+        <AdvancedMethods
+          account={account}
+          setup={setup}
+          onChange={changed}
+          onError={setFailed}
+          mobile={mobile}
+        />
+      )}
       {status.state === "code_required" ? (
         <CodeForm account={account} setup={setup} onChange={onChange} />
+      ) : mobile ? (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-muted">{t("webLoginTitle")}</summary>
+          <div className="mt-3">
+            <PasswordForm
+              account={account}
+              setup={setup}
+              onChange={changed}
+              onError={setFailed}
+              loginUrl={loginUrl}
+              onLoginUrl={onLoginUrl}
+              working={waiting}
+            />
+          </div>
+        </details>
       ) : (
         <PasswordForm
           account={account}
           setup={setup}
-          onChange={onChange}
+          onChange={changed}
+          onError={setFailed}
           loginUrl={loginUrl}
           onLoginUrl={onLoginUrl}
           working={waiting}
         />
       )}
-      <AdvancedMethods account={account} setup={setup} onChange={onChange} />
+      {!mobile && (
+        <AdvancedMethods
+          account={account}
+          setup={setup}
+          onChange={changed}
+          onError={setFailed}
+          mobile={null}
+        />
+      )}
     </div>
   );
 }
@@ -254,6 +322,7 @@ function PasswordForm({
   account,
   setup,
   onChange,
+  onError,
   loginUrl,
   onLoginUrl,
   working,
@@ -261,6 +330,8 @@ function PasswordForm({
   account: Account;
   setup: SessionSetup;
   onChange: (s: SessionSetup) => void;
+  /** İstek hatası hesabın üstteki durum satırında gösterilir (eski sonuç ekranda kalmasın). */
+  onError: (message: string) => void;
   loginUrl: string;
   onLoginUrl: (url: string) => void;
   working: boolean;
@@ -270,13 +341,12 @@ function PasswordForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const id = `p3-pw-${account}`;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
-    setError("");
+    onError("");
     try {
       const sent = password;
       setPassword(""); // parola ekranda/bellekte tutulmaz
@@ -288,7 +358,7 @@ function PasswordForm({
         ),
       );
     } catch (err) {
-      setError(errorOf(err));
+      onError(errorOf(err));
     } finally {
       setBusy(false);
     }
@@ -342,11 +412,6 @@ function PasswordForm({
       >
         {working ? t("loggingIn") : t("passwordSubmit")}
       </button>
-      {error && (
-        <p role="alert" className="text-sm text-sev-high">
-          {error}
-        </p>
-      )}
     </form>
   );
 }
@@ -422,9 +487,11 @@ function CodeForm({
 function AdvancedCheckUrl({
   setup,
   onChange,
+  defaultOpen = false,
 }: {
   setup: SessionSetup;
   onChange: (s: SessionSetup) => void;
+  defaultOpen?: boolean;
 }) {
   const t = useTranslations("Phase3.sessions");
   const lang = useLocale();
@@ -447,7 +514,7 @@ function AdvancedCheckUrl({
   }
 
   return (
-    <details className="rounded-xl border border-line p-4 text-sm">
+    <details open={defaultOpen} className="rounded-xl border border-line p-4 text-sm">
       <summary className="cursor-pointer font-medium">{t("checkUrlLabel")}</summary>
       <div className="mt-3 flex flex-col gap-2">
         <p className="text-xs text-muted">{t("checkUrlHelp")}</p>
@@ -485,16 +552,22 @@ function AdvancedMethods({
   account,
   setup,
   onChange,
+  onError,
+  mobile,
 }: {
   account: Account;
   setup: SessionSetup;
   onChange: (s: SessionSetup) => void;
+  onError: (message: string) => void;
+  /** Mobil uygulama sunucusu: bölüm açık gelir, mobil yöntem seçili. */
+  mobile: MobileBackend | null;
 }) {
   const t = useTranslations("Phase3.sessions");
   const [method, setMethod] = useState<Advanced>("provider");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(mobile !== null);
   return (
     <details
+      open={open}
       className="text-sm"
       onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}
     >
@@ -521,10 +594,16 @@ function AdvancedMethods({
                 ))}
               </div>
               {method === "provider" && (
-                <ProviderForm account={account} setup={setup} onChange={onChange} />
+                <ProviderForm
+                  account={account}
+                  setup={setup}
+                  onChange={onChange}
+                  onError={onError}
+                  initial={mobile}
+                />
               )}
               {method === "token" && (
-                <TokenForm account={account} setup={setup} onChange={onChange} />
+                <TokenForm account={account} setup={setup} onChange={onChange} onError={onError} />
               )}
               {method === "helper" && (
                 <HelperBox account={account} setup={setup} onChange={onChange} />
@@ -543,27 +622,32 @@ function ProviderForm({
   account,
   setup,
   onChange,
+  onError,
+  initial,
 }: {
   account: Account;
   setup: SessionSetup;
   onChange: (s: SessionSetup) => void;
+  /** İstek hatası hesabın üstteki durum satırında gösterilir (eski sonuç ekranda kalmasın). */
+  onError: (message: string) => void;
+  /** Bağlı APK'da görülen giriş servisi: seçili gelir. */
+  initial: MobileBackend | null;
 }) {
   const t = useTranslations("Phase3.sessions");
   const lang = useLocale();
-  const [provider, setProvider] = useState<"firebase" | "supabase">("firebase");
+  const [provider, setProvider] = useState<MobileBackend>(initial ?? "firebase");
   const [apiKey, setApiKey] = useState("");
   const [projectUrl, setProjectUrl] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const id = `p3-provider-${account}`;
   const ready = apiKey && email && password && (provider === "firebase" || projectUrl);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
-    setError("");
+    onError("");
     try {
       const sent = password;
       setPassword("");
@@ -582,7 +666,7 @@ function ProviderForm({
         ),
       );
     } catch (err) {
-      setError(errorOf(err));
+      onError(errorOf(err));
     } finally {
       setBusy(false);
     }
@@ -659,11 +743,6 @@ function ProviderForm({
       <button type="submit" disabled={busy || !ready} className={BUTTON}>
         {busy ? t("verifying") : t("providerSubmit")}
       </button>
-      {error && (
-        <p role="alert" className="text-sm text-sev-high">
-          {error}
-        </p>
-      )}
     </form>
   );
 }
@@ -725,23 +804,25 @@ function TokenForm({
   account,
   setup,
   onChange,
+  onError,
 }: {
   account: Account;
   setup: SessionSetup;
   onChange: (s: SessionSetup) => void;
+  /** İstek hatası hesabın üstteki durum satırında gösterilir (eski sonuç ekranda kalmasın). */
+  onError: (message: string) => void;
 }) {
   const t = useTranslations("Phase3.sessions");
   const lang = useLocale();
   const [authorization, setAuthorization] = useState("");
   const [cookie, setCookie] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const id = `p3-token-${account}`;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
-    setError("");
+    onError("");
     try {
       onChange(
         await phase3.sessionToken(
@@ -754,7 +835,7 @@ function TokenForm({
       setAuthorization("");
       setCookie("");
     } catch (err) {
-      setError(errorOf(err));
+      onError(errorOf(err));
     } finally {
       setBusy(false);
     }
@@ -791,11 +872,6 @@ function TokenForm({
       <button type="submit" disabled={busy || (!authorization && !cookie)} className={BUTTON}>
         {busy ? t("verifying") : t("verify")}
       </button>
-      {error && (
-        <p role="alert" className="text-sm text-sev-high">
-          {error}
-        </p>
-      )}
     </form>
   );
 }
