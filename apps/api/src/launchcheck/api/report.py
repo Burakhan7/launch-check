@@ -124,6 +124,7 @@ def _passed(
         if c.id not in flagged
         and c.id not in failed
         and (c.phase == 1 or (c.module is not None and c.module in completed))
+        and (c.frameworks is None or str(meta.get("framework") or "") in c.frameworks)
     ]
 
 

@@ -246,6 +246,26 @@ web.headers.server_version_leak:
     1. Add the setting that hides version information for the server/framework I use (nginx server_tokens off, Express app.disable('x-powered-by'), etc.).
     2. Help me check whether the version I'm running is up to date.
 
+web.headers.cors_permissive:
+  title: "The server allows requests from any site (CORS)"
+  passed_title: "The server doesn't grant CORS access to other sites"
+  description: "{mode_text}"
+  why_it_matters: "CORS decides whether another website can call your API in the browser and read the response. If every site is allowed, a malicious page can read data from your API through a visitor's browser; if credentials (cookies) are allowed too, it can act with the user's session. A mobile app doesn't need CORS; this permission is usually left on only for convenience during development."
+  fix_steps:
+    - "In the server's CORS settings, replace `*` with your own site's address only (e.g. https://yoursite.com); if only the mobile app uses the API, you can turn CORS off entirely."
+    - "Turn off credentialed requests (allow_credentials) unless you really need them; if you do, use an allow list instead of reflecting the incoming Origin."
+    - "After changing it, check that your web panel and the app still work."
+  fix_prompt: |
+    My backend's CORS settings allow every site. Please:
+    1. Find where CORS is configured (e.g. FastAPI CORSMiddleware, Express cors(), Nginx headers).
+    2. Limit allow_origins to my own web addresses; if only the mobile app uses the API, turn CORS off.
+    3. Turn off allow_credentials if it isn't needed; if it is, don't reflect the Origin, use a fixed allow list.
+    4. List which clients the change will affect.
+  fragments:
+    reflect_credentials: "We sent a request with another site's address (Origin); the server echoed that address back as allowed and also allowed credentials (cookies/session). So any site can call your API with the visitor's session and read the response."
+    reflect: "We sent a request with another site's address (Origin); the server echoed that address back as allowed. So any site can read your API's responses from the browser (credentials are not allowed)."
+    wildcard: "The server sends Access-Control-Allow-Origin: *, so any site can read your API's responses from the browser. Credentials aren't allowed, so sessions can't be hijacked, but data that shouldn't be public can be read."
+
 web.legal.privacy_missing:
   title: "No privacy policy found"
   description: "We couldn't find a link to a privacy policy (or, for Turkish users, a KVKK notice) on your site."

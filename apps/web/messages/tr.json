@@ -253,6 +253,7 @@
     "shareCopied": "Link kopyalandı",
     "copyAllPrompts": "Tüm düzeltmeleri kopyala ({count})",
     "copyAllHint": "Lovable, Bolt, Cursor veya Claude'a yapıştır. Önce kritik sorunlar.",
+    "copyAllHintApp": "Projeni açtığın Cursor, Claude Code veya Windsurf'e yapıştır. Önce kritik sorunlar.",
     "copyAllOmitted": "+{count} sorun sonraki turda",
     "rescan": "Düzelttin mi? Tekrar tara",
     "rescanApk": "Yeni APK yükle",

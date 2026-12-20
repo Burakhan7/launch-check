@@ -66,6 +66,25 @@ async def test_google_key_severity_by_location(tmp_path: Path) -> None:
     assert finding.severity == Severity.MEDIUM
 
 
+async def test_google_key_flutterfire_copy_is_low(tmp_path: Path) -> None:
+    """FlutterFire aynı Firebase anahtarını firebase_options.dart'a (libapp.so) da yazar."""
+    ctx = make_apk_ctx(
+        tmp_path,
+        framework="flutter",
+        sources=[
+            ("res/values/strings.xml", f"<string>{GOOGLE}</string>"),
+            ("lib/libapp.so", f"x\n{GOOGLE}\ny"),
+        ],
+    )
+    (finding,) = await run(GoogleApiKey, ctx)
+    assert finding.severity == Severity.LOW
+    only_libapp = make_apk_ctx(
+        tmp_path / "b", framework="flutter", sources=[("lib/libapp.so", f"x\n{GOOGLE}\ny")]
+    )
+    (finding,) = await run(GoogleApiKey, only_libapp)
+    assert finding.severity == Severity.MEDIUM
+
+
 async def test_service_role(tmp_path: Path) -> None:
     service = make_apk_ctx(
         tmp_path, sources=[("assets/.env", f"KEY={fake_supabase_jwt('service_role')}")]

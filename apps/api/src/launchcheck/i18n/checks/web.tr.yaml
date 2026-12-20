@@ -246,6 +246,26 @@ web.headers.server_version_leak:
     1. Kullandığım sunucu/framework için sürüm bilgisini gizleyen ayarı ekle (nginx server_tokens off, Express app.disable('x-powered-by') vb.).
     2. Kullandığım sürümün güncel olup olmadığını kontrol etmeme yardım et.
 
+web.headers.cors_permissive:
+  title: "Sunucu her siteden gelen isteğe izin veriyor (CORS)"
+  passed_title: "Sunucu yabancı sitelere CORS izni vermiyor"
+  description: "{mode_text}"
+  why_it_matters: "CORS, tarayıcıda başka bir sitenin senin API'ne istek atıp cevabı okuyup okuyamayacağını belirler. Her siteye izin verilirse kötü niyetli bir sayfa, ziyaretçinin tarayıcısı üzerinden API'nden veri okuyabilir; kimlik bilgisi (çerez) de izinliyse kullanıcının oturumuyla işlem yapabilir. Mobil uygulama CORS'a ihtiyaç duymaz, bu izin genelde sadece geliştirme kolaylığı için açık bırakılır."
+  fix_steps:
+    - "Sunucunun CORS ayarında `*` yerine sadece kendi sitenin adresini (ör. https://siten.com) yaz; sadece mobil uygulama kullanıyorsa CORS'u tamamen kapatabilirsin."
+    - "Kimlik bilgili isteklere (allow_credentials) gerçekten ihtiyacın yoksa kapat; varsa gelen Origin'i yansıtmak yerine izinli adres listesi kullan."
+    - "Ayarı değiştirdikten sonra web panelin ve uygulamanın hâlâ çalıştığını dene."
+  fix_prompt: |
+    Backend'imin CORS ayarı her siteye izin veriyor. Lütfen:
+    1. CORS ayarının yapıldığı yeri bul (ör. FastAPI CORSMiddleware, Express cors(), Nginx header'ları).
+    2. allow_origins'i sadece kendi web adreslerimle sınırla; sadece mobil uygulama kullanılıyorsa CORS'u kapat.
+    3. allow_credentials gerekmiyorsa kapat; gerekiyorsa Origin'i yansıtma, sabit izin listesi kullan.
+    4. Değişikliğin hangi istemcileri etkileyeceğini listele.
+  fragments:
+    reflect_credentials: "Yabancı bir sitenin adresiyle (Origin) istek attık; sunucu o adresi izinli diye geri yazdı ve kimlik bilgisine (çerez/oturum) de izin verdi. Yani herhangi bir site, ziyaretçinin oturumuyla API'ni çağırıp cevabı okuyabilir."
+    reflect: "Yabancı bir sitenin adresiyle (Origin) istek attık; sunucu o adresi izinli diye geri yazdı. Yani her site API'nin cevabını tarayıcıdan okuyabilir (kimlik bilgisi izni yok)."
+    wildcard: "Sunucu Access-Control-Allow-Origin: * gönderiyor; yani her site API'nin cevabını tarayıcıdan okuyabilir. Kimlik bilgisi izni olmadığı için oturum çalınamaz, ama herkese açık olmaması gereken veriler okunabilir."
+
 web.legal.privacy_missing:
   title: "Gizlilik politikası / KVKK aydınlatma metni bulunamadı"
   description: "Sitende gizlilik politikasına veya KVKK aydınlatma metnine giden bir link bulamadık."

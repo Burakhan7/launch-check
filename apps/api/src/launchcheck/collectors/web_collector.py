@@ -45,7 +45,13 @@ class PageSnapshot:
 
 class Fetcher(Protocol):
     async def fetch(
-        self, url: str, max_bytes: int, follow_redirects: bool = True, cookieless: bool = False
+        self,
+        url: str,
+        max_bytes: int,
+        follow_redirects: bool = True,
+        cookieless: bool = False,
+        *,
+        headers: dict[str, str] | None = None,
     ) -> FetchResult: ...
 
     async def aclose(self) -> None: ...
@@ -101,6 +107,16 @@ class WebContext(ScanContext):
                 self._fetch_or_none(url, follow_redirects)
             )
         return await asyncio.shield(self._fetch_tasks[key])
+
+    async def fetch_with_headers(self, url: str, headers: dict[str, str]) -> FetchResult | None:
+        """Ek istek başlıklarıyla tek, önbelleğe alınmayan GET (ör. CORS için Origin). Redirect
+        takip edilmez; ağ hatasında None."""
+        if self.fetcher is None:
+            return None
+        try:
+            return await self.fetcher.fetch(url, self.probe_max_bytes, False, headers=headers)
+        except FetchError:
+            return None
 
     async def fetch_uncached(self, url: str, max_bytes: int) -> FetchResult | None:
         """Önbelleğe ALINMAYAN tek istek (redirect takip eder, SSRF korumalı). Yanıt gövdesi

@@ -23,7 +23,9 @@ def test_backend_hosts_skip_third_parties() -> None:
         '"https://api.openweathermap.org/data" "https://api.luviaapp.uk/v1/photos" '
         '"https://abc.supabase.co/rest" "https://10.0.2.2/api" "https://localhost/x" '
         '"https://abc123.execute-api.eu-west-1.amazonaws.com/prod" '
-        '"https://cognito-idp.eu-west-1.amazonaws.com/" "https://api.luviaapp.uk/v2"'
+        '"https://cognito-idp.eu-west-1.amazonaws.com/" "https://api.luviaapp.uk/v2" '
+        '"https://www.recaptcha.net/recaptcha/api.js" "https://dl.google.com/x" '
+        '"https://redirector.gvt1.com/edgedl"'
     )
     assert backend_hosts([text]) == [
         "api.luviaapp.uk",
@@ -47,6 +49,10 @@ def test_api_mode_runs_only_server_checks() -> None:
     assert "web.headers.hsts_missing" in ids
     assert not ids & {"web.seo.noindex_left", "web.legal.privacy_missing", "web.meta.og_missing"}
     assert len(registry.for_scan(TargetType.WEB, 1, None)) > len(api)
+    # CORS kontrolü sadece API modunda çalışır
+    assert "web.headers.cors_permissive" in ids
+    normal = {c.id for c in registry.for_scan(TargetType.WEB, 1, None)}
+    assert "web.headers.cors_permissive" not in normal
 
 
 async def _apk(sessionmaker: async_sessionmaker[AsyncSession], **kwargs: object) -> Scan:
