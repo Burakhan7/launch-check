@@ -858,7 +858,8 @@
     "label": "Theme",
     "light": "Light",
     "dark": "Dark",
-    "system": "System"
+    "system": "System",
+    "toggle": "Switch theme"
   },
   "Sample": {
     "badge": "Sample report",

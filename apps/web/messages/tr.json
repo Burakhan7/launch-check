@@ -858,7 +858,8 @@
     "label": "Tema",
     "light": "Açık",
     "dark": "Koyu",
-    "system": "Sistem"
+    "system": "Sistem",
+    "toggle": "Temayı değiştir"
   },
   "Sample": {
     "badge": "Örnek rapor",
