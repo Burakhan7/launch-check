@@ -268,7 +268,7 @@ def test_apk_joined_with_an_api_scan_of_its_backend() -> None:
     assert only == {"key": "apk_only", "count": 2, "host": "api.luviaapp.uk"}
     host = next(h for h in merged["hosts"] if h["origin"] == "https://api.luviaapp.uk")
     root = next(e for e in host["endpoints"] if e["path_template"] == "/")
-    assert root["clients"] == ["both"] and "outcome" not in root
+    assert root["clients"] == ["both"] and root["outcome"] is None
     # Site taraması ortağında API modu işareti yok
     plain = joined_or_original(None, _web(), apk, force=True)
     assert plain is not None and "partner_mode" not in plain

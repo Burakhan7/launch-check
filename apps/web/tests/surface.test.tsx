@@ -237,7 +237,65 @@ describe("arka yüz haritası", () => {
     const card = screen.getByText("10.0.2.2").closest("li");
     expect(card?.textContent).toContain("Yalnızca APK'da");
     expect(card?.textContent).toContain("Uygulama kodunda görüldü, bu adreslere istek atılmadı.");
-    expect(card?.textContent).not.toMatch(/Sahipliğini doğrula/);
+    expect(card?.textContent).not.toMatch(/senin olduğunu doğrula/);
+    expect(screen.queryByText(/güvenli/i)).toBeNull();
+  });
+
+  it("sunucu taramasıyla eşleşen APK raporunda site demez ve kod notunu bir kez yazar", () => {
+    const apkStatic = { kind: "not_checked" as const, key: "apk_static", safe: false };
+    renderMap({
+      mode: "observed",
+      partner_mode: "api",
+      cross: [
+        { key: "secret_only", client: "apk", kind: "openweathermap", service: "OpenWeatherMap" },
+        { key: "apk_only", count: 2, host: "api.luviaapp.uk" },
+        { key: "shared_backend", host: "api.luviaapp.uk" },
+      ],
+      hosts: [
+        {
+          origin: "https://api.luviaapp.uk",
+          sources: ["page_request"],
+          endpoints: [
+            {
+              method: "",
+              path_template: "/",
+              source: "page_request",
+              outcome: null,
+              clients: ["both"],
+            },
+            {
+              method: "",
+              path_template: "/wardrobe/items",
+              source: "detection",
+              outcome: apkStatic,
+              clients: ["apk"],
+            },
+            {
+              method: "",
+              path_template: "/outfits/evaluate",
+              source: "detection",
+              outcome: apkStatic,
+              clients: ["apk"],
+            },
+          ],
+          vendor_summary: null,
+          status: seen,
+          admin_note: null,
+          gaps: [],
+          alive: null,
+          clients: ["both"],
+        },
+      ],
+    });
+    expect(screen.getByText("Sunucu taramasında ve APK'da")).toBeTruthy();
+    expect(screen.getByText("OpenWeatherMap anahtarı yalnızca APK'da göründü.")).toBeTruthy();
+    expect(
+      screen.getByText("api.luviaapp.uk üzerinde uygulamanın çağırdığı 2 yol henüz test edilmedi."),
+    ).toBeTruthy();
+    expect(
+      screen.getAllByText("Uygulama kodunda görüldü, bu adreslere istek atılmadı."),
+    ).toHaveLength(1);
+    expect(screen.queryByText(/sitede/i)).toBeNull();
     expect(screen.queryByText(/güvenli/i)).toBeNull();
   });
 });

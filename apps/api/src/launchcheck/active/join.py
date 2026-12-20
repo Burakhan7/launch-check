@@ -349,6 +349,7 @@ def merge(
                     "method": item.get("method") or "",
                     "path_template": path,
                     "source": "page_request",
+                    "outcome": None,
                     "clients": ["both"],
                 }
             )
