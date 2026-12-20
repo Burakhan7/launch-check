@@ -139,7 +139,8 @@ function ApkForm() {
   function pick(candidate: File | undefined) {
     setError(null);
     if (!candidate) return;
-    if (!candidate.name.toLowerCase().endsWith(".apk")) return setError(t("wrongType"));
+    const name = candidate.name.toLowerCase();
+    if (!name.endsWith(".apk") && !name.endsWith(".aab")) return setError(t("wrongType"));
     if (candidate.size > MAX_APK_BYTES) return setError(t("tooLarge"));
     setFile(candidate);
   }
@@ -212,11 +213,13 @@ function ApkForm() {
         <input
           ref={fileInput}
           type="file"
-          accept=".apk,application/vnd.android.package-archive"
+          accept=".apk,.aab,application/vnd.android.package-archive"
           className="hidden"
           onChange={(e) => pick(e.target.files?.[0])}
         />
       </div>
+
+      <FileGuide />
 
       <label htmlFor={consentId} className="flex cursor-pointer items-start gap-3 text-sm">
         <input
@@ -258,6 +261,21 @@ function ApkForm() {
       <FormError message={error} />
       <SubmitButton busy={busy} label={t("scanButton")} busyLabel={t("scanning")} />
     </form>
+  );
+}
+
+/** APK/AAB'yi nereden alacağını anlatan kısa rehber (Play Console erişimi istemeden). */
+function FileGuide() {
+  const t = useTranslations("ScanForm.guide");
+  return (
+    <details className="group rounded-xl border border-line bg-surface px-4 py-3 text-sm">
+      <summary className="cursor-pointer font-medium text-brand">{t("title")}</summary>
+      <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-muted">
+        {(["play", "aab", "flutter", "expo"] as const).map((key) => (
+          <li key={key}>{t(key)}</li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

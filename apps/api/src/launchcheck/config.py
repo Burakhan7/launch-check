@@ -481,6 +481,9 @@ class Settings(BaseSettings):
     apk_max_string_bytes: int = 200 * 1024 * 1024
     apk_max_asset_bytes: int = 5 * 1024 * 1024  # tek bir asset/raw dosyası
     apktool_timeout_s: float = 120
+    # AAB yüklemeleri: bundletool evrensel APK üretir; aapt2 imajda /opt altında (bkz. Dockerfile)
+    bundletool_timeout_s: float = 180
+    bundletool_aapt2_path: str = "/opt/bundletool/aapt2"
     jadx_timeout_s: float = 240
     scan_tmp_dir: str = Field(default="/tmp/launchcheck")  # noqa: S108
 

@@ -4,9 +4,17 @@ COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /bin/uv
 # JDK 21 (keytool dahil; Debian trixie'de 17 yok) + APK araçları. Sürümleri ARG ile güncelle.
 ARG APKTOOL_VERSION=3.0.3
 ARG JADX_VERSION=1.5.6
+# AAB → evrensel APK. aapt2 jar'dan çıkarılıp /opt'a konur: prod'da /tmp noexec olabilir.
+ARG BUNDLETOOL_VERSION=1.18.3
 RUN apt-get update \
     && apt-get install -y --no-install-recommends openjdk-21-jre-headless curl unzip ca-certificates \
-    && mkdir -p /opt/apktool /opt/jadx \
+    && mkdir -p /opt/apktool /opt/jadx /opt/bundletool \
+    && curl -fsSL -o /opt/bundletool/bundletool.jar \
+       "https://github.com/google/bundletool/releases/download/${BUNDLETOOL_VERSION}/bundletool-all-${BUNDLETOOL_VERSION}.jar" \
+    && unzip -q -j /opt/bundletool/bundletool.jar linux/aapt2 -d /opt/bundletool \
+    && chmod 755 /opt/bundletool/aapt2 \
+    && printf '#!/bin/sh\nexec java -jar /opt/bundletool/bundletool.jar "$@"\n' > /usr/local/bin/bundletool \
+    && chmod +x /usr/local/bin/bundletool \
     && curl -fsSL -o /opt/apktool/apktool.jar \
        "https://github.com/iBotPeaches/Apktool/releases/download/v${APKTOOL_VERSION}/apktool_${APKTOOL_VERSION}.jar" \
     && printf '#!/bin/sh\nexec java -jar /opt/apktool/apktool.jar "$@"\n' > /usr/local/bin/apktool \

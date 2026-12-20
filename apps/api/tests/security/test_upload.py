@@ -39,12 +39,12 @@ class Chunks:
         return self.buf.read(min(size, self.chunk))
 
 
-@pytest.mark.parametrize("name", ["app.apk", "APP.APK", "my.app.apk"])
+@pytest.mark.parametrize("name", ["app.apk", "APP.APK", "my.app.apk", "app-release.aab", "APP.AAB"])
 def test_valid_filenames(name: str) -> None:
     validate_filename(name)
 
 
-@pytest.mark.parametrize("name", [None, "", "app.zip", "app.apk.exe", "app.aab", "apk"])
+@pytest.mark.parametrize("name", [None, "", "app.zip", "app.apk.exe", "app.aab.zip", "apk", "aab"])
 def test_invalid_filenames(name: str | None) -> None:
     with pytest.raises(UploadError) as exc:
         validate_filename(name)
@@ -81,6 +81,23 @@ def test_missing_manifest_rejected(tmp_path: Path) -> None:
     with pytest.raises(UploadError) as exc:
         inspect_zip(apk, LIMITS)
     assert exc.value.code == "invalid_apk"
+
+
+def test_app_bundle_is_recognized(tmp_path: Path) -> None:
+    aab = make_zip(
+        tmp_path / "a.aab",
+        {
+            "BundleConfig.pb": b"x",
+            "base/manifest/AndroidManifest.xml": b"x",
+            "base/dex/classes.dex": b"x",
+        },
+    )
+    assert inspect_zip(aab, LIMITS).kind == "aab"
+    apk = make_zip(tmp_path / "b.apk", {"AndroidManifest.xml": b"x"})
+    assert inspect_zip(apk, LIMITS).kind == "apk"
+    half = make_zip(tmp_path / "c.aab", {"base/manifest/AndroidManifest.xml": b"x"})
+    with pytest.raises(UploadError):
+        inspect_zip(half, LIMITS)  # BundleConfig.pb yoksa App Bundle değil
 
 
 def test_not_a_zip_rejected(tmp_path: Path) -> None:

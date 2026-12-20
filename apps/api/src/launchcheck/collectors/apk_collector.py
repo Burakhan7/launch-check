@@ -48,6 +48,7 @@ from launchcheck.security.ssrf import UrlGuard
 from launchcheck.security.upload import UploadError, ZipLimits, inspect_zip, resolve_upload
 
 logger = logging.getLogger(__name__)
+UNIVERSAL_APK = "universal.apk"
 
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 PREFERRED_ABIS = ("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
@@ -175,8 +176,12 @@ class ApkCollector:
             cleanup(work_dir, apk_path)
             raise
 
-    async def _collect(self, apk_path: Path, work_dir: Path) -> ApkContext:
-        await asyncio.to_thread(inspect_zip, apk_path, self._limits)  # derin savunma
+    async def _collect(self, upload_path: Path, work_dir: Path) -> ApkContext:
+        stats = await asyncio.to_thread(inspect_zip, upload_path, self._limits)  # derin savunma
+        apk_path = upload_path
+        if stats.kind == "aab":
+            apk_path = await self._universal_apk(upload_path, work_dir)
+            await asyncio.to_thread(inspect_zip, apk_path, self._limits)
         decoded = work_dir / "decoded"
         await self._apktool(apk_path, decoded, work_dir)
         jadx_dir = await self._jadx(apk_path, work_dir)
@@ -193,7 +198,8 @@ class ApkCollector:
             ctx.zip_entries = archive.namelist()
         ctx.manifest = _parse_manifest(decoded / "AndroidManifest.xml")
         ctx.apktool_info = _parse_apktool_yml(decoded / "apktool.yml")
-        ctx.signing = await asyncio.to_thread(read_signing_info, apk_path)
+        # AAB'den üretilen APK imzasızdır; geliştiricinin imzası (yükleme anahtarı) AAB'dedir.
+        ctx.signing = await asyncio.to_thread(read_signing_info, upload_path)
         ctx.target_label = ctx.package
 
         libapp = self._libapp_strings(ctx)
@@ -256,6 +262,33 @@ class ApkCollector:
             raise CollectorError("apk_decode_failed") from exc
         if not (out / "AndroidManifest.xml").is_file():
             raise CollectorError("apk_decode_failed")
+
+    async def _universal_apk(self, aab: Path, work_dir: Path) -> Path:
+        """bundletool ile tek (evrensel) APK. İmzalanmaz: imza bilgisi AAB'den okunur."""
+        apks = work_dir / "bundle.apks"
+        args = [
+            "bundletool",
+            "build-apks",
+            f"--bundle={aab}",
+            f"--output={apks}",
+            "--mode=universal",
+            f"--aapt2={self._s.bundletool_aapt2_path}",
+        ]
+        try:
+            await run_tool(
+                args,
+                work_dir,
+                tool_env(work_dir, self._s.java_max_heap),
+                self._s.bundletool_timeout_s,
+            )
+        except ToolTimeout as exc:
+            raise CollectorError("apk_timeout") from exc
+        except ToolError as exc:
+            raise CollectorError("aab_convert_failed") from exc
+        out = work_dir / "universal.apk"
+        await asyncio.to_thread(_extract_universal, apks, out, self._limits.max_uncompressed_bytes)
+        apks.unlink(missing_ok=True)
+        return out
 
     async def _jadx(self, apk: Path, work_dir: Path) -> Path | None:
         """jadx isteğe bağlı: zaman aşımı veya hata olursa onsuz devam edilir."""
@@ -342,6 +375,19 @@ class ApkCollector:
         if hosts:
             meta["backend_hosts"] = hosts
         return meta
+
+
+def _extract_universal(apks: Path, out: Path, max_bytes: int) -> None:
+    """`.apks` arşivinden `universal.apk`: tek ve sabit adlı giriş, boyut sınırlı kopya."""
+    try:
+        with zipfile.ZipFile(apks) as archive:
+            info = archive.getinfo(UNIVERSAL_APK)
+            if info.file_size > max_bytes:
+                raise CollectorError("aab_convert_failed")
+            with archive.open(info) as src, out.open("wb") as dst:
+                shutil.copyfileobj(src, dst)
+    except (KeyError, zipfile.BadZipFile, OSError) as exc:
+        raise CollectorError("aab_convert_failed") from exc
 
 
 def _parse_manifest(path: Path) -> Element:
