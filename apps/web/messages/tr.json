@@ -1118,7 +1118,7 @@
   },
   "Surface": {
     "title": "Uygulamanın arka yüzü",
-    "intro": "Sayfanın ve kodun ortaya çıkardığı adresler. Bakılmayan bir satır, sorun yok demek değildir.",
+    "intro": "Uygulamanın konuştuğu sunucular ve adresler. Listede olup test edilmeyen bir adres, güvenli olduğu anlamına gelmez.",
     "tables": "{count} tablo",
     "buckets": "{count} depo",
     "rpcs": "{count} RPC",
@@ -1128,7 +1128,7 @@
     "adminLockMissed": "Asıl kilit bu sayfanın çağırdığı {method} {path}. Ona bakamadık.",
     "adminLockUnknown": "Asıl kilit, bu sayfanın çağırdığı API isteği. Bu taramada o isteği görmedik.",
     "verifyInvite": "Bunu da doğrula, aynı test burada da çalışsın.",
-    "phase3Invite": "Sahipliğini doğrula, aynı test burada da çalışsın.",
+    "phase3Invite": "Bu sunucunun senin olduğunu doğrula; bu adresleri giriş yapmadan erişim ve veri sızıntısı için test edelim.",
     "secondHostInvite": "Bunu da doğrula, aynı test orada da çalışsın.",
     "aliveUp": "Sayfa bunu yükledi veya sertifikası yeni; hâlâ ayakta görünüyor.",
     "aliveUnknown": "Görüldü, canlılığı doğrulanamadı.",
@@ -1143,17 +1143,17 @@
     "reason": {
       "ownership_missing": "Doğrulanmadığı için bakılmadı.",
       "session_not_given": "Oturum verilmediği için bakılmadı.",
-      "seen_only": "Yalnızca görüldü, test edilmedi (Faz 3).",
+      "seen_only": "Görüldü, henüz test edilmedi.",
       "no_listed_result": "Bu uçta listelenen türde bir sonuç yok.",
       "names_only": "Sahiplik yok, sadece isimler.",
       "untested_part": "Bir alt kısım güvenlik gereği denenmedi.",
       "second_host": "Sahiplik yok, test edilmedi.",
-      "apk_static": "Statik analiz. APK'da aktif test yok."
+      "apk_static": "Uygulama kodunda görüldü, bu adreslere istek atılmadı."
     },
     "source": {
-      "page_request": "sayfa isteği",
+      "page_request": "taramada istendi",
       "js_bundle": "JS bundle",
-      "detection": "tespit",
+      "detection": "koddan",
       "source_map": "kaynak haritası",
       "manifest": "manifesto",
       "client_calls": "istemci çağrısı",
@@ -1168,11 +1168,25 @@
       "web": "sitede",
       "apk": "APK'da"
     },
+    "clientApi": {
+      "web": "Yalnızca sunucu taramasında",
+      "both": "Sunucu taramasında ve APK'da"
+    },
+    "clientShortApi": {
+      "web": "sunucu taramasında"
+    },
     "cross": {
       "env_mismatch": "Sitede {web_host} var, APK hâlâ {apk_host} adresine gidiyor. Gerçek cihazda bu uygulama çalışmaz ya da deneme ortamına gider.",
-      "secret_only": "Bu anahtar türü ({kind}) yalnızca {client} göründü.",
+      "secret_only": "{service} anahtarı yalnızca {client} göründü.",
       "apk_only": "APK'nın çağırdığı {count} adres sitede yok.",
+      "apk_only_host": "APK'nın {host} üzerinde çağırdığı {count} yol sitede yok.",
       "shared_backend": "Bu backend hem sitede hem APK'da geçiyor: {host}"
+    },
+    "crossApi": {
+      "env_mismatch": "Sunucu taramasında {web_host} var, APK hâlâ {apk_host} adresine gidiyor. Gerçek cihazda bu uygulama çalışmaz ya da deneme ortamına gider.",
+      "apk_only": "Uygulamanın çağırdığı {count} adres henüz test edilmedi.",
+      "apk_only_host": "{host} üzerinde uygulamanın çağırdığı {count} yol henüz test edilmedi.",
+      "shared_backend": "Bu sunucuyu ayrıca taradın: {host}. Bulguları sunucu raporunda."
     }
   }
 }
