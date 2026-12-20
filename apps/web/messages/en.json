@@ -188,20 +188,27 @@
     "urlPlaceholder": "https://yoursite.com",
     "scanButton": "Start scan",
     "scanning": "Starting…",
-    "dropTitle": "Drag your APK file here",
+    "dropTitle": "Drop your APK or AAB file here",
     "dropOr": "or",
     "chooseFile": "Choose file",
-    "fileHint": ".apk only · Up to 150 MB",
+    "fileHint": ".apk or .aab · Up to 150 MB",
     "removeFile": "Remove file",
     "consent": "I own this app or have permission to scan it.",
     "uploading": "Uploading… {percent}%",
-    "wrongType": "You can only choose an .apk file.",
+    "wrongType": "You can only choose an .apk or .aab file.",
     "tooLarge": "The file is too large. Up to 150 MB.",
     "needConsent": "Confirm that you own the app to continue.",
     "needUrl": "Please enter a site address.",
     "linkLabel": "Which site is this APK for? (optional)",
     "linkPlaceholder": "Link to the website report",
-    "passiveNote": "We only look at public files; we never try to read from or write to your site or database."
+    "passiveNote": "We only look at public files; we never try to read from or write to your site or database.",
+    "guide": {
+      "title": "Where do I get the file?",
+      "play": "If your app is on Play: Play Console → your app → Test and release → App bundle explorer → Downloads tab, then download the \"Signed, universal APK\". You don't need to give us any access.",
+      "aab": "If you have the .aab you uploaded to Play, you can upload it directly; we turn it into a universal APK.",
+      "flutter": "Flutter: flutter build apk --release creates build/app/outputs/flutter-apk/app-release.apk.",
+      "expo": "Expo/EAS: download the .aab from eas build -p android, or the .apk from an \"apk\" profile, in the EAS dashboard."
+    }
   },
   "Progress": {
     "title": "Scanning",

@@ -188,20 +188,27 @@
     "urlPlaceholder": "https://siten.com",
     "scanButton": "Taramayı başlat",
     "scanning": "Başlatılıyor…",
-    "dropTitle": "APK dosyanı buraya sürükle",
+    "dropTitle": "APK veya AAB dosyanı buraya sürükle",
     "dropOr": "veya",
     "chooseFile": "Dosya seç",
-    "fileHint": "Sadece .apk · En fazla 150 MB",
+    "fileHint": ".apk veya .aab · En fazla 150 MB",
     "removeFile": "Dosyayı kaldır",
     "consent": "Bu uygulamanın sahibiyim veya taramak için iznim var.",
     "uploading": "Yükleniyor… %{percent}",
-    "wrongType": "Sadece .apk dosyası seçebilirsin.",
+    "wrongType": "Sadece .apk veya .aab dosyası seçebilirsin.",
     "tooLarge": "Dosya çok büyük. En fazla 150 MB.",
     "needConsent": "Devam etmek için uygulamanın sahibi olduğunu onayla.",
     "needUrl": "Lütfen bir site adresi gir.",
     "linkLabel": "Bu APK hangi sitenin? (isteğe bağlı)",
     "linkPlaceholder": "Web raporunun bağlantısı",
-    "passiveNote": "Sadece herkese açık dosyalara bakarız; sitene veya veritabanına yazma/okuma denemesi yapmayız."
+    "passiveNote": "Sadece herkese açık dosyalara bakarız; sitene veya veritabanına yazma/okuma denemesi yapmayız.",
+    "guide": {
+      "title": "Dosyayı nereden alırım?",
+      "play": "Uygulaman Play'deyse: Play Console → uygulaman → Test ve yayın → App bundle gezgini → İndirilenler sekmesinden \"İmzalı, evrensel APK\"yı indir. Bize hiçbir erişim vermen gerekmez.",
+      "aab": "Elinde Play'e yüklediğin .aab dosyası varsa onu doğrudan yükleyebilirsin; biz evrensel APK'ya çeviririz.",
+      "flutter": "Flutter: flutter build apk --release komutuyla build/app/outputs/flutter-apk/app-release.apk oluşur.",
+      "expo": "Expo/EAS: eas build -p android ile oluşan .aab'yi ya da \"apk\" profiliyle oluşan .apk'yı EAS panelinden indir."
+    }
   },
   "Progress": {
     "title": "Taranıyor",

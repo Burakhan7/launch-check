@@ -319,6 +319,7 @@ Dosya erişim kontrollerinde **SPA catch-all false positive'ine dikkat:** Birço
 
 ### Collector (`collectors/apk_collector.py`)
 - `apktool d` → manifest (decode edilmiş XML), resources, smali, assets
+- `.aab` yüklemesi: `bundletool build-apks --mode=universal` ile tek APK'ya çevrilir (imzasız; imza bilgisi AAB'den okunur), sonra aynı akış
 - `jadx` → Java kaynakları (sadece string tarama için; timeout'ta jadx olmadan devam et)
 - `keytool -printcert -jarfile` → imza sertifikası
 - Framework tespiti → `meta.framework`:

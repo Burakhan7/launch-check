@@ -17,12 +17,15 @@ from typing import BinaryIO, Protocol
 
 ZIP_MAGIC = b"PK\x03\x04"
 APK_EXTENSION = ".apk"
+# Android App Bundle: worker evrensel APK'ya çevirir (bundletool). Diskte yine .apk adıyla durur.
+AAB_EXTENSION = ".aab"
 CHUNK_SIZE = 1024 * 1024
 UPLOAD_NAME_RE = re.compile(r"^[0-9a-f]{32}\.apk$")
 _DRIVE_RE = re.compile(r"^[A-Za-z]:")
 # Bu boyuttan küçük girdilerde sıkıştırma oranına bakılmaz (küçük dosyalar doğal olarak çok sıkışır)
 RATIO_CHECK_MIN_BYTES = 1024 * 1024
 REQUIRED_ENTRY = "AndroidManifest.xml"
+AAB_REQUIRED_ENTRIES = ("BundleConfig.pb", "base/manifest/AndroidManifest.xml")
 
 
 class UploadError(ValueError):
@@ -46,10 +49,11 @@ class ZipLimits:
 class ZipStats:
     entries: int
     uncompressed_bytes: int
+    kind: str = "apk"  # "apk" veya "aab"
 
 
 def validate_filename(filename: str | None) -> None:
-    if not filename or not filename.lower().endswith(APK_EXTENSION):
+    if not filename or not filename.lower().endswith((APK_EXTENSION, AAB_EXTENSION)):
         raise UploadError("invalid_file_type")
 
 
@@ -83,9 +87,13 @@ def inspect_zip(path: Path, limits: ZipLimits) -> ZipStats:
         if ratio_applies and info.file_size > info.compress_size * limits.max_compression_ratio:
             raise UploadError("zip_bomb")
         names.add(info.filename)
-    if REQUIRED_ENTRY not in names:
+    if REQUIRED_ENTRY in names:
+        kind = "apk"
+    elif all(entry in names for entry in AAB_REQUIRED_ENTRIES):
+        kind = "aab"
+    else:
         raise UploadError("invalid_apk")
-    return ZipStats(entries=len(infos), uncompressed_bytes=total)
+    return ZipStats(entries=len(infos), uncompressed_bytes=total, kind=kind)
 
 
 def _open_new_file(upload_dir: Path) -> tuple[Path, BinaryIO]:
