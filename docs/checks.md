@@ -688,6 +688,25 @@ Kaçırabilir: e-postasını resim veya form olarak veren politikalar.
 Yakalar: `autoVerify="true"` intent-filter host'unda assetlinks.json yok (200 dışı, yönlendirme izlenmez), JSON değil veya `handle_all_urls` ile bu paket adını listelemiyor.
 Kaçırabilir: SHA-256 parmak izi uyuşmazlığı (APK imzası ile Play imzası farklı olabilir, karşılaştırılmaz); joker (`*.`) host'lar.
 
+## apk.build.obfuscation_off
+
+Yakalar: Flutter/FlutterFlow'da `libapp.so` içinde en az 15 farklı düz Dart sınıf adı (`…State`, `…Screen`, `…Page`, `…Service`, `…Repository`… ile biten; framework'ün `_ScaffoldState` gibi sınıfları dahil), yani `--obfuscate` kapalı; native uygulamada kendi paketi altında en az 10 sınıfın %80'inden fazlasının okunur adlı olması (R8/ProGuard küçültmesi kapalı). React Native/Expo'da çalışmaz.
+Kaçırabilir: az sınıflı küçük uygulamalar (eşik altında kalır) ve sadece bazı modülleri karıştırılmış build'ler; keep kurallarıyla çok sayıda sınıf adını koruyan küçültülmüş native build'ler yanlış pozitif verebilir.
+
+## apk.firebase.app_check_missing
+
+Yakalar: smali'de Firestore, Realtime Database, Storage veya Functions SDK paketi var ama `com/google/firebase/appcheck` yok (Flutter ve RN eklentileri de native SDK'yı getirir). Sadece Analytics/Messaging kullanan uygulamalar sayılmaz.
+Kaçırabilir: Firebase'i sadece REST ile kullanan uygulamalar (SDK paketi yok); App Check kütüphanesi ekli ama Console'da zorunlu (enforce) yapılmamış projeler APK'dan görülemez.
+
+## apk.sdk.min_sdk_user_ca
+
+Yakalar: `minSdkVersion` < 24; Android 7 öncesinde uygulamalar kullanıcının yüklediği sertifikalara güvenir ve network security config bu sürümlerde yoktur.
+Kaçırabilir: kendi sertifika doğrulamasını (pinning) yapan uygulamalar da raporlanır (risk o sürümlerde yine de azalır); minSdk apktool.yml'den okunamazsa bulgu üretilmez.
+
+## apk.secrets.leaked_key — OpenWeatherMap
+
+Yakalar: 2000 karakter yakınında "openweathermap" geçen 32 haneli küçük harf hex değer (orta).
+Kaçırabilir: anahtarı adresten uzak bir dosyada veya parçalara bölünmüş tutan uygulamalar; aynı yakınlıkta duran başka bir 32 haneli hex (ör. md5) yanlış pozitif verebilir.
 ## Sunucu (API modu) taraması — APK raporundan
 
 Yakalar: APK string'lerindeki `https://` adreslerinden, bilinen servis alan adları (Google/Firebase, Supabase, analitik, sosyal ağlar, CDN, ödeme…) elendikten sonra kalan en fazla 5 host (`meta.backend_hosts`; AWS API Gateway/Lambda URL host'ları korunur). Kullanıcı birini seçince web taraması API modunda çalışır: sadece `api_relevant` check'ler (güvenlik başlıkları, HTTPS, açık dosyalar, API dokümanı, origin, anahtarlar); kök adresin 4xx/5xx dönmesi taramayı durdurmaz, bot duvarı durdurur.
