@@ -980,13 +980,15 @@
       "failed": "Testing couldn't be completed.",
       "headline": "{count, plural, =0 {No exploitable vulnerabilities found} one {# exploitable vulnerability found} other {# exploitable vulnerabilities found}}",
       "headlineNote": "These aren't assumptions; each one was proven with real requests.",
+      "headlineNoEndpoints": "No vulnerabilities found, but we couldn't test any API endpoints",
+      "headlineNoEndpointsNote": "Only general tests on the server's root address ran; this result does not mean the server is secure. If this is a mobile app's server, run the test again after a server scan started with the \"Scan this server\" button on the APK report; we'll add the addresses the app calls.",
       "findings": "Vulnerabilities found",
       "escalation": "Why this isn't harmless",
       "groups": {
         "safe": "Tested, secure",
         "error": "Tests that couldn't complete",
         "skipped": "Skipped tests",
-        "not_applicable": "Not applicable (technology not present)"
+        "not_applicable": "Tests that did not apply in this scan"
       },
       "skippedHint": "These tests could have run but were deliberately not run. You can enable them by giving consent or proof.",
       "levelBTitle": "Untested doors",

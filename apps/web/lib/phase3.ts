@@ -105,7 +105,14 @@ export interface ActiveScan {
   };
   mutations: { created?: number; cleaned?: number; failed?: number };
   results: Record<string, ActiveResult>;
-  summary: { findings?: number; by_severity?: Partial<Record<Severity, number>>; score?: number };
+  summary: {
+    findings?: number;
+    by_severity?: Partial<Record<Severity, number>>;
+    score?: number;
+    // Test edilen uç sayısı (eski taramalarda yok); 0 ise "açık yok" güvenli demek değildir
+    endpoints?: number;
+    apk_endpoints?: number;
+  };
   findings: (Finding & { pack: string | null })[];
   surface?: SurfaceMap | null;
   orphans: Orphan[];

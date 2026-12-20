@@ -449,3 +449,69 @@ async def test_only_queued_phase3_scans_are_picked_up(sessionmaker: SM) -> None:
     )
     assert await orchestrator.run(scan_id) is None
     assert h.dns.queries == []
+
+
+async def test_linked_apk_paths_join_discovery_and_firebase_is_not_absent(sessionmaker: SM) -> None:
+    """API sunucusunun kökü sayfa döndürmez: uçlar, sunucu taramasının bağlı olduğu APK
+    raporundan gelir. Çıkış/silme adlı yollar GET ile bile denenmez. APK'nın kullandığı ama
+    sunucuda görünmeyen teknoloji "yok" diye değil, "uygulamada var" diye raporlanır."""
+    async with sessionmaker() as session:
+        apk = Scan(
+            target_type=TargetType.APK,
+            target_label="com.example.app",
+            status=ScanStatus.DONE,
+            phase=1,
+            meta={
+                "firebase": {"project_id": "demo-proj"},
+                "api_endpoints": [
+                    {"host": "siten.com", "path": "/"},
+                    {"host": "siten.com", "path": "/wardrobe/items"},
+                    {"host": "siten.com", "path": "/wardrobe/items/delete"},
+                    {"host": "api.openweathermap.org", "path": "/data/2.5/weather"},
+                ],
+            },
+            finished_at=utcnow(),
+        )
+        session.add(apk)
+        await session.flush()
+        session.add(
+            Scan(
+                target_type=TargetType.WEB,
+                target_label=SITE,
+                status=ScanStatus.DONE,
+                phase=1,
+                meta={"scan_mode": "api"},
+                options={"mode": "api", "linked_scan_id": str(apk.id)},
+                finished_at=utcnow(),
+            )
+        )
+        await session.commit()
+    scan_id, token = await seed(sessionmaker)
+    h = Harness(sessionmaker, token)
+    seen: list[list[str]] = []
+
+    async def remember(ctx: ActiveContext) -> int:
+        seen.append(list(ctx.discovery.endpoints))
+        return await get_one(ctx)
+
+    h.registry.register(fake_check("active.fake.runs", remember))
+    h.registry.register(fake_check("active.firebase.rules", get_one, applies=False))
+    scan = await h.run(scan_id)
+
+    assert seen[0] == [f"{SITE}/wardrobe/items"]
+    phase3 = scan.meta["phase3"]
+    assert phase3["results"]["active.firebase.rules"]["reason"] == (
+        NotApplicableReason.TECH_IN_APP_ONLY
+    )
+    assert phase3["summary"]["endpoints"] == 1
+    assert phase3["summary"]["apk_endpoints"] == 1
+    # Uçlara keşifte istek atılmaz; yalnızca ana sayfa + testin kendi isteği
+    assert [r.url.path for r in h.recorder.requests] == ["/", "/health"]
+
+
+async def test_summary_says_when_no_endpoint_was_found(sessionmaker: SM) -> None:
+    scan_id, token = await seed(sessionmaker)
+    h = Harness(sessionmaker, token)
+    h.registry.register(fake_check("active.fake.runs", get_one))
+    scan = await h.run(scan_id)
+    assert scan.meta["phase3"]["summary"]["endpoints"] == 0

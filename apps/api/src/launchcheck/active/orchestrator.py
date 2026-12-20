@@ -22,6 +22,7 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 from sqlalchemy import select
@@ -42,7 +43,7 @@ from launchcheck.active.backends import (
     check_supabase,
 )
 from launchcheck.active.context import ActiveContext, SessionState
-from launchcheck.active.discovery import FirebaseProject, discover
+from launchcheck.active.discovery import FirebaseProject, apk_endpoint_urls, discover
 from launchcheck.active.engine.budget import Budget
 from launchcheck.active.engine.canary import CanaryStore
 from launchcheck.active.engine.client import ActiveClient, Pacer, open_http
@@ -145,8 +146,15 @@ def select_checks(
             )
             continue
         if not applies:
+            # Teknoloji sunucuda görünmüyor ama bağlı APK onu kullanıyor (ör. Firebase): "yok"
+            # demek yanlış olur; projeyi ayrıca doğrulaması gerektiği söylenir.
+            in_app = check.pack in ((ctx.fingerprint or {}).get("apk") or {}).get("backends", [])
             results[check.id] = CheckResult(
-                check.pack, CheckStatus.NOT_APPLICABLE, NotApplicableReason.TECH_NOT_DETECTED
+                check.pack,
+                CheckStatus.NOT_APPLICABLE,
+                NotApplicableReason.TECH_IN_APP_ONLY
+                if in_app
+                else NotApplicableReason.TECH_NOT_DETECTED,
             )
         elif check.requires_backend and check.requires_backend not in ctx.verified_backends:
             reason = BACKEND_SKIP.get(
@@ -463,10 +471,20 @@ class ActiveOrchestrator:
                             s.phase3_discovery_max_scripts,
                             s.phase3_discovery_max_endpoints,
                         )
+                        apk_urls = apk_endpoint_urls(
+                            list((fingerprint.get("apk") or {}).get("paths") or []),
+                            ctx.site_origin,
+                            s.phase3_auth_unsafe_path_words,
+                            s.phase3_discovery_max_endpoints,
+                        )
+                        ctx.discovery.endpoints = list(
+                            dict.fromkeys(ctx.discovery.endpoints + apk_urls)
+                        )[: max(s.phase3_discovery_max_endpoints, len(apk_urls))]
                         await self._verify_backends(ctx)
                         state.discovery = {
                             **ctx.discovery.summary(),
                             "backends": dict(ctx.backend_status),
+                            "apk_endpoints": len(apk_urls),
                         }
                         if "B" in ctx.level and ctx.valid_accounts():
                             accounts = await self._discover_accounts(ctx, scan)
@@ -692,6 +710,10 @@ class ActiveOrchestrator:
             self._s.phase3_score_penalties,
             self._s.phase3_score_critical_cap,
         )
+        # Kapsam: hiç uç bulunamadıysa "açık bulunmadı" güvenli demek değildir (rapor başlığı)
+        if state.discovery:  # keşif çalıştıysa (atıl taramada yok)
+            summary["endpoints"] = int(state.discovery.get("endpoints") or 0)
+            summary["apk_endpoints"] = int(state.discovery.get("apk_endpoints") or 0)
         async with self._sm() as session:
             scan = await session.get(Scan, scan_id)
             assert scan is not None
@@ -796,13 +818,45 @@ async def _fingerprint(session: AsyncSession, origin: str) -> dict[str, Any]:
     if scan is None:
         return {}
     meta = scan.meta or {}
-    return {
+    out: dict[str, Any] = {
         "source_scan_id": str(scan.id),
         "source_phase": scan.phase,
         "platform": meta.get("platform"),
         "framework": meta.get("framework"),
         "detected": {k: v for k, v in meta.items() if k in ("supabase", "firebase", "backends")},
     }
+    apk = await _linked_apk(session, scan, origin)
+    if apk:
+        out["apk"] = apk
+    return out
+
+
+async def _linked_apk(session: AsyncSession, scan: Scan, origin: str) -> dict[str, Any] | None:
+    """Kaynak tarama bir APK raporundan başlatıldıysa (sunucu taraması) APK'nın bu sunucuya giden
+    yolları ve kullandığı backend'ler. API sunucusunun kökü sayfa döndürmediği için ana sayfa
+    keşfi bunları bulamaz. Yalnızca yol ve varlık bilgisi: anahtar yok."""
+    linked = (scan.options or {}).get("linked_scan_id")
+    if not linked:
+        return None
+    try:
+        apk = await session.get(Scan, uuid.UUID(str(linked)))
+    except ValueError:
+        return None
+    if apk is None or apk.target_type != TargetType.APK or apk.status != ScanStatus.DONE:
+        return None
+    meta = apk.meta or {}
+    host = (urlsplit(origin).hostname or origin).lower()
+    paths = [
+        str(item.get("path") or "")
+        for item in meta.get("api_endpoints") or []
+        if isinstance(item, dict) and str(item.get("host") or "").lower() == host
+    ]
+    backends = []
+    if (meta.get("firebase") or {}).get("project_id") or meta.get("firebase_project_ids"):
+        backends.append("firebase")
+    if meta.get("supabase_urls"):
+        backends.append("supabase")
+    return {"scan_id": str(apk.id), "paths": paths, "backends": backends}
 
 
 def _finding_key(finding: Finding) -> str:
