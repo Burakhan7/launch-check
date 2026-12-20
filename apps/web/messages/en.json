@@ -1046,7 +1046,20 @@
         "helper": "Helper code",
         "password": "Email + password"
       },
-      "tokenHelp": "Log into your app with this account, pick an API request in your browser's developer tools (Network tab) and copy the Authorization header or the Cookie line. You don't share a password.",
+      "tokenHelp": "Paste the logged-in session token (Authorization header) or the cookie line for this account. You don't share a password.",
+      "tokenGuideTitle": "How do I get the token?",
+      "tokenGuideWeb": "Web app: log in with this account, pick an API request in your browser's developer tools (Network tab) and copy the Authorization header or the Cookie line.",
+      "tokenGuideMobile": "Mobile app: temporarily add the line below for your login service to the app's debug build, log in with the test account and copy the value printed in the console.",
+      "tokenGuide": {
+        "firebaseFlutter": "Firebase Auth (Flutter)",
+        "firebaseJs": "Firebase Auth (React Native)",
+        "supabaseFlutter": "Supabase (Flutter)",
+        "supabaseJs": "Supabase (React Native / JS)",
+        "clerk": "Clerk (React Native / Expo)",
+        "auth0": "Auth0 (React Native)"
+      },
+      "tokenGuideOwnApi": "Your own login API: use the token in the login response, or the Authorization header the app adds to later requests.",
+      "tokenGuideSafety": "Remove the line when you're done and keep it out of release builds. Paste the token only here; Firebase and Supabase tokens last about an hour, so start the scan right away.",
       "authorizationLabel": "Authorization value (e.g. Bearer eyJ…)",
       "cookieLabel": "Cookie line (e.g. session=…; csrf=…)",
       "verify": "Verify",
