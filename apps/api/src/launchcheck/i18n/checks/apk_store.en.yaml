@@ -1,0 +1,85 @@
+# Store module check texts (English): Play listing, privacy policy, App Links.
+
+apk.store.data_safety_mismatch:
+  title: "Your Play Data safety form contradicts the app"
+  passed_title: "Play Data safety form matches the SDKs in the app"
+  description: "{reason_text} SDKs we found in the app that send data off the device: {sdks}. {permissions_note}"
+  why_it_matters: "Google Play requires the Data safety form to match what the app and its SDKs actually do. If the mismatch is noticed, your update can be rejected or the app removed from the store. Users also install the app trusting \"No data collected\"; when the truth comes out, the loss of trust is big."
+  fix_steps:
+    - "Open Play Console → Policy → App content → Data safety."
+    - "Mark the data each SDK collects: e.g. email and user ID for Firebase Authentication, app interactions, device IDs and crash logs for Analytics and Crashlytics; Photos if photos users upload go to your server."
+    - "If an ads or marketing SDK passes data to another company, fill in the \"data shared\" part too."
+    - "List the same data types and services (Google Firebase etc.) in your privacy policy; the two texts must match."
+  fix_prompt: |
+    My Google Play Data safety form says "No data collected", but the app contains SDKs that collect data. Please:
+    1. List every SDK in the project that sends data off the device, plus the data sent to my own server (Firebase Auth, Firestore, Storage, Analytics, Crashlytics, ads SDKs etc.).
+    2. For each one, give its entry in the Google Play Data safety form: data type, collected or shared, required or optional, and purpose.
+    3. Draft a privacy policy section that describes these data types and services.
+  fragments:
+    reason_collected: "Your Play listing says \"No data collected\", but the app uses services that send user data off the device."
+    reason_shared: "Your Play listing says \"No data shared with third parties\", but the app contains ads/marketing SDKs that send data to other companies."
+    permissions_note: "The app also requests these permissions: {permissions}."
+
+apk.store.privacy_policy_missing:
+  title: "Privacy policy missing from Play or not opening"
+  passed_title: "Privacy policy is on Play and opens"
+  description: "{reason_text}"
+  why_it_matters: "Google Play requires every app to have a working privacy policy link on its store listing. If it's missing or doesn't open, your update can be rejected, and users won't trust an app when they can't find out what happens to their data."
+  fix_steps:
+    - "Publish your privacy policy at a public address that needs no sign-in (your own site, Google Sites or a public Notion page)."
+    - "Enter that address in Play Console → Policy → App content → Privacy policy."
+    - "Open the address on a phone without signing in to check it."
+  fix_prompt: |
+    I need a privacy policy page for my mobile app that meets Google Play's rules. Please:
+    1. Write a privacy policy draft covering the data the app collects, the services it uses (Firebase etc.), how long data is kept, how to request deletion and a contact email (in Turkish and English).
+    2. Add the sections KVKK and GDPR need (data controller, legal basis, rights).
+    3. Explain how to publish it as a public page.
+  fragments:
+    no_link: "We couldn't find a privacy policy link on your Play listing."
+    unreachable: "The privacy policy link on your Play listing ({url}) doesn't open."
+
+apk.store.policy_no_kvkk_gdpr:
+  title: "Your privacy policy has no KVKK or GDPR section"
+  passed_title: "Privacy policy covers KVKK or GDPR"
+  description: "We found nothing about KVKK, GDPR, the data controller or user rights in the privacy policy on your Play listing."
+  why_it_matters: "If you have users in Turkey (KVKK) or the EU (GDPR), the law requires you to say who the data controller is, the legal basis for processing and what rights users have. If this is missing, a complaint can lead to a fine, and business customers look for this section."
+  fix_steps:
+    - "Add the data controller (name/company and contact) to your policy."
+    - "Say which data you process, for what purpose and on what legal basis."
+    - "Add user rights (access, correction, deletion, objection) and how to use them; mention transfers abroad if any (e.g. Firebase servers)."
+  fix_prompt: |
+    My privacy policy is missing KVKK and GDPR sections. Please write these sections to add to my current policy (in Turkish and English):
+    1. Data controller and contact details.
+    2. Data processed, purposes and legal bases.
+    3. Transfers abroad (the cloud services I use).
+    4. User rights and how to exercise them (KVKK Article 11, GDPR Articles 15-22).
+
+apk.store.contact_mismatch:
+  title: "The contact email on Play differs from your privacy policy"
+  passed_title: "Contact emails on Play and in the privacy policy match"
+  description: "The support email on your Play listing ({listing_emails}) doesn't appear in your privacy policy, which lists a different address ({policy_emails})."
+  why_it_matters: "Users and Google need to know where to send data requests. Two different addresses look untrustworthy, and if one isn't monitored, deletion or access requests go unanswered."
+  fix_steps:
+    - "Pick one address for data requests and use it both as the support email in Play Console and in your privacy policy."
+    - "Remove or forward the address you don't use."
+  fix_prompt: |
+    The support email on my app's Play listing is different from the email in my privacy policy. Please rewrite the contact section of my privacy policy with one consistent address, and add how deletion and access requests should be sent to it.
+
+apk.links.assetlinks_invalid:
+  title: "App Links can't be verified"
+  passed_title: "App Links verification file is correct, or App Links aren't used"
+  description: "The manifest has auto-verified (autoVerify) links, but the verification file on the domain isn't right: {host_list}."
+  why_it_matters: "To open a link in your app, Android checks the /.well-known/assetlinks.json file on the domain. If the file is missing or doesn't list your package name, tapping the link opens the browser or an \"open with\" dialog instead of your app, which breaks email verification, password reset and share links."
+  fix_steps:
+    - "Get the SHA-256 fingerprint from Play Console → Setup → App integrity → App signing."
+    - "Publish https://yourdomain/.well-known/assetlinks.json with your package name and that fingerprint (no redirect, served as application/json)."
+    - "Check that verification passes in Play Console → Deep links."
+  fix_prompt: |
+    My Android App Links verification fails. Please:
+    1. Create the correct assetlinks.json content with my package name and my Play signing SHA-256 fingerprint.
+    2. Explain how to publish it at /.well-known/assetlinks.json on my site with no redirect and as application/json (for the hosting I use).
+    3. Check the autoVerify and host settings in the manifest intent-filters.
+  fragments:
+    missing: "no file at {host}"
+    invalid_json: "the file at {host} isn't valid JSON"
+    no_package: "the file at {host} doesn't list this app's package name"

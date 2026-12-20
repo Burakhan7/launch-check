@@ -23,10 +23,9 @@ JOB_TIMEOUT_MARGIN_S = 60
 
 async def startup(ctx: dict[str, Any]) -> None:
     load_builtin_checks()
-    register_collector(
-        TargetType.WEB, WebCollector(_settings, UrlGuard(timeout_s=_settings.dns_timeout_s))
-    )
-    register_collector(TargetType.APK, ApkCollector(_settings))
+    guard = UrlGuard(timeout_s=_settings.dns_timeout_s)
+    register_collector(TargetType.WEB, WebCollector(_settings, guard))
+    register_collector(TargetType.APK, ApkCollector(_settings, guard))
     ctx["sessionmaker"] = get_sessionmaker()
 
 

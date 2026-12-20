@@ -485,7 +485,7 @@
     "free": {
       "report": "The scanned site's main address (e.g. https://yoursite.com) or the app's package name, score and findings. Purpose: producing the report you asked for and showing it to you.",
       "evidence": "Finding evidence: technical details such as file paths and header names. Keys we find are stored only masked (first 6 and last 4 characters).",
-      "apk": "The APK you upload: processed only during the scan and deleted as soon as it ends (even on error).",
+      "apk": "The APK you upload: processed only during the scan and deleted as soon as it ends (even on error). Using the app's package name we also read its public Google Play listing, the privacy policy linked there and the app links verification file; details taken from these pages, such as the support email, are deleted with the report.",
       "rate": "To prevent abuse, a non-reversible digest (hash) of your IP address is kept only in a temporary counter: at most 1 hour for quick scans, at most 24 hours for deep scans and active tests. Your IP address is not written to the database.",
       "screenshots": "Screenshots of the site in the deep scan: deleted together with the report."
     },

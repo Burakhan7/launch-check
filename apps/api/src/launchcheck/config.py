@@ -486,6 +486,15 @@ class Settings(BaseSettings):
 
     # Google Play minimum targetSdkVersion — değeri .env'den gelir, bkz. .env.example
     play_min_target_sdk: int = 36
+    # Mağaza modülü: paket adının herkese açık Play sayfası, oradaki gizlilik politikası ve
+    # manifest'teki App Links host'larının assetlinks.json'u okunur (normal ziyaretçi isteği).
+    apk_store_lookup_enabled: bool = True
+    apk_play_listing_url: str = (
+        "https://play.google.com/store/apps/details?id={package}&hl=en&gl=US"
+    )
+    apk_store_max_bytes: int = 3 * 1024 * 1024
+    apk_policy_max_bytes: int = 1024 * 1024
+    apk_app_links_max_hosts: int = 3
 
     # --- Faz 2: derin tarama (docs/PHASE2.md §13) ---
     deep_max_concurrent: int = 1

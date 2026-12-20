@@ -1,0 +1,85 @@
+# Mağaza modülü check metinleri (Türkçe): Play sayfası, gizlilik politikası, App Links.
+
+apk.store.data_safety_mismatch:
+  title: "Play'deki Veri güvenliği beyanı uygulamayla çelişiyor"
+  passed_title: "Play Veri güvenliği beyanı uygulamadaki SDK'larla uyumlu"
+  description: "{reason_text} Uygulamada bulduğumuz, veriyi cihazdan çıkaran SDK'lar: {sdks}. {permissions_note}"
+  why_it_matters: "Google Play, Veri güvenliği formunun uygulamanın ve içindeki SDK'ların gerçek davranışıyla uyuşmasını şart koşar. Uyuşmazlık fark edilirse güncellemen reddedilebilir veya uygulama mağazadan kaldırılabilir. Kullanıcı da \"veri toplanmıyor\" yazısına güvenip uygulamayı indirir; gerçek ortaya çıkınca güven kaybı büyük olur."
+  fix_steps:
+    - "Play Console → Politika → Uygulama içeriği → Veri güvenliği formunu aç."
+    - "Her SDK için toplanan veriyi işaretle: ör. Firebase Authentication için e-posta ve kullanıcı kimliği, Analytics ve Crashlytics için uygulama etkileşimleri, cihaz kimlikleri ve çökme kayıtları; kullanıcının yüklediği fotoğraflar sunucuna gidiyorsa Fotoğraflar."
+    - "Reklam veya pazarlama SDK'sı veriyi başka şirketle paylaşıyorsa \"paylaşılan veri\" kısmını da doldur."
+    - "Gizlilik politikanda aynı veri türlerini ve kullandığın servisleri (Google Firebase vb.) yaz; iki metin birbirini tutmalı."
+  fix_prompt: |
+    Google Play Veri güvenliği formumda "veri toplanmıyor" yazıyor ama uygulamada veri toplayan SDK'lar var. Lütfen:
+    1. Projede kullanılan ve veriyi cihazdan çıkaran tüm SDK'ları ve kendi sunucuma giden verileri listele (Firebase Auth, Firestore, Storage, Analytics, Crashlytics, reklam SDK'ları vb.).
+    2. Her biri için Google Play Veri güvenliği formundaki karşılığını yaz: veri türü, toplanıyor mu / paylaşılıyor mu, zorunlu mu, amacı ne.
+    3. Gizlilik politikam için bu verileri ve servisleri anlatan bir bölüm taslağı hazırla.
+  fragments:
+    reason_collected: "Play sayfanda \"Veri toplanmıyor\" yazıyor ama uygulama kullanıcı verisini cihazdan çıkaran servisler kullanıyor."
+    reason_shared: "Play sayfanda \"Üçüncü taraflarla veri paylaşılmıyor\" yazıyor ama uygulamada veriyi başka şirketlere gönderen reklam/pazarlama SDK'ları var."
+    permissions_note: "Uygulama ayrıca şu izinleri istiyor: {permissions}."
+
+apk.store.privacy_policy_missing:
+  title: "Gizlilik politikası Play'de yok veya açılmıyor"
+  passed_title: "Gizlilik politikası Play'de var ve açılıyor"
+  description: "{reason_text}"
+  why_it_matters: "Google Play her uygulama için mağaza sayfasında çalışan bir gizlilik politikası bağlantısı ister. Bağlantı yoksa veya açılmıyorsa güncellemen reddedilebilir; kullanıcı da verisinin ne olduğunu öğrenemediği için uygulamaya güvenmez."
+  fix_steps:
+    - "Gizlilik politikanı herkese açık, giriş istemeyen bir adreste yayınla (kendi siten, Google Sites veya Notion herkese açık sayfa)."
+    - "Play Console → Politika → Uygulama içeriği → Gizlilik politikası alanına bu adresi gir."
+    - "Adresi telefondan, giriş yapmadan açıp kontrol et."
+  fix_prompt: |
+    Mobil uygulamam için Google Play'e uygun bir gizlilik politikası sayfası hazırlamam gerekiyor. Lütfen:
+    1. Uygulamanın topladığı verileri, kullandığı servisleri (Firebase vb.), saklama süresini, silme talebi yolunu ve iletişim e-postasını içeren bir gizlilik politikası taslağı yaz (Türkçe ve İngilizce).
+    2. KVKK ve GDPR için gereken bölümleri (veri sorumlusu, hukuki sebep, haklar) ekle.
+    3. Bunu herkese açık bir sayfa olarak nasıl yayınlayacağımı anlat.
+  fragments:
+    no_link: "Play sayfanda gizlilik politikası bağlantısı bulamadık."
+    unreachable: "Play sayfandaki gizlilik politikası bağlantısı ({url}) açılmıyor."
+
+apk.store.policy_no_kvkk_gdpr:
+  title: "Gizlilik politikasında KVKK veya GDPR bölümü yok"
+  passed_title: "Gizlilik politikası KVKK veya GDPR'a değiniyor"
+  description: "Play sayfandaki gizlilik politikasında KVKK, GDPR, veri sorumlusu veya kullanıcı hakları ile ilgili bir ifade bulamadık."
+  why_it_matters: "Türkiye'de kullanıcın varsa KVKK, AB'de kullanıcın varsa GDPR; veri sorumlusunun kim olduğunu, verinin hangi hukuki sebeple işlendiğini ve kullanıcının haklarını yazmanı ister. Eksikse şikâyet hâlinde idari para cezası riski doğar; kurumsal müşteriler de bu bölümü arar."
+  fix_steps:
+    - "Politikana veri sorumlusunu (ad/unvan ve iletişim) ekle."
+    - "Hangi veriyi hangi amaçla ve hangi hukuki sebeple işlediğini yaz."
+    - "Kullanıcının haklarını (erişim, düzeltme, silme, itiraz) ve başvuru yolunu ekle; yurt dışına aktarım varsa (ör. Firebase sunucuları) belirt."
+  fix_prompt: |
+    Gizlilik politikamda KVKK ve GDPR bölümleri eksik. Lütfen mevcut politikama eklenecek şu bölümleri yaz (Türkçe ve İngilizce):
+    1. Veri sorumlusu ve iletişim bilgisi.
+    2. İşlenen veriler, amaçları ve hukuki sebepleri.
+    3. Yurt dışına aktarım (kullandığım bulut servisleri).
+    4. Kullanıcı hakları ve başvuru yolu (KVKK 11. madde, GDPR 15-22. maddeler).
+
+apk.store.contact_mismatch:
+  title: "Play'deki iletişim e-postası gizlilik politikasındakiyle farklı"
+  passed_title: "Play ve gizlilik politikasındaki iletişim e-postaları tutarlı"
+  description: "Play sayfandaki destek e-postası ({listing_emails}) gizlilik politikanda geçmiyor; politikada başka bir adres var ({policy_emails})."
+  why_it_matters: "Kullanıcı ve Google, veri talepleri için kime yazacağını bilmeli. İki farklı adres güvensiz görünür, bir adres takip edilmiyorsa silme veya erişim talepleri cevapsız kalır."
+  fix_steps:
+    - "Veri talepleri için tek bir adres seç ve hem Play Console'daki destek e-postasında hem gizlilik politikasında aynısını kullan."
+    - "Kullanmadığın adresi kaldır veya yönlendir."
+  fix_prompt: |
+    Uygulamamın Play sayfasındaki destek e-postası ile gizlilik politikasındaki e-posta farklı. Lütfen gizlilik politikamın iletişim bölümünü tek ve tutarlı bir adresle yeniden yaz; veri silme ve erişim taleplerinin bu adrese nasıl gönderileceğini de ekle.
+
+apk.links.assetlinks_invalid:
+  title: "Uygulama bağlantıları (App Links) doğrulanamıyor"
+  passed_title: "App Links doğrulama dosyası doğru ya da App Links kullanılmıyor"
+  description: "Manifest'te otomatik doğrulanan (autoVerify) bağlantılar var ama alan adındaki doğrulama dosyası uygun değil: {host_list}."
+  why_it_matters: "Android, bağlantıyı uygulamanda açmak için alan adındaki /.well-known/assetlinks.json dosyasına bakar. Dosya yoksa veya paket adın içinde değilse kullanıcı linke tıklayınca uygulama yerine tarayıcı veya \"hangi uygulamayla açılsın\" penceresi açılır; e-posta doğrulama, şifre sıfırlama ve paylaşım linkleri bu yüzden bozulur."
+  fix_steps:
+    - "Play Console → Kurulum → Uygulama bütünlüğü → Uygulama imzalama sayfasından SHA-256 parmak izini al."
+    - "Alan adında https://alanadin/.well-known/assetlinks.json dosyasını paket adın ve bu parmak iziyle yayınla (yönlendirme olmadan, application/json olarak)."
+    - "Play Console → Derin bağlantılar sayfasında doğrulamanın geçtiğini kontrol et."
+  fix_prompt: |
+    Android App Links doğrulamam geçmiyor. Lütfen:
+    1. Paket adım ve Play imzalama SHA-256 parmak izimle doğru assetlinks.json içeriğini oluştur.
+    2. Bu dosyayı sitemde /.well-known/assetlinks.json adresinde, yönlendirme olmadan ve application/json olarak nasıl yayınlayacağımı anlat (kullandığım barındırmaya göre).
+    3. Manifest'teki intent-filter'larda autoVerify ve host ayarlarını kontrol et.
+  fragments:
+    missing: "{host} adresinde dosya yok"
+    invalid_json: "{host} adresindeki dosya geçerli JSON değil"
+    no_package: "{host} adresindeki dosyada bu uygulamanın paket adı yok"
