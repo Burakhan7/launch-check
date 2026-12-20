@@ -43,6 +43,8 @@ class NotApplicableReason(StrEnum):
     TECH_NOT_DETECTED = "tech_not_detected"
     APPLIES_WHEN_ERROR = "applies_when_error"
     NO_TARGET = "no_target"  # teknoloji var ama test edilecek uç bulunamadı
+    # Teknoloji bu sunucuda yok ama bağlı APK kullanıyor: projesi ayrıca doğrulanınca test edilir
+    TECH_IN_APP_ONLY = "tech_in_app_only"
 
 
 class CheckOutcomeSignal(Exception):

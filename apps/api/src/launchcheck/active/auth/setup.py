@@ -38,8 +38,8 @@ from launchcheck.active.auth.vault import (
 )
 
 SETUP_KEY_PREFIX = "lc:p3:setup:"
-Method = Literal["token", "helper", "password"]
-METHODS: tuple[Method, ...] = ("token", "helper", "password")
+Method = Literal["token", "helper", "password", "provider"]
+METHODS: tuple[Method, ...] = ("token", "helper", "password", "provider")
 # (status, gövde başı) döndüren SSRF korumalı, yönlendirme izlemeyen GET (active.backends.Getter)
 Getter = Callable[[str, dict[str, str]], Awaitable[tuple[int, str]]]
 
@@ -287,6 +287,7 @@ class SetupStore:
         candidates: list[tuple[Credential, ...]],
         get: Getter,
         empty_error: str = HELPER_NO_TOKEN,
+        password_attempts: int | None = None,
     ) -> AccountStatus:
         """Adayları doğrular; ilk geçerliyi kurulum kasasına ekler (aynı hesabın eskisinin yerine).
         Aday yoksa (yardımcı kod httpOnly çerezi okuyamaz) `helper_no_token` ile geçersiz."""
@@ -300,7 +301,9 @@ class SetupStore:
             "valid" if valid else "invalid",
             method,
             error,
-            password_attempts=previous.password_attempts,
+            password_attempts=previous.password_attempts
+            if password_attempts is None
+            else password_attempts,
         )
         await self._record(meta, account, status, valid)
         return status

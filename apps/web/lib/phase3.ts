@@ -105,7 +105,14 @@ export interface ActiveScan {
   };
   mutations: { created?: number; cleaned?: number; failed?: number };
   results: Record<string, ActiveResult>;
-  summary: { findings?: number; by_severity?: Partial<Record<Severity, number>>; score?: number };
+  summary: {
+    findings?: number;
+    by_severity?: Partial<Record<Severity, number>>;
+    score?: number;
+    // Test edilen uç sayısı (eski taramalarda yok); 0 ise "açık yok" güvenli demek değildir
+    endpoints?: number;
+    apk_endpoints?: number;
+  };
   findings: (Finding & { pack: string | null })[];
   surface?: SurfaceMap | null;
   orphans: Orphan[];
@@ -240,6 +247,19 @@ export const phase3 = {
       account,
       ...payload,
     }),
+  /** Mobil uygulama test hesabı (Firebase/Supabase Auth): token'ı sunucu sağlayıcıdan alır. */
+  sessionProvider: (
+    id: string,
+    body: {
+      account: Account;
+      provider: "firebase" | "supabase";
+      api_key: string;
+      project_url?: string;
+      email: string;
+      password: string;
+    },
+    lang: string,
+  ) => post<SessionSetup>(`/sessions/${encodeURIComponent(id)}/provider`, lang, body),
   /** E-posta + parola (§2 seçenek 3): sunucu girişi arka planda yapar; sonuç `sessionGet` ile. */
   sessionPassword: (
     id: string,

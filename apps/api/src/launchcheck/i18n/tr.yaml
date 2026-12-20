@@ -118,6 +118,10 @@ phase3_status:
   skipped: "Atlandı"
   error: "Tamamlanamadı (sonuç bilinmiyor)"
 phase3_session_errors:
+  provider_config_invalid: "Proje bilgileri geçersiz görünüyor. Firebase için Web API anahtarını (AIza… ile başlar), Supabase için proje adresini (https://….supabase.co) ve anon anahtarını kontrol et."
+  provider_login_rejected: "Bu e-posta ve parolayla giriş yapılamadı. Test hesabının uygulamaya giriş yapabildiğinden emin olup tekrar dene."
+  provider_unreachable: "Giriş servisine ulaşamadık ya da beklenmeyen bir yanıt geldi. Birazdan tekrar dene."
+  provider_password_disabled: "Bu projede e-posta + parola girişi kapalı (ör. sadece Google ile giriş). Test hesapları için e-posta + parola girişini açabilir ya da token yapıştırma yöntemini kullanabilirsin."
   session_rejected: "Bu oturumla da giriş yapılmamış gibi yanıt geldi. Oturum süresi dolmuş ya da yanlış değer kopyalanmış olabilir; yeniden giriş yapıp tekrar dene."
   check_url_not_protected: "Verdiğin adres giriş yapmadan da açılıyor, bu yüzden oturumu doğrulayamadık. Giriş yapmadan açılmayan bir adres ver (ör. /api/me ya da /api/profile)."
   check_url_unreachable: "Doğrulama adresine ulaşamadık ya da beklenmeyen bir yanıt geldi. Adresi kontrol edip tekrar dene."
@@ -150,6 +154,7 @@ phase3_reasons:
   tech_not_detected: "Sitende bu teknoloji tespit edilmedi."
   applies_when_error: "Teknoloji tespiti yapılamadı."
   no_target: "Test edilecek bir uç bulunamadı."
+  tech_in_app_only: "Bu teknoloji uygulamanda (APK) kullanılıyor ama bu sunucuda görünmüyor. Projesini (ör. Firebase ya da Supabase) ayrıca doğrularsan test ederiz."
 # Testlerin güvenlik gereği bilinçli olarak denemediği alt kısımlar
 phase3_untested:
   no_text_field: "Test hesaplarının kayıtlarında değiştirilebilecek güvenli bir metin alanı (ör. başlık, not) bulunamadı; başkasının kaydını değiştirme denenmedi."

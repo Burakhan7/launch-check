@@ -80,29 +80,49 @@ function AdminLines({ note }: { note: SurfaceAdminNote }) {
   );
 }
 
-function clientBadge(t: ReturnType<typeof useTranslations>, clients: string[] | undefined) {
+/** Ortak tarama API modundaysa taranan şey bir site değil, APK'nın sunucusudur. */
+function clientBadge(
+  t: ReturnType<typeof useTranslations>,
+  clients: string[] | undefined,
+  api: boolean,
+) {
   const label = clients?.[0];
   if (label !== "web" && label !== "apk" && label !== "both") return null;
+  const key = api && label !== "apk" ? `clientApi.${label}` : `client.${label}`;
   return (
     <span className="w-fit rounded-full bg-surface-strong px-2 py-0.5 text-xs font-medium">
-      {t(`client.${label}`)}
+      {t(key)}
     </span>
   );
 }
 
-function crossText(t: ReturnType<typeof useTranslations>, item: SurfaceCross): string {
+function crossText(
+  t: ReturnType<typeof useTranslations>,
+  item: SurfaceCross,
+  api: boolean,
+): string {
+  const group = api ? "crossApi" : "cross";
   if (item.key === "env_mismatch") {
-    return t("cross.env_mismatch", {
+    return t(`${group}.env_mismatch`, {
       web_host: item.web_host ?? "",
       apk_host: item.apk_host ?? "",
     });
   }
   if (item.key === "secret_only") {
     const side = item.client === "apk" ? "apk" : "web";
-    return t("cross.secret_only", { kind: item.kind ?? "", client: t(`clientShort.${side}`) });
+    const shortKey = api && side === "web" ? "clientShortApi.web" : `clientShort.${side}`;
+    return t("cross.secret_only", {
+      service: item.service ?? item.kind ?? "",
+      client: t(shortKey),
+    });
   }
-  if (item.key === "apk_only") return t("cross.apk_only", { count: item.count ?? 0 });
-  return t("cross.shared_backend", { host: item.host ?? "" });
+  if (item.key === "apk_only") {
+    if (item.host) {
+      return t(`${group}.apk_only_host`, { count: item.count ?? 0, host: item.host });
+    }
+    return t(`${group}.apk_only`, { count: item.count ?? 0 });
+  }
+  return t(`${group}.shared_backend`, { host: item.host ?? "" });
 }
 
 function joinedMap(surface: SurfaceMap): boolean {
@@ -117,6 +137,7 @@ export function BackendSurfaceMap({ surface }: { surface: SurfaceMap }) {
   const t = useTranslations("Surface");
   if (surface.hosts.length === 0) return null;
   const joined = joinedMap(surface);
+  const api = surface.partner_mode === "api";
   return (
     <section id="gates" className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
@@ -129,7 +150,7 @@ export function BackendSurfaceMap({ surface }: { surface: SurfaceMap }) {
               item.key === "env_mismatch" ? "border-score-bad" : "border-line"
             }`}
           >
-            {crossText(t, item)}
+            {crossText(t, item, api)}
           </p>
         ))}
         {surface.headline && surface.headline.unlinked > 0 && (
@@ -160,7 +181,7 @@ export function BackendSurfaceMap({ surface }: { surface: SurfaceMap }) {
             className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4"
           >
             <div className="flex flex-col gap-0.5">
-              {joined && clientBadge(t, row.clients)}
+              {joined && clientBadge(t, row.clients, api)}
               <p className="font-semibold break-all">{hostLabel(row.origin)}</p>
               <p className="text-xs text-muted">
                 {row.sources.map((source) => sourceLabel(t, source)).join(" · ")}
@@ -181,11 +202,17 @@ export function BackendSurfaceMap({ surface }: { surface: SurfaceMap }) {
                     {joined &&
                       endpoint.clients &&
                       endpoint.clients[0] !== row.clients[0] &&
-                      clientBadge(t, endpoint.clients)}
-                    {endpoint.outcome && <OutcomeText outcome={endpoint.outcome} />}
+                      clientBadge(t, endpoint.clients, api)}
+                    {endpoint.outcome && endpoint.outcome.key !== "apk_static" && (
+                      <OutcomeText outcome={endpoint.outcome} />
+                    )}
                   </li>
                 ))}
               </ul>
+            )}
+            {/* APK'dan gelen her satırda aynı cümleyi tekrarlamak yerine sunucu başına bir kez */}
+            {row.endpoints.some((endpoint) => endpoint.outcome?.key === "apk_static") && (
+              <p className="text-sm text-muted">{t("reason.apk_static")}</p>
             )}
             {row.admin_note && <AdminLines note={row.admin_note} />}
             {row.gaps.map((gap) => (
@@ -202,7 +229,8 @@ export function BackendSurfaceMap({ surface }: { surface: SurfaceMap }) {
               (endpoint) =>
                 endpoint.outcome?.kind === row.status.kind &&
                 endpoint.outcome.key === row.status.key,
-            ) ? null : (
+            ) ||
+            (row.status.key === "apk_static" && row.endpoints.length > 0) ? null : (
               <p className="text-sm">
                 <OutcomeText outcome={row.status} />
               </p>

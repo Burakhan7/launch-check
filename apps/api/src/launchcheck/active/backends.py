@@ -16,6 +16,7 @@ import secrets
 from collections.abc import Awaitable, Callable
 from datetime import timedelta
 from typing import Any
+from urllib.parse import urlsplit
 
 from launchcheck.active.errors import ScanAborted
 from launchcheck.db.models import BackendVerification, OwnershipStatus, utcnow
@@ -129,6 +130,27 @@ def guarded_getter(guard: Any, timeout_s: float) -> Getter:
             return response.status_code, response.text[:4096]
 
     return get
+
+
+def guarded_poster(guard: Any, timeout_s: float) -> Callable[..., Awaitable[tuple[int, str]]]:
+    """Seviye B sağlayıcı girişi (active.auth.provider) için: SSRF korumalı, yönlendirmesiz POST.
+    Yalnızca Firebase Auth / Supabase Auth giriş host'larına gider (kapsam istisnası); başka host
+    istenirse istek hiç atılmaz. Yanıtın en fazla 64 KB'ı okunur."""
+    import httpx
+
+    from launchcheck.active.auth.provider import is_provider_host
+    from launchcheck.security.ssrf import GuardedTransport
+
+    async def post(url: str, headers: dict[str, str], body: bytes) -> tuple[int, str]:
+        if not is_provider_host(urlsplit(url).hostname or ""):
+            raise ValueError("provider_host_not_allowed")
+        async with httpx.AsyncClient(
+            transport=GuardedTransport(guard), timeout=timeout_s, follow_redirects=False
+        ) as client:
+            response = await client.post(url, headers=headers, content=body)
+            return response.status_code, response.text[:65536]
+
+    return post
 
 
 # --- Firebase (A1.7): kanıt kanalı Firebase Hosting (veri katmanından BAĞIMSIZ, düzeltme 1)

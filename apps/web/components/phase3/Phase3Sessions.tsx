@@ -19,7 +19,7 @@ const BUTTON =
 const SECONDARY =
   "rounded-xl border border-line px-4 py-3 text-sm font-semibold hover:border-brand hover:text-brand disabled:opacity-60";
 const ACCOUNTS: Account[] = ["a", "b"];
-type Advanced = "token" | "helper";
+type Advanced = "provider" | "token" | "helper";
 const HELPER_POLL_MS = 3000;
 const PASSWORD_POLL_MS = 2000;
 
@@ -491,7 +491,7 @@ function AdvancedMethods({
   onChange: (s: SessionSetup) => void;
 }) {
   const t = useTranslations("Phase3.sessions");
-  const [method, setMethod] = useState<Advanced>("token");
+  const [method, setMethod] = useState<Advanced>("provider");
   const [open, setOpen] = useState(false);
   return (
     <details
@@ -507,7 +507,7 @@ function AdvancedMethods({
           ) : (
             <>
               <div role="tablist" aria-label={t("methodTitle")} className="flex flex-wrap gap-2">
-                {(["token", "helper"] as Advanced[]).map((m) => (
+                {(["provider", "token", "helper"] as Advanced[]).map((m) => (
                   <button
                     key={m}
                     type="button"
@@ -520,6 +520,9 @@ function AdvancedMethods({
                   </button>
                 ))}
               </div>
+              {method === "provider" && (
+                <ProviderForm account={account} setup={setup} onChange={onChange} />
+              )}
               {method === "token" && (
                 <TokenForm account={account} setup={setup} onChange={onChange} />
               )}
@@ -531,6 +534,137 @@ function AdvancedMethods({
         </div>
       )}
     </details>
+  );
+}
+
+/** Mobil uygulama: Firebase Auth / Supabase Auth test hesabı. Token'ı sunucu sağlayıcının giriş
+ *  API'siyle alır; parola yalnızca o istekte kullanılır. */
+function ProviderForm({
+  account,
+  setup,
+  onChange,
+}: {
+  account: Account;
+  setup: SessionSetup;
+  onChange: (s: SessionSetup) => void;
+}) {
+  const t = useTranslations("Phase3.sessions");
+  const lang = useLocale();
+  const [provider, setProvider] = useState<"firebase" | "supabase">("firebase");
+  const [apiKey, setApiKey] = useState("");
+  const [projectUrl, setProjectUrl] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const id = `p3-provider-${account}`;
+  const ready = apiKey && email && password && (provider === "firebase" || projectUrl);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const sent = password;
+      setPassword("");
+      onChange(
+        await phase3.sessionProvider(
+          setup.setup_id,
+          {
+            account,
+            provider,
+            api_key: apiKey.trim(),
+            project_url: provider === "supabase" ? projectUrl.trim() : undefined,
+            email: email.trim(),
+            password: sent,
+          },
+          lang,
+        ),
+      );
+    } catch (err) {
+      setError(errorOf(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-2">
+      <p className="text-xs text-muted">{t("providerHelp")}</p>
+      <div role="radiogroup" aria-label={t("providerTitle")} className="flex flex-wrap gap-2">
+        {(["firebase", "supabase"] as const).map((p) => (
+          <button
+            key={p}
+            type="button"
+            role="radio"
+            aria-checked={provider === p}
+            onClick={() => setProvider(p)}
+            className={`rounded-full border px-3 py-1 text-sm ${provider === p ? "border-brand text-brand" : "border-line text-muted"}`}
+          >
+            {t(`provider.${p}`)}
+          </button>
+        ))}
+      </div>
+      {provider === "supabase" && (
+        <>
+          <label htmlFor={`${id}-url`} className="text-sm">
+            {t("providerUrlLabel")}
+          </label>
+          <input
+            id={`${id}-url`}
+            type="url"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="https://xxxx.supabase.co"
+            value={projectUrl}
+            onChange={(e) => setProjectUrl(e.target.value)}
+            className={INPUT}
+          />
+        </>
+      )}
+      <label htmlFor={`${id}-key`} className="text-sm">
+        {t(provider === "firebase" ? "providerKeyFirebase" : "providerKeySupabase")}
+      </label>
+      <input
+        id={`${id}-key`}
+        autoComplete="off"
+        spellCheck={false}
+        value={apiKey}
+        onChange={(e) => setApiKey(e.target.value)}
+        className={`${INPUT} font-mono text-xs`}
+      />
+      <label htmlFor={`${id}-email`} className="text-sm">
+        {t("emailLabel")}
+      </label>
+      <input
+        id={`${id}-email`}
+        type="email"
+        autoComplete="off"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        className={INPUT}
+      />
+      <label htmlFor={`${id}-password`} className="text-sm">
+        {t("passwordLabel")}
+      </label>
+      <input
+        id={`${id}-password`}
+        type="password"
+        autoComplete="new-password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        className={INPUT}
+      />
+      <p className="text-xs text-muted">{t("providerTrust")}</p>
+      <button type="submit" disabled={busy || !ready} className={BUTTON}>
+        {busy ? t("verifying") : t("providerSubmit")}
+      </button>
+      {error && (
+        <p role="alert" className="text-sm text-sev-high">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }
 

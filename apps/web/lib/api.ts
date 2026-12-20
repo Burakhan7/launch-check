@@ -124,6 +124,7 @@ export interface SurfaceCross {
   client?: string;
   count?: number;
   host?: string;
+  service?: string;
 }
 
 export interface SurfaceAdminNote {
@@ -153,6 +154,7 @@ export interface SurfaceMap {
   offsite?: { host: string; path: string; source: string }[];
   file_signals?: string[];
   cross?: SurfaceCross[];
+  partner_mode?: "api";
 }
 
 export interface Gates {
