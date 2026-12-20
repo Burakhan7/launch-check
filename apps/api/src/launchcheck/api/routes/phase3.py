@@ -27,6 +27,7 @@ from launchcheck.active.auth.login import (
     valid_code,
 )
 from launchcheck.active.auth.provider import (
+    PROVIDER_ATTEMPTS_EXCEEDED,
     PROVIDER_LOGIN_REJECTED,
     Poster,
     ProviderError,
@@ -63,6 +64,7 @@ from launchcheck.active.consent import (
 )
 from launchcheck.active.context import SessionState
 from launchcheck.active.engine.killswitch import request_abort
+from launchcheck.active.linked_apk import linked_apk_backends
 from launchcheck.active.ownership.challenge import (
     ChallengeError,
     aware,
@@ -406,7 +408,8 @@ async def session_setup_start(
             )
         except SetupError as exc:
             raise ApiError(exc.code, 400) from None
-    return _setup_out(await store.create(str(site.id), url, site.origin), lang)
+    mobile = await linked_apk_backends(session, site.origin)
+    return _setup_out(await store.create(str(site.id), url, site.origin, mobile), lang)
 
 
 @router.post("/sessions/{setup_id}/check-url", response_model=SessionSetupOut)
@@ -607,9 +610,10 @@ async def session_setup_provider(
     if not meta.check_url:
         raise ApiError(CHECK_URL_REQUIRED, 400)
     previous = meta.accounts.get(body.account)
-    attempts = previous.password_attempts if previous is not None else 0
+    # Web giriş formundan ayrı sayaç: orada alan bulunamaması bu yolun hakkını yemez
+    attempts = previous.provider_attempts if previous is not None else 0
     if attempts >= settings.phase3_password_max_attempts:
-        raise ApiError(PASSWORD_ATTEMPTS_EXCEEDED, 429)
+        raise ApiError(PROVIDER_ATTEMPTS_EXCEEDED, 429)
     try:
         token = await provider_token(
             post,
@@ -623,7 +627,7 @@ async def session_setup_provider(
         # Yanlış parola deneme hakkından düşer; yapılandırma/ulaşım hatası düşmez
         used = attempts + 1 if exc.code == PROVIDER_LOGIN_REJECTED else attempts
         await store.submit(
-            meta, body.account, "provider", [], get, empty_error=exc.code, password_attempts=used
+            meta, body.account, "provider", [], get, empty_error=exc.code, provider_attempts=used
         )
         return _setup_out(meta, lang)
     try:
@@ -637,7 +641,7 @@ async def session_setup_provider(
         [creds] if creds else [],
         get,
         empty_error=PROVIDER_LOGIN_REJECTED,
-        password_attempts=attempts,
+        provider_attempts=attempts,
     )
     return _setup_out(meta, lang)
 

@@ -150,9 +150,13 @@ export interface SessionSetup {
   setup_id: string;
   check_url: string;
   skipped: boolean;
+  /** Sunucuyu kullanan mobil uygulamada (bağlı APK taraması) görülen giriş servisleri. */
+  mobile_backends?: MobileBackend[];
   accounts: Record<Account, AccountStatus>;
   helper: Record<Account, string> | null;
 }
+
+export type MobileBackend = "firebase" | "supabase";
 
 /** Yardımcı sayfaya bookmarklet'ten gelen veri (URL'nin `#` kısmı). */
 export interface HelperPayload {

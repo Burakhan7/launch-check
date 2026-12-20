@@ -22,7 +22,6 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
 from typing import Any
-from urllib.parse import urlsplit
 
 import httpx
 from sqlalchemy import select
@@ -50,6 +49,7 @@ from launchcheck.active.engine.client import ActiveClient, Pacer, open_http
 from launchcheck.active.engine.health import TargetHealth
 from launchcheck.active.engine.killswitch import AbortRedis, KillSwitch
 from launchcheck.active.errors import AbortReason, ScanAborted
+from launchcheck.active.linked_apk import latest_passive_scan, linked_apk
 from launchcheck.active.model import ActiveCheck, ActiveRegistry
 from launchcheck.active.mutation.cleanup import Orphan, run_cleanup
 from launchcheck.active.mutation.guard import DbMutationLog, MutationGuard, MutationLogSink
@@ -804,17 +804,7 @@ async def _latest_second_hosts(session: AsyncSession, origin: str) -> list[Any]:
 async def _fingerprint(session: AsyncSession, origin: str) -> dict[str, Any]:
     """Aynı origin'in en son tamamlanmış Faz 1/2 taramasının tespitleri (paket seçimi için).
     Yoksa boş: jenerik paket yine çalışır."""
-    scan = await session.scalar(
-        select(Scan)
-        .where(
-            Scan.target_label == origin,
-            Scan.target_type == TargetType.WEB,
-            Scan.phase.in_([1, 2]),
-            Scan.status == ScanStatus.DONE,
-        )
-        .order_by(Scan.phase.desc(), Scan.finished_at.desc())
-        .limit(1)
-    )
+    scan = await latest_passive_scan(session, origin)
     if scan is None:
         return {}
     meta = scan.meta or {}
@@ -825,38 +815,10 @@ async def _fingerprint(session: AsyncSession, origin: str) -> dict[str, Any]:
         "framework": meta.get("framework"),
         "detected": {k: v for k, v in meta.items() if k in ("supabase", "firebase", "backends")},
     }
-    apk = await _linked_apk(session, scan, origin)
+    apk = await linked_apk(session, scan, origin)
     if apk:
         out["apk"] = apk
     return out
-
-
-async def _linked_apk(session: AsyncSession, scan: Scan, origin: str) -> dict[str, Any] | None:
-    """Kaynak tarama bir APK raporundan başlatıldıysa (sunucu taraması) APK'nın bu sunucuya giden
-    yolları ve kullandığı backend'ler. API sunucusunun kökü sayfa döndürmediği için ana sayfa
-    keşfi bunları bulamaz. Yalnızca yol ve varlık bilgisi: anahtar yok."""
-    linked = (scan.options or {}).get("linked_scan_id")
-    if not linked:
-        return None
-    try:
-        apk = await session.get(Scan, uuid.UUID(str(linked)))
-    except ValueError:
-        return None
-    if apk is None or apk.target_type != TargetType.APK or apk.status != ScanStatus.DONE:
-        return None
-    meta = apk.meta or {}
-    host = (urlsplit(origin).hostname or origin).lower()
-    paths = [
-        str(item.get("path") or "")
-        for item in meta.get("api_endpoints") or []
-        if isinstance(item, dict) and str(item.get("host") or "").lower() == host
-    ]
-    backends = []
-    if (meta.get("firebase") or {}).get("project_id") or meta.get("firebase_project_ids"):
-        backends.append("firebase")
-    if meta.get("supabase_urls"):
-        backends.append("supabase")
-    return {"scan_id": str(apk.id), "paths": paths, "backends": backends}
 
 
 def _finding_key(finding: Finding) -> str:

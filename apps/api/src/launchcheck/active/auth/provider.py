@@ -38,6 +38,20 @@ PROVIDER_LOGIN_REJECTED = "provider_login_rejected"
 PROVIDER_UNREACHABLE = "provider_unreachable"
 # Projede e-posta + parola girişi kapalı (ör. sadece Google ile giriş): token yapıştırma önerilir
 PROVIDER_PASSWORD_DISABLED = "provider_password_disabled"  # noqa: S105 (hata kodu, sır değil)
+# Anahtar Google Cloud'da uygulamaya kısıtlı (Android/iOS uygulaması, web sitesi, IP): sunucudan
+# gelen giriş reddedilir. Parola denenmemiştir, deneme hakkından düşmez.
+PROVIDER_KEY_RESTRICTED = "provider_key_restricted"
+PROVIDER_ATTEMPTS_EXCEEDED = "provider_attempts_exceeded"
+# Google'ın kısıtlı anahtar için verdiği nedenler (error.details[].reason)
+_RESTRICTED_REASONS = frozenset(
+    {
+        "API_KEY_ANDROID_APP_BLOCKED",
+        "API_KEY_IOS_APP_BLOCKED",
+        "API_KEY_HTTP_REFERRER_BLOCKED",
+        "API_KEY_IP_ADDRESS_BLOCKED",
+        "API_KEY_SERVICE_BLOCKED",
+    }
+)
 
 
 class ProviderError(Exception):
@@ -101,9 +115,26 @@ def _error_message(text: str) -> str:
     return " ".join(str(p) for p in parts if p)
 
 
+def _reasons(text: str) -> set[str]:
+    """Google hata gövdesindeki `error.details[].reason` değerleri."""
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return set()
+    error = data.get("error") if isinstance(data, dict) else None
+    details = error.get("details") if isinstance(error, dict) else None
+    if not isinstance(details, list):
+        return set()
+    return {str(d.get("reason")) for d in details if isinstance(d, dict) and d.get("reason")}
+
+
 def _token_from(provider: Provider, status: int, text: str) -> str:
     if status in (400, 401, 403):
         message = _error_message(text).upper().replace("_", " ")
+        if _reasons(text) & _RESTRICTED_REASONS or (
+            "ARE BLOCKED" in message and ("APPLICATION" in message or "REFERER" in message)
+        ):
+            raise ProviderError(PROVIDER_KEY_RESTRICTED)
         if "OPERATION NOT ALLOWED" in message or "PASSWORD LOGIN DISABLED" in message:
             raise ProviderError(PROVIDER_PASSWORD_DISABLED)
         if "API KEY" in message:
