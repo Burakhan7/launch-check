@@ -83,7 +83,11 @@ DEFAULT_404_MARKERS = {
         r"deployed the wrong directory for your application",
         re.IGNORECASE,
     ),
-    "github_pages": re.compile(r"There isn't a GitHub Pages site here", re.IGNORECASE),
+    "github_pages": re.compile(
+        r"There isn't a GitHub Pages site here|"
+        r"The site configured at this address does not contain the requested file",
+        re.IGNORECASE,
+    ),
 }
 OFFLINE_MESSAGE_RE = re.compile(
     r"offline|çevrimdışı|cevrimdisi|bağlantı|baglanti|connection|internet|tekrar dene|"

@@ -17,6 +17,12 @@ from launchcheck.deep.browser.render import DEFAULT_404_MARKERS
             "firebase",
         ),
         ("404 There isn't a GitHub Pages site here. Read the full documentation", "github_pages"),
+        (
+            "404 File not found The site configured at this address does not contain the "
+            "requested file. Read the full documentation for more information about using "
+            "GitHub Pages.",
+            "github_pages",
+        ),
         ("404: NOT_FOUND Code: NOT_FOUND ID: fra1::abc", "vercel"),
     ],
 )
