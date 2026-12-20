@@ -118,6 +118,10 @@ phase3_status:
   skipped: "Skipped"
   error: "Couldn't complete (result unknown)"
 phase3_session_errors:
+  provider_config_invalid: "The project details look invalid. For Firebase check the Web API key (starts with AIza…); for Supabase check the project URL (https://….supabase.co) and the anon key."
+  provider_login_rejected: "We couldn't log in with this email and password. Make sure the test account can log in to the app and try again."
+  provider_unreachable: "We couldn't reach the login service or got an unexpected response. Try again in a moment."
+  provider_password_disabled: "Email + password login is turned off in this project (e.g. Google sign-in only). Turn on email + password for the test accounts, or use the token paste method."
   session_rejected: "The response looked logged-out even with this session. It may have expired or the wrong value was copied; log in again and retry."
   check_url_not_protected: "The address you gave also opens without logging in, so we could not verify the session. Give an address that does not open when logged out (e.g. /api/me or /api/profile)."
   check_url_unreachable: "We could not reach the check address or got an unexpected response. Check the address and try again."

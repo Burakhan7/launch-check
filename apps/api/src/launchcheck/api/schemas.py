@@ -219,6 +219,19 @@ class PasswordLoginRequest(BaseModel):
     password: SecretStr = Field(min_length=1, max_length=512)
 
 
+class ProviderLoginRequest(BaseModel):
+    """Mobil uygulama test hesabı: Firebase Auth / Supabase Auth ile e-posta + parola. Parola
+    `SecretStr`: yalnızca sağlayıcının giriş isteğinde kullanılır, hiçbir yere yazılmaz."""
+
+    account: Literal["a", "b"]
+    provider: Literal["firebase", "supabase"]
+    # Herkese açık yapılandırma: Firebase Web API anahtarı ya da Supabase anon/publishable anahtarı
+    api_key: str = Field(min_length=10, max_length=2048)
+    project_url: str | None = Field(default=None, max_length=MAX_URL_LENGTH)  # yalnızca Supabase
+    email: str = Field(min_length=1, max_length=320)
+    password: SecretStr = Field(min_length=1, max_length=512)
+
+
 class SessionSetupOut(BaseModel):
     setup_id: str
     check_url: str

@@ -247,6 +247,19 @@ export const phase3 = {
       account,
       ...payload,
     }),
+  /** Mobil uygulama test hesabı (Firebase/Supabase Auth): token'ı sunucu sağlayıcıdan alır. */
+  sessionProvider: (
+    id: string,
+    body: {
+      account: Account;
+      provider: "firebase" | "supabase";
+      api_key: string;
+      project_url?: string;
+      email: string;
+      password: string;
+    },
+    lang: string,
+  ) => post<SessionSetup>(`/sessions/${encodeURIComponent(id)}/provider`, lang, body),
   /** E-posta + parola (§2 seçenek 3): sunucu girişi arka planda yapar; sonuç `sessionGet` ile. */
   sessionPassword: (
     id: string,

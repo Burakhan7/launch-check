@@ -1041,6 +1041,7 @@
       "retryHint": "You can try again, choose another method, or skip the logged-in tests.",
       "methodTitle": "Login access method",
       "method": {
+        "provider": "Mobile app (Firebase / Supabase)",
         "token": "Paste token",
         "helper": "Helper code",
         "password": "Email + password"
@@ -1076,9 +1077,17 @@
       "codeLabel": "Verification code",
       "codeSubmit": "Send code",
       "codeSent": "Sent, finishing login…",
-      "advancedTitle": "Advanced options: token or helper code",
+      "advancedTitle": "Advanced options: mobile app, token or helper code",
       "advancedHelp": "If email + password login did not work (e.g. captcha or Google-only login), you can use these instead.",
-      "advancedNeedsCheckUrl": "For these methods, first fill in \"Advanced: address that opens when logged in\" below."
+      "advancedNeedsCheckUrl": "For these methods, first fill in \"Advanced: address that opens when logged in\" below.",
+      "providerTitle": "Your app's login service",
+      "providerHelp": "For mobile apps without a web login page. If your app uses Firebase Auth or Supabase Auth with email + password, give the test account's details and we'll get the login token.",
+      "provider": { "firebase": "Firebase Auth", "supabase": "Supabase Auth" },
+      "providerUrlLabel": "Supabase project URL",
+      "providerKeyFirebase": "Firebase Web API key (the AIza… value in google-services.json)",
+      "providerKeySupabase": "Supabase anon (public) key",
+      "providerTrust": "Use a test account, not a real user. We use the password once, only to get the login token; it is never stored. The login request goes only to Firebase's or Supabase's login address.",
+      "providerSubmit": "Log in and verify"
     },
     "helper": {
       "title": "Launch Check helper code",

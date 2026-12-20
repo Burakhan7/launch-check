@@ -1041,6 +1041,7 @@
       "retryHint": "Tekrar deneyebilir, başka bir yöntem seçebilir ya da giriş testlerini atlayabilirsin.",
       "methodTitle": "Giriş erişimi yöntemi",
       "method": {
+        "provider": "Mobil uygulama (Firebase / Supabase)",
         "token": "Token yapıştır",
         "helper": "Yardımcı kod",
         "password": "E-posta + parola"
@@ -1076,9 +1077,17 @@
       "codeLabel": "Doğrulama kodu",
       "codeSubmit": "Kodu gönder",
       "codeSent": "Gönderildi, giriş tamamlanıyor…",
-      "advancedTitle": "Gelişmiş seçenekler: token ya da yardımcı kod",
+      "advancedTitle": "Gelişmiş seçenekler: mobil uygulama, token ya da yardımcı kod",
       "advancedHelp": "E-posta + parola ile giriş olmadıysa (ör. captcha ya da yalnızca Google ile giriş) bu yolları kullanabilirsin.",
-      "advancedNeedsCheckUrl": "Bu yöntemler için önce aşağıdaki \"Gelişmiş: giriş yapmışken açılan adres\" alanını doldur."
+      "advancedNeedsCheckUrl": "Bu yöntemler için önce aşağıdaki \"Gelişmiş: giriş yapmışken açılan adres\" alanını doldur.",
+      "providerTitle": "Uygulamanın giriş servisi",
+      "providerHelp": "Web giriş sayfası olmayan mobil uygulamalar için. Uygulaman Firebase Auth ya da Supabase Auth ile e-posta + parola kullanıyorsa, test hesabının bilgilerini ver; giriş token'ını biz alırız.",
+      "provider": { "firebase": "Firebase Auth", "supabase": "Supabase Auth" },
+      "providerUrlLabel": "Supabase proje adresi",
+      "providerKeyFirebase": "Firebase Web API anahtarı (google-services.json'daki AIza… değeri)",
+      "providerKeySupabase": "Supabase anon (herkese açık) anahtarı",
+      "providerTrust": "Gerçek kullanıcı değil, test hesabı kullan. Parolayı sadece giriş token'ını almak için bir kez kullanırız; hiçbir yere kaydedilmez. Giriş isteği yalnızca Firebase ya da Supabase'in giriş adresine gider.",
+      "providerSubmit": "Giriş yap ve doğrula"
     },
     "helper": {
       "title": "Launch Check yardımcı kodu",

@@ -26,6 +26,12 @@ from launchcheck.active.auth.login import (
     store_login_secret,
     valid_code,
 )
+from launchcheck.active.auth.provider import (
+    PROVIDER_LOGIN_REJECTED,
+    Poster,
+    ProviderError,
+    provider_token,
+)
 from launchcheck.active.auth.report import b_summary
 from launchcheck.active.auth.setup import (
     CHECK_URL_REQUIRED,
@@ -91,6 +97,7 @@ from launchcheck.api.schemas import (
     EventsResponse,
     HelperSubmit,
     PasswordLoginRequest,
+    ProviderLoginRequest,
     RetryBRequest,
     SessionCheckUrlRequest,
     SessionCodeRequest,
@@ -210,6 +217,14 @@ def get_backend_getter(request: Request) -> Getter:
 
 
 GetterDep = Annotated[Getter, Depends(get_backend_getter)]
+
+
+def get_provider_poster(request: Request) -> Poster:
+    poster: Poster = request.app.state.phase3_provider_post
+    return poster
+
+
+PosterDep = Annotated[Poster, Depends(get_provider_poster)]
 
 
 def get_setup_store(request: Request) -> SetupStore:
@@ -567,6 +582,63 @@ async def session_setup_password(
         logger.error("Faz 3 parolalı giriş kuyruğa eklenemedi (%s)", type(exc).__name__)
         await store.vault.destroy(login_secret_id(meta.setup_id, body.account))
         raise ApiError("queue_unavailable", 503) from None
+    return _setup_out(meta, lang)
+
+
+@router.post("/sessions/{setup_id}/provider", response_model=SessionSetupOut)
+async def session_setup_provider(
+    setup_id: str,
+    body: ProviderLoginRequest,
+    request: Request,
+    session: SessionDep,
+    store: StoreDep,
+    get: GetterDep,
+    post: PosterDep,
+    lang: str = Query(default="tr"),
+) -> SessionSetupOut:
+    """Mobil uygulama test hesabı (Firebase/Supabase Auth): token'ı sağlayıcının giriş API'siyle
+    biz alırız, sonra yapıştırılan token gibi doğrulanmış sunucuya bağlanıp doğrulanır. Parola
+    yalnızca bu istekte kullanılır; ne kasaya ne loga yazılır."""
+    settings = get_settings()
+    meta = await _setup(store, session, setup_id)
+    await enforce_rate_limit(
+        request, "p3session", settings.rate_limit_phase3_check_per_hour, HOUR_S, "rate_limited"
+    )
+    if not meta.check_url:
+        raise ApiError(CHECK_URL_REQUIRED, 400)
+    previous = meta.accounts.get(body.account)
+    attempts = previous.password_attempts if previous is not None else 0
+    if attempts >= settings.phase3_password_max_attempts:
+        raise ApiError(PASSWORD_ATTEMPTS_EXCEEDED, 429)
+    try:
+        token = await provider_token(
+            post,
+            body.provider,
+            api_key=body.api_key,
+            project_url=body.project_url,
+            email=body.email,
+            password=body.password.get_secret_value(),
+        )
+    except ProviderError as exc:
+        # Yanlış parola deneme hakkından düşer; yapılandırma/ulaşım hatası düşmez
+        used = attempts + 1 if exc.code == PROVIDER_LOGIN_REJECTED else attempts
+        await store.submit(
+            meta, body.account, "provider", [], get, empty_error=exc.code, password_attempts=used
+        )
+        return _setup_out(meta, lang)
+    try:
+        creds = parse_credentials(meta.origin, f"Bearer {token}", None, None)
+    except SetupError:
+        creds = ()
+    await store.submit(
+        meta,
+        body.account,
+        "provider",
+        [creds] if creds else [],
+        get,
+        empty_error=PROVIDER_LOGIN_REJECTED,
+        password_attempts=attempts,
+    )
     return _setup_out(meta, lang)
 
 
