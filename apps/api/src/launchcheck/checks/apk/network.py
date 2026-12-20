@@ -2,13 +2,14 @@
 
 import re
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 from xml.etree.ElementTree import Element
 
 from defusedxml import ElementTree as SafeET
 
 from launchcheck.checks.apk._common import ApkCheck
-from launchcheck.checks.base import Category, Finding, Severity
+from launchcheck.checks.base import Category, Finding, FragmentFn, Severity
 from launchcheck.checks.registry import register
 from launchcheck.checks.shared.dev_urls import (
     LAN_URL_RE,
@@ -129,4 +130,19 @@ class Cleartext(ApkCheck):
         if http_apis:
             reasons.append("http_api_urls")
             evidence["urls"] = http_apis[:MAX_EVIDENCE_ITEMS]
-        return [self.finding({"reasons": reasons, **evidence})] if reasons else []
+        if not reasons:
+            return []
+        # Sadece ayar açıksa (http:// API adresi yoksa) bugün şifresiz giden trafik kanıtı yok:
+        # risk, ileride eklenecek bir http:// adresinin engellenmemesi. Bu yüzden orta.
+        severity = None if http_apis else Severity.MEDIUM
+        return [self.finding({"reasons": reasons, **evidence}, severity=severity)]
+
+    def text_params(self, evidence: dict[str, Any], fragment: FragmentFn) -> dict[str, str]:
+        reasons = [str(r) for r in evidence.get("reasons") or []]
+        values = {
+            "domains": ", ".join(str(d) for d in evidence.get("domains") or []),
+            "urls": ", ".join(str(u) for u in evidence.get("urls") or []),
+        }
+        parts = [fragment(r, **values) for r in reasons] or [fragment("generic")]
+        note = "note_http_urls" if "http_api_urls" in reasons else "note_setting_only"
+        return {"reason_text": "; ".join(parts), "evidence_note": fragment(note)}
