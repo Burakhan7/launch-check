@@ -7,7 +7,15 @@ import pkgutil
 import re
 from dataclasses import dataclass, field
 
-from launchcheck.checks.base import Category, Check, Finding, ScanContext, Severity, TargetType
+from launchcheck.checks.base import (
+    SCAN_MODE_API,
+    Category,
+    Check,
+    Finding,
+    ScanContext,
+    Severity,
+    TargetType,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +46,13 @@ class Registry:
 
     def for_target(self, target: TargetType, phase: int) -> list[Check]:
         return [c for c in self.all() if c.target == target and c.phase <= phase]
+
+    def for_scan(self, target: TargetType, phase: int, mode: str | None) -> list[Check]:
+        """Taramada gerçekten çalışan check'ler: API modunda sadece api_relevant olanlar."""
+        checks = self.for_target(target, phase)
+        if mode == SCAN_MODE_API:
+            return [c for c in checks if c.api_relevant]
+        return checks
 
 
 def _validate_check_class(cls: type[Check]) -> None:

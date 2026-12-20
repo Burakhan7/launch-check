@@ -15,7 +15,7 @@ from launchcheck.api.deps import enforce_rate_limit, get_url_guard
 from launchcheck.api.errors import ApiError
 from launchcheck.api.queue import DEEP_QUEUE, RUN_DEEP_SCAN_JOB, JobQueue, get_queue
 from launchcheck.api.schemas import DeepScanCreated, DeepScanRequest, EventOut, EventsResponse
-from launchcheck.checks.base import TargetType
+from launchcheck.checks.base import SCAN_MODE_API, TargetType
 from launchcheck.checks.shared.domains import registered_domain
 from launchcheck.config import get_settings
 from launchcheck.db.models import Scan, ScanAsset, ScanEvent, ScanStatus, utcnow
@@ -57,6 +57,7 @@ async def _parent(session: AsyncSession, scan_id: str) -> Scan:
     if (
         parent.target_type != TargetType.WEB
         or parent.phase != 1
+        or (parent.options or {}).get("mode") == SCAN_MODE_API  # sunucu taraması: site yok
         or parent.status != ScanStatus.DONE
     ):
         raise ApiError("parent_not_ready", 409)

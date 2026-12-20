@@ -19,6 +19,7 @@ export const DEEP_MODULES = [
 /** Faz 1 raporundan derin tarama başlatılabilir mi? (API'nin ön koşullarıyla aynı) */
 export function canStartDeep(report: ScanReport, now: number = Date.now()): boolean {
   if (report.phase !== 1 || report.target_type !== "web" || report.status !== "done") return false;
+  if (report.meta.scan_mode === "api") return false; // sunucu taraması: derin tarama site içindir
   return now - new Date(report.created_at).getTime() < DEEP_PARENT_MAX_AGE_MS;
 }
 

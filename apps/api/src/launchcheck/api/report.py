@@ -13,8 +13,9 @@ from launchcheck.api.schemas import (
     ScanReport,
     TimelineItem,
 )
-from launchcheck.checks.base import Severity
+from launchcheck.checks.base import SCAN_MODE_API, Severity, TargetType
 from launchcheck.checks.registry import Registry
+from launchcheck.collectors.backend_hosts import scannable_hosts
 from launchcheck.db.models import FindingRow, Scan, ScanAsset, ScanStatus
 from launchcheck.i18n import (
     error_message,
@@ -119,7 +120,7 @@ def _passed(
     completed = _completed_modules(scan)
     return [
         PassedCheckOut(check_id=c.id, category=c.category, title=passed_title(c.id, lang))
-        for c in registry.for_target(scan.target_type, scan.phase)
+        for c in registry.for_scan(scan.target_type, scan.phase, (scan.options or {}).get("mode"))
         if c.id not in flagged
         and c.id not in failed
         and (c.phase == 1 or (c.module is not None and c.module in completed))
@@ -171,6 +172,13 @@ def build_report(
         if joined is not None and sections is not None:
             sections["surface"] = joined
     meta = {k: v for k, v in (scan.meta or {}).items() if k not in INTERNAL_META_KEYS}
+    if scan.target_type == TargetType.APK and scan.status == ScanStatus.DONE:
+        meta["backend_hosts"] = scannable_hosts(scan.meta)
+    options = scan.options or {}
+    if options.get("mode") == SCAN_MODE_API:
+        # Arayüz: "tekrar tara" aynı APK bağıyla API modunda başlasın, derin tarama gizlensin.
+        meta["scan_mode"] = SCAN_MODE_API
+        meta["source_apk_scan_id"] = str(options.get("linked_scan_id") or "")
     error = (
         ErrorInfo(code=scan.error_code, message=error_message(scan.error_code, lang))
         if scan.error_code

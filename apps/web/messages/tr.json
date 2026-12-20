@@ -242,6 +242,7 @@
     "fixSteps": "Nasıl düzeltirim?",
     "fixPrompt": "AI aracına yapıştır",
     "fixPromptHint": "Bu metni Lovable, Bolt, Cursor veya Claude Code'a yapıştırabilirsin.",
+    "fixPromptHintApp": "Bu metni projeni açtığın Cursor, Claude Code veya Windsurf gibi bir kod aracına yapıştırabilirsin.",
     "copyPrompt": "Prompt'u kopyala",
     "copied": "Kopyalandı",
     "evidence": "Kanıt",
@@ -271,7 +272,15 @@
     "sensitiveEscalated": "Siten hassas (özel nitelikli) kişisel veri topluyor; bu yüzden bu bulgunun önemini bir seviye yükselttik.",
     "conversionTitle": "Satışı/büyümeyi etkileyenler",
     "conversionHint": "Güvenlik açığı değil ama ziyaretçinin kayıt olmasını veya satın almasını zorlaştıran şeyler.",
-    "escalation": "Neden zararsız değil"
+    "escalation": "Neden zararsız değil",
+    "apiModeNotice": "Bu bir sunucu (API) taraması: uygulamanın konuştuğu sunucuya sadece sunucu için anlamlı kontrolleri uyguladık. SEO, yasal sayfalar ve satış kontrolleri bu raporda yok."
+  },
+  "BackendHosts": {
+    "title": "Uygulamanın konuştuğu sunucular",
+    "text": "Uygulamanın içinde senin olabilecek bu sunucu adreslerini bulduk. Tek tıkla tarayalım: açık kalan dosyalar (.env, .git, yedekler), herkese açık API dokümanı (Swagger), güvenlik başlıkları ve HTTPS.",
+    "scan": "Bu sunucuyu tara",
+    "starting": "Başlatılıyor…",
+    "note": "Sadece herkese açık adreslere bakarız: giriş yapmayız, veri göndermeyiz, hiçbir şeyi değiştirmeyiz. Google, Firebase ve Supabase gibi bilinen servisleri listeye almadık."
   },
   "CombinedPrompt": {
     "header": "Projemde yayın öncesi taramada aşağıdaki sorunlar bulundu (hedef: {target}{platforms}). Sırayla ilerle; her birini bitirince kısaca ne değiştirdiğini yaz. Benim panelden yapmam gereken adımları ayrıca listele.",

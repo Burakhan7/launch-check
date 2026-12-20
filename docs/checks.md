@@ -663,3 +663,8 @@ Kaçırabilir: yetki alanı ayrı bir tabloda/uçta tutulan uygulamalar (kayıtt
 Yakalar: hesabın KENDİ kaydına, kayıtta OLMAYAN bir yetki alanının (is_admin, yoksa role) PATCH ile eklenip kaydedilmesi (şemasız depolar, toplu atama yapan ORM'ler); alan hemen null'a çekilir.
 Kaçırabilir: yalnızca oluşturma (POST) sırasında toplu atama yapan uçlar, gizli alanı yanıtta göstermeyen uygulamalar (değişiklik kanıtlanamaz).
 
+
+## Sunucu (API modu) taraması — APK raporundan
+
+Yakalar: APK string'lerindeki `https://` adreslerinden, bilinen servis alan adları (Google/Firebase, Supabase, analitik, sosyal ağlar, CDN, ödeme…) elendikten sonra kalan en fazla 5 host (`meta.backend_hosts`; AWS API Gateway/Lambda URL host'ları korunur). Kullanıcı birini seçince web taraması API modunda çalışır: sadece `api_relevant` check'ler (güvenlik başlıkları, HTTPS, açık dosyalar, API dokümanı, origin, anahtarlar); kök adresin 4xx/5xx dönmesi taramayı durdurmaz, bot duvarı durdurur.
+Kaçırabilir: adresini kodda parça parça kuran uygulamalar ve listede olmayan üçüncü taraf servisler (kullanıcıya aday olarak görünebilir, taranması zararsızdır); API'nin kökte değil `/api` altında sunduğu başlıklar.

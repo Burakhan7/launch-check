@@ -5,6 +5,9 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, ClassVar, Protocol
 
+# Web taramasının API modu: APK raporundan, uygulamanın konuştuğu sunucu için başlatılır.
+SCAN_MODE_API = "api"
+
 
 class TargetType(StrEnum):
     WEB = "web"
@@ -80,6 +83,9 @@ class Check(ABC):
     # Faz 2: check'in verisini üreten derin tarama modülü ("render", "perf", "llm"...). Modül
     # çalışmadıysa check "geçti" listesinde gösterilmez (kontrol edilmemiştir).
     module: ClassVar[str | None] = None
+    # API modu (APK'dan bulunan arka uç sunucusu): sadece sunucu için anlamlı check'ler çalışır
+    # (başlıklar, HTTPS, açık dosyalar, gizli anahtarlar). SEO, hukuk, dönüşüm vb. çalışmaz.
+    api_relevant: ClassVar[bool] = False
 
     def finding(
         self, evidence: dict[str, Any] | None = None, severity: Severity | None = None

@@ -37,6 +37,7 @@ SOURCEMAP_SIGNATURE_RE = re.compile(rb'^\s*\{\s*"(version|file|sources|mappings|
 @register
 class EnvExposed(WebCheck):
     id = "web.files.env_exposed"
+    api_relevant = True
     category = Category.SECURITY
     default_severity = Severity.CRITICAL
 
@@ -56,6 +57,7 @@ class EnvExposed(WebCheck):
 @register
 class GitExposed(WebCheck):
     id = "web.files.git_exposed"
+    api_relevant = True
     category = Category.SECURITY
     default_severity = Severity.CRITICAL
 
@@ -107,6 +109,7 @@ BACKUP_FILES = {
 @register
 class BackupExposed(WebCheck):
     id = "web.files.backup_exposed"
+    api_relevant = True
     category = Category.SECURITY
     default_severity = Severity.HIGH
 
@@ -236,6 +239,7 @@ def _spec_summary(spec: dict[str, Any]) -> dict[str, Any]:
 @register
 class ApiDocsExposed(WebCheck):
     id = "web.files.api_docs_exposed"
+    api_relevant = True
     category = Category.SECURITY
     default_severity = Severity.MEDIUM
 
@@ -355,6 +359,7 @@ DEV_FILES: dict[str, tuple[DevFileRule, Severity, bool]] = {
 @register
 class DevFilesExposed(WebCheck):
     id = "web.files.dev_files_exposed"
+    api_relevant = True
     category = Category.SECURITY
     default_severity = Severity.LOW
 

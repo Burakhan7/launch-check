@@ -16,8 +16,9 @@ from launchcheck.api.partner import find_partner
 from launchcheck.api.queue import RUN_SCAN_JOB, JobQueue, get_queue
 from launchcheck.api.report import build_report
 from launchcheck.api.schemas import ScanCreated, ScanReport, WebScanRequest
-from launchcheck.checks.base import TargetType
+from launchcheck.checks.base import SCAN_MODE_API, TargetType
 from launchcheck.checks.registry import load_builtin_checks
+from launchcheck.collectors.backend_hosts import scannable_hosts
 from launchcheck.config import get_settings
 from launchcheck.db.models import FindingRow, Scan, ScanAsset, ScanStatus
 from launchcheck.db.session import get_session
@@ -69,12 +70,36 @@ async def create_web_scan(
     except TargetValidationError as exc:
         raise ApiError(exc.code, 403 if exc.code == "origin_blocked" else 400) from exc
 
+    apk = await _apk_for_backend(session, body.apk_scan_id, target.host)
     scan = Scan(target_type=TargetType.WEB, target_label=target.origin, status=ScanStatus.QUEUED)
+    args: dict[str, Any] = {"url": target.url}
+    if apk is not None:
+        scan.options = {"mode": SCAN_MODE_API, "linked_scan_id": str(apk.id)}
+        args["mode"] = SCAN_MODE_API
     session.add(scan)
+    await session.flush()
+    if apk is not None and not (apk.options or {}).get("linked_scan_id"):
+        # APK zaten bir site raporuna bağlıysa o bağ korunur; sunucu taraması tek yönlü bağlanır.
+        apk.options = {**(apk.options or {}), "linked_scan_id": str(scan.id)}
     await session.commit()
     # Tam URL DB'ye yazılmaz, sadece job argümanı olarak kuyruğa gider.
-    await _enqueue(session, queue, scan, {"url": target.url})
+    await _enqueue(session, queue, scan, args)
     return ScanCreated(scan_id=scan.id)
+
+
+async def _apk_for_backend(session: AsyncSession, raw: str, host: str) -> Scan | None:
+    """APK raporundan başlatılan sunucu taraması: host, o raporun önerdiği sunuculardan biri
+    olmalı (bağlantı başka sitelere API modu tarama açmak için kullanılamasın)."""
+    text = raw.strip()
+    if not text:
+        return None
+    parsed = _scan_id_in(text)
+    apk = await session.get(Scan, parsed) if parsed is not None else None
+    if apk is None or apk.target_type != TargetType.APK or apk.status != ScanStatus.DONE:
+        raise ApiError("link_not_found", 400)
+    if host.lower() not in scannable_hosts(apk.meta):
+        raise ApiError("host_not_in_apk", 400)
+    return apk
 
 
 async def _store_apk(file: UploadFile) -> Path:

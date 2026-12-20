@@ -12,6 +12,7 @@ from launchcheck.collectors.web_collector import WebContext
 @register
 class HttpsMissing(WebCheck):
     id = "web.https.missing"
+    api_relevant = True
     category = Category.SECURITY
     default_severity = Severity.HIGH
 
