@@ -664,6 +664,30 @@ Yakalar: hesabın KENDİ kaydına, kayıtta OLMAYAN bir yetki alanının (is_adm
 Kaçırabilir: yalnızca oluşturma (POST) sırasında toplu atama yapan uçlar, gizli alanı yanıtta göstermeyen uygulamalar (değişiklik kanıtlanamaz).
 
 
+## Mağaza modülü (apk.store.*, apk.links.assetlinks_invalid)
+
+Veri: APK collector, paket adının herkese açık Play sayfasını (`LC_APK_PLAY_LISTING_URL`, `hl=en`), oradaki gizlilik politikasını ve manifest'teki `autoVerify` https host'larının `/.well-known/assetlinks.json` dosyasını SafeFetcher ile okur (normal ziyaretçi isteği; `LC_APK_STORE_LOOKUP_ENABLED`). Sayfa okunamazsa veya uygulama yayında değilse check'ler `checks_skipped` olur, "geçti" sayılmaz.
+
+### apk.store.data_safety_mismatch
+Yakalar: Play'de "No data collected" yazarken uygulamada veriyi cihazdan çıkaran SDK'lar (Firebase Auth/Analytics/Crashlytics/Messaging/Firestore/Storage/Database, Google Sign-In, Sentry, OneSignal, RevenueCat, Supabase…) ve "No data shared" yazarken reklam/pazarlama SDK'ları (AdMob, Facebook, Mixpanel, Amplitude, AppsFlyer, Adjust). İlgili izinler kanıta eklenir.
+Kaçırabilir: SDK'sız, kendi sunucusuna veri gönderen uygulamalar (step 2'deki sunucu listesi ileride sinyal olabilir); beyanı kısmen eksik (ör. fotoğraf işaretlenmemiş) formlar.
+
+### apk.store.privacy_policy_missing
+Yakalar: Play sayfasında gizlilik politikası bağlantısı yok veya bağlantı 4xx/5xx/ağ hatası veriyor.
+Kaçırabilir: açılan ama içi boş/alakasız sayfalar.
+
+### apk.store.policy_no_kvkk_gdpr
+Yakalar: politikada KVKK/6698/veri sorumlusu ve GDPR/2016/679/data controller ifadelerinin hiçbiri yok (düşük).
+Kaçırabilir: JS ile yüklenen politika metinleri (boş görünür → yanlış pozitif); başka dilde yazılmış politikalar.
+
+### apk.store.contact_mismatch
+Yakalar: Play destek e-postası politikada geçmiyor ve politikada başka bir adres var.
+Kaçırabilir: e-postasını resim veya form olarak veren politikalar.
+
+### apk.links.assetlinks_invalid
+Yakalar: `autoVerify="true"` intent-filter host'unda assetlinks.json yok (200 dışı, yönlendirme izlenmez), JSON değil veya `handle_all_urls` ile bu paket adını listelemiyor.
+Kaçırabilir: SHA-256 parmak izi uyuşmazlığı (APK imzası ile Play imzası farklı olabilir, karşılaştırılmaz); joker (`*.`) host'lar.
+
 ## apk.build.obfuscation_off
 
 Yakalar: Flutter/FlutterFlow'da `libapp.so` içinde en az 15 farklı düz Dart sınıf adı (`…State`, `…Screen`, `…Page`, `…Service`, `…Repository`… ile biten; framework'ün `_ScaffoldState` gibi sınıfları dahil), yani `--obfuscate` kapalı; native uygulamada kendi paketi altında en az 10 sınıfın %80'inden fazlasının okunur adlı olması (R8/ProGuard küçültmesi kapalı). React Native/Expo'da çalışmaz.

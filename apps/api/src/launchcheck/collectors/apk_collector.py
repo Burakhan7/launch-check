@@ -15,6 +15,7 @@ import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 from xml.etree.ElementTree import Element
 
 import yaml
@@ -32,9 +33,18 @@ from launchcheck.collectors.apk_strings import (
 )
 from launchcheck.collectors.backend_hosts import backend_hosts
 from launchcheck.collectors.base import CollectorError
+from launchcheck.collectors.fetcher import SafeFetcher
 from launchcheck.collectors.platform import api_endpoints, backend_hints
+from launchcheck.collectors.store_listing import (
+    APP_LINKS_CHECK_ID,
+    STORE_CHECK_IDS,
+    app_link_hosts,
+    check_app_links,
+    lookup_store,
+)
 from launchcheck.collectors.tools import ToolError, ToolTimeout, run_tool, tool_env
 from launchcheck.config import Settings
+from launchcheck.security.ssrf import UrlGuard
 from launchcheck.security.upload import UploadError, ZipLimits, inspect_zip, resolve_upload
 
 logger = logging.getLogger(__name__)
@@ -127,8 +137,16 @@ class _Budget:
 
 
 class ApkCollector:
-    def __init__(self, settings: Settings) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        guard: UrlGuard | None = None,
+        transport_factory: Any = None,  # testler için: () -> httpx.AsyncBaseTransport
+    ) -> None:
         self._s = settings
+        # guard yoksa (testler, araç fixture'ları) ağa hiç çıkılmaz; mağaza check'leri atlanır
+        self._guard = guard
+        self._transport_factory = transport_factory
 
     @property
     def _limits(self) -> ZipLimits:
@@ -182,7 +200,38 @@ class ApkCollector:
         ctx.framework = str(detect_framework(ctx.zip_entries, _smali_packages(decoded), libapp))
         ctx.string_sources = await asyncio.to_thread(self._string_sources, ctx, libapp)
         ctx.meta = self._meta(ctx)
+        await self._store(ctx)
         return ctx
+
+    async def _store(self, ctx: ApkContext) -> None:
+        """Herkese açık Play sayfası + gizlilik politikası + assetlinks.json (mağaza modülü).
+        Okunamazsa ilgili check'ler "geçti" sayılmaz (`checks_skipped`)."""
+        skipped = [*STORE_CHECK_IDS, APP_LINKS_CHECK_ID]
+        package = ctx.package.strip()
+        if self._guard is None or not self._s.apk_store_lookup_enabled or not package:
+            ctx.meta["checks_skipped"] = skipped
+            return
+        transport = self._transport_factory() if self._transport_factory else None
+        fetcher = SafeFetcher(self._s, self._guard, transport)
+        try:
+            store = await lookup_store(
+                fetcher,
+                self._s.apk_play_listing_url.format(package=quote(package)),
+                self._s.apk_store_max_bytes,
+                self._s.apk_policy_max_bytes,
+            )
+            hosts = app_link_hosts(ctx.manifest, self._s.apk_app_links_max_hosts)
+            links = await check_app_links(fetcher, hosts, package, self._s.apk_policy_max_bytes)
+        finally:
+            await fetcher.aclose()
+        ctx.meta["store"] = store
+        if hosts:
+            ctx.meta["app_links"] = links
+        missing = [] if store.get("status") == "found" else list(STORE_CHECK_IDS)
+        if any(item["status"] == "unreachable" for item in links):
+            missing.append(APP_LINKS_CHECK_ID)
+        if missing:
+            ctx.meta["checks_skipped"] = missing
 
     async def _apktool(self, apk: Path, out: Path, work_dir: Path) -> None:
         args = [

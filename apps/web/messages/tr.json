@@ -494,7 +494,7 @@
     "free": {
       "report": "Taranan sitenin ana adresi (ör. https://siten.com) ya da uygulamanın paket adı, skor ve bulgular. Amaç: istediğin raporu üretmek ve sana göstermek.",
       "evidence": "Bulgu kanıtları: dosya yolu, başlık adı gibi teknik bilgiler. Bulunan anahtarlar yalnızca maskeli hâlde (ilk 6 ve son 4 karakter) saklanır.",
-      "apk": "Yüklediğin APK dosyası: yalnızca tarama süresince işlenir, tarama biter bitmez (hata olsa bile) silinir.",
+      "apk": "Yüklediğin APK dosyası: yalnızca tarama süresince işlenir, tarama biter bitmez (hata olsa bile) silinir. Uygulamanın paket adıyla herkese açık Google Play sayfasını, oradaki gizlilik politikasını ve uygulama bağlantılarının doğrulama dosyasını da okuruz; bu sayfalardan alınan destek e-postası gibi bilgiler raporla birlikte silinir.",
       "rate": "Kötüye kullanımı önlemek için IP adresinin geri çözülemeyen özeti (hash) yalnızca geçici bir sayaçta tutulur: hızlı tarama için en fazla 1 saat, derin tarama ve aktif test için en fazla 24 saat. IP adresi veritabanına yazılmaz.",
       "screenshots": "Derin taramada sitenin ekran görüntüleri: raporla birlikte silinir."
     },
