@@ -235,6 +235,7 @@
     "fixSteps": "How do I fix it?",
     "fixPrompt": "Paste into your AI tool",
     "fixPromptHint": "You can paste this into Lovable, Bolt, Cursor or Claude Code.",
+    "fixPromptHintApp": "You can paste this into the coding tool you open your project in, such as Cursor, Claude Code or Windsurf.",
     "copyPrompt": "Copy prompt",
     "copied": "Copied",
     "evidence": "Evidence",

@@ -235,6 +235,7 @@
     "fixSteps": "Nasıl düzeltirim?",
     "fixPrompt": "AI aracına yapıştır",
     "fixPromptHint": "Bu metni Lovable, Bolt, Cursor veya Claude Code'a yapıştırabilirsin.",
+    "fixPromptHintApp": "Bu metni projeni açtığın Cursor, Claude Code veya Windsurf gibi bir kod aracına yapıştırabilirsin.",
     "copyPrompt": "Prompt'u kopyala",
     "copied": "Kopyalandı",
     "evidence": "Kanıt",

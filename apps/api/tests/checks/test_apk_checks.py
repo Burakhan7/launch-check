@@ -48,6 +48,24 @@ async def test_google_key_separate(tmp_path: Path) -> None:
     assert await run(GoogleApiKey, make_apk_ctx(tmp_path)) == []
 
 
+async def test_google_key_severity_by_location(tmp_path: Path) -> None:
+    """Sadece strings.xml'deki anahtar Firebase'in gömülü anahtarı: düşük; kodda da varsa orta."""
+    firebase = make_apk_ctx(
+        tmp_path, sources=[("res/values/strings.xml", f"<string>{GOOGLE}</string>")]
+    )
+    (finding,) = await run(GoogleApiKey, firebase)
+    assert finding.severity == Severity.LOW
+    in_code = make_apk_ctx(
+        tmp_path,
+        sources=[
+            ("res/values/strings.xml", f"<string>{GOOGLE}</string>"),
+            ("jadx/com/x/Api.java", f'String k = "{GOOGLE}";'),
+        ],
+    )
+    (finding,) = await run(GoogleApiKey, in_code)
+    assert finding.severity == Severity.MEDIUM
+
+
 async def test_service_role(tmp_path: Path) -> None:
     service = make_apk_ctx(
         tmp_path, sources=[("assets/.env", f"KEY={fake_supabase_jwt('service_role')}")]
@@ -163,6 +181,8 @@ async def test_cleartext_manifest(tmp_path: Path) -> None:
     ctx = make_apk_ctx(tmp_path, manifest(app_attrs='android:usesCleartextTraffic="true"'))
     (finding,) = await run(Cleartext, ctx)
     assert finding.evidence["reasons"] == ["manifest_uses_cleartext_traffic"]
+    # http:// API adresi yoksa sadece ayar açık: orta
+    assert finding.severity == Severity.MEDIUM
 
 
 async def test_cleartext_default_for_old_target(tmp_path: Path) -> None:
@@ -202,6 +222,27 @@ async def test_cleartext_http_api_urls(tmp_path: Path) -> None:
     )
     (finding,) = await run(Cleartext, ctx)
     assert finding.evidence["urls"] == ["http://api.myapp.com/login", "http://myapp.com/v1/users"]
+    assert finding.severity == Severity.HIGH
+
+
+@pytest.mark.parametrize("lang", ["tr", "en"])
+def test_cleartext_text_follows_evidence(lang: str) -> None:
+    from launchcheck.i18n import finding_text, fragment_fn
+
+    check = Cleartext()
+    setting = check.text_params(
+        {"reasons": ["manifest_uses_cleartext_traffic"]}, fragment_fn(check.id, lang)
+    )
+    urls = check.text_params(
+        {"reasons": ["http_api_urls"], "urls": ["http://api.myapp.com/v1"]},
+        fragment_fn(check.id, lang),
+    )
+    assert setting["evidence_note"] != urls["evidence_note"]
+    assert "http://api.myapp.com/v1" in urls["reason_text"]
+    text = finding_text(check.id, lang, setting)
+    assert "{" not in text.description
+    legacy = check.text_params({}, fragment_fn(check.id, lang))  # eski kayıtlar: reasons yok
+    assert "{" not in finding_text(check.id, lang, legacy).description
 
 
 async def test_cleartext_negative(tmp_path: Path) -> None:

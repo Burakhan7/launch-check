@@ -350,9 +350,9 @@ function RescanButton({ report }: { report: ScanReport }) {
 export function PassedList({ report }: { report: ScanReport }) {
   const t = useTranslations("Report");
   const tc = useTranslations("Category");
-  const groups = new Map<Category, string[]>();
+  const groups = new Map<Category, ScanReport["passed"]>();
   for (const item of report.passed) {
-    groups.set(item.category, [...(groups.get(item.category) ?? []), item.title]);
+    groups.set(item.category, [...(groups.get(item.category) ?? []), item]);
   }
   return (
     <details className="group rounded-2xl border border-line bg-surface">
@@ -363,18 +363,18 @@ export function PassedList({ report }: { report: ScanReport }) {
         </span>
       </summary>
       <div className="grid gap-5 border-t border-line px-5 py-5 sm:grid-cols-2">
-        {[...groups.entries()].map(([category, titles]) => (
+        {[...groups.entries()].map(([category, items]) => (
           <div key={category} className="flex flex-col gap-2">
             <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">
               {tc(category)}
             </h3>
             <ul className="flex flex-col gap-1.5 text-sm">
-              {titles.map((title) => (
-                <li key={title} className="flex gap-2">
+              {items.map((item) => (
+                <li key={item.check_id} className="flex gap-2">
                   <span className="text-score-good" aria-hidden="true">
                     ✓
                   </span>
-                  <span>{title}</span>
+                  <span>{item.title}</span>
                 </li>
               ))}
             </ul>

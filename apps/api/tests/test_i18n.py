@@ -86,6 +86,18 @@ def test_templated_titles_have_passed_title(lang: str) -> None:
 
 
 @pytest.mark.parametrize("lang", SUPPORTED_LANGS)
+def test_apk_checks_have_passed_title(lang: str) -> None:
+    """APK başlıkları sorunu anlatır ("debug sertifikasıyla imzalanmış"); "geçti" listesinde
+    olumlu başlık görünmeli."""
+    missing = [
+        cid
+        for cid in CHECK_IDS
+        if cid.startswith("apk.") and not load_catalog(lang)["checks"][cid].get("passed_title")
+    ]
+    assert not missing, missing
+
+
+@pytest.mark.parametrize("lang", SUPPORTED_LANGS)
 def test_passed_titles_have_no_placeholders(lang: str) -> None:
     from launchcheck.i18n import passed_title
 
