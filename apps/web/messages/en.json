@@ -1118,7 +1118,7 @@
   },
   "Surface": {
     "title": "The backend of the app",
-    "intro": "The servers and addresses your app talks to. An address listed here but not tested is not necessarily safe.",
+    "intro": "The servers and addresses your app talks to. We can't say anything yet about an address we haven't tested.",
     "tables": "{count} tables",
     "buckets": "{count} buckets",
     "rpcs": "{count} RPCs",

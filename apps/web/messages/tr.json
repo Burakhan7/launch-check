@@ -1118,7 +1118,7 @@
   },
   "Surface": {
     "title": "Uygulamanın arka yüzü",
-    "intro": "Uygulamanın konuştuğu sunucular ve adresler. Listede olup test edilmeyen bir adres, güvenli olduğu anlamına gelmez.",
+    "intro": "Uygulamanın konuştuğu sunucular ve adresler. Test edilmeyen bir adres hakkında henüz bir şey söyleyemeyiz.",
     "tables": "{count} tablo",
     "buckets": "{count} depo",
     "rpcs": "{count} RPC",

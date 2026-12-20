@@ -54,9 +54,7 @@ describe("arka yüz haritası", () => {
         },
       ],
     });
-    expect(screen.getAllByText("Yalnızca görüldü, test edilmedi (Faz 3).").length).toBeGreaterThan(
-      0,
-    );
+    expect(screen.getAllByText("Görüldü, henüz test edilmedi.").length).toBeGreaterThan(0);
     expect(screen.getByText("/admin sayfası herkese açılıyor.")).toBeTruthy();
     expect(screen.getByText(/Ona bakamadık/)).toBeTruthy();
     expect(screen.queryByText(/güvenli/i)).toBeNull();
@@ -238,7 +236,7 @@ describe("arka yüz haritası", () => {
     expect(banner.textContent).toContain("10.0.2.2");
     const card = screen.getByText("10.0.2.2").closest("li");
     expect(card?.textContent).toContain("Yalnızca APK'da");
-    expect(card?.textContent).toContain("Statik analiz. APK'da aktif test yok.");
+    expect(card?.textContent).toContain("Uygulama kodunda görüldü, bu adreslere istek atılmadı.");
     expect(card?.textContent).not.toMatch(/Sahipliğini doğrula/);
     expect(screen.queryByText(/güvenli/i)).toBeNull();
   });
