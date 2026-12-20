@@ -980,13 +980,15 @@
       "failed": "Test tamamlanamadı.",
       "headline": "{count, plural, =0 {Sömürülebilir açık bulunmadı} other {# sömürülebilir açık bulundu}}",
       "headlineNote": "Bu sayılar varsayım değil, gerçek isteklerle kanıtlanmış açıklardır.",
+      "headlineNoEndpoints": "Açık bulunmadı, ama API uçlarını test edemedik",
+      "headlineNoEndpointsNote": "Sadece sunucunun kök adresine genel testler yapıldı; bu sonuç güvenli demek değil. Bu bir mobil uygulamanın sunucusuysa, taramayı APK raporundaki \"Bu sunucuyu tara\" butonuyla başlattığın sunucu taramasından sonra tekrar çalıştır; uygulamanın çağırdığı adresleri teste ekleriz.",
       "findings": "Bulunan açıklar",
       "escalation": "Neden zararsız değil",
       "groups": {
         "safe": "Test edildi, güvenli",
         "error": "Tamamlanamayan testler",
         "skipped": "Atlanan testler",
-        "not_applicable": "Uygulanamaz (ilgili teknoloji yok)"
+        "not_applicable": "Bu taramada uygulanamayan testler"
       },
       "skippedHint": "Bu testler çalışabilirdi ama bilinçli olarak çalıştırılmadı. Onay veya kanıt vererek açabilirsin.",
       "levelBTitle": "Test edilmemiş kapılar",

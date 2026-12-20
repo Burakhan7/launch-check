@@ -290,3 +290,24 @@ async def discover(
     out.supabase = extract_supabase(texts)
     out.firebase = extract_firebase(texts)
     return out
+
+
+def apk_endpoint_urls(
+    paths: list[str], origin: str, unsafe_words: list[str], limit: int
+) -> list[str]:
+    """Bağlı APK raporunda bu sunucuya giden yollar (API sunucularının kökü sayfa döndürmez, ana
+    sayfa keşfi uç bulamaz). Yalnızca GET ile denenecekleri için çıkış/silme gibi adlar elenir."""
+    root = f"{urlsplit(origin).scheme}://{urlsplit(origin).netloc}"
+    words = [w.lower() for w in unsafe_words]
+    out: list[str] = []
+    for path in paths:
+        if not isinstance(path, str) or not path.startswith("/") or path == "/":
+            continue
+        if ".." in path or any(w in path.lower() for w in words):
+            continue
+        url = root + path.rstrip("/")
+        if url not in out:
+            out.append(url)
+        if len(out) >= limit:
+            break
+    return out

@@ -150,6 +150,7 @@ phase3_reasons:
   tech_not_detected: "This technology wasn't detected on your site."
   applies_when_error: "Technology detection couldn't be completed."
   no_target: "No endpoint to test was found."
+  tech_in_app_only: "Your app (APK) uses this technology, but it doesn't show up on this server. Verify the project (e.g. Firebase or Supabase) separately and we'll test it."
 phase3_untested:
   no_text_field: "No safe text field (e.g. title, note) to change was found on the test accounts' records; changing another user's record wasn't tried."
   no_privilege_fields: "No permission field such as role, admin, plan or credits appeared on the test account's own records; privilege escalation wasn't tried."

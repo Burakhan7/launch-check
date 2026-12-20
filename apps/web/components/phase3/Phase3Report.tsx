@@ -102,6 +102,8 @@ export function Phase3Report() {
 function FinishedReport({ scan }: { scan: ActiveScan }) {
   const t = useTranslations("Phase3.report");
   const top = headline(scan);
+  // Hiç uç bulunamadıysa yalnızca kök adrese genel testler yapılmıştır: "açık yok" demeyiz
+  const noEndpoints = top.count === 0 && scan.summary.endpoints === 0;
   // B testleri ayrı bölümde (PHASE3-ASAMA2 §7.2); burada yalnızca A
   const groups = groupResults(
     Object.fromEntries(Object.entries(scan.results).filter(([, r]) => r.level !== "B")),
@@ -123,7 +125,10 @@ function FinishedReport({ scan }: { scan: ActiveScan }) {
         </p>
       )}
       <section className="flex flex-col gap-3 rounded-2xl border border-line bg-background p-6">
-        <h2 className="text-2xl font-bold">{t("headline", { count: top.count })}</h2>
+        <h2 className="text-2xl font-bold">
+          {noEndpoints ? t("headlineNoEndpoints") : t("headline", { count: top.count })}
+        </h2>
+        {noEndpoints && <p className="text-sm">{t("headlineNoEndpointsNote")}</p>}
         {top.bySeverity.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {top.bySeverity.map(([severity, n]) => (
