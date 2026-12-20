@@ -92,6 +92,7 @@ class _HostHits:
 @register
 class OriginExposed(WebCheck):
     id = "web.infra.origin_exposed"
+    api_relevant = True
     category = Category.SECURITY
     default_severity = Severity.MEDIUM
 

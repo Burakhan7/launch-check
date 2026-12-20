@@ -264,7 +264,15 @@
     "sensitiveEscalated": "Your site collects sensitive (special category) personal data, so we raised this finding's severity by one level.",
     "conversionTitle": "Things affecting sales and growth",
     "conversionHint": "Not security issues, but things that make it harder for visitors to sign up or buy.",
-    "escalation": "Why this isn’t harmless"
+    "escalation": "Why this isn’t harmless",
+    "apiModeNotice": "This is a server (API) scan: we ran only the checks that make sense for the server your app talks to. SEO, legal pages and sales checks aren't in this report."
+  },
+  "BackendHosts": {
+    "title": "Servers the app talks to",
+    "text": "We found these server addresses inside the app that may be yours. Scan one in a click: exposed files (.env, .git, backups), public API docs (Swagger), security headers and HTTPS.",
+    "scan": "Scan this server",
+    "starting": "Starting…",
+    "note": "We only look at public addresses: we don't sign in, send data or change anything. Known services such as Google, Firebase and Supabase are left out."
   },
   "CombinedPrompt": {
     "header": "A pre-launch scan of my project found the issues below (target: {target}{platforms}). Work through them in order; after finishing each one, briefly write what you changed. List the steps I need to do in dashboards separately.",

@@ -3,7 +3,11 @@
 
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
 export type Category =
-  "security" | "prod_readiness" | "performance" | "conversion" | "store_compliance";
+  | "security"
+  | "prod_readiness"
+  | "performance"
+  | "conversion"
+  | "store_compliance";
 export type ScanStatus = "queued" | "running" | "done" | "failed";
 export type ScoreLabel = "not_ready" | "needs_work" | "good";
 export type TargetType = "web" | "apk";
@@ -217,11 +221,16 @@ export async function request<T>(input: string, init?: RequestInit): Promise<T> 
   return (await res.json()) as T;
 }
 
-export function startWebScan(url: string, lang: string): Promise<{ scan_id: string }> {
+/** `apkScanId`: APK raporundan "bu sunucuyu da tara" (API modu, iki rapor birbirine bağlanır). */
+export function startWebScan(
+  url: string,
+  lang: string,
+  apkScanId?: string,
+): Promise<{ scan_id: string }> {
   return request(`/api/scans/web?lang=${lang}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ url }),
+    body: JSON.stringify(apkScanId ? { url, apk_scan_id: apkScanId } : { url }),
   });
 }
 
