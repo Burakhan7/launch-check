@@ -1118,7 +1118,7 @@
   },
   "Surface": {
     "title": "The backend of the app",
-    "intro": "Addresses the page and the code give away. A row we didn't check does not mean nothing is wrong.",
+    "intro": "The servers and addresses your app talks to. We can't say anything yet about an address we haven't tested.",
     "tables": "{count} tables",
     "buckets": "{count} buckets",
     "rpcs": "{count} RPCs",
@@ -1128,7 +1128,7 @@
     "adminLockMissed": "The real lock is {method} {path}, the request this page makes. We couldn't look at it.",
     "adminLockUnknown": "The real lock is the API request this page makes. We didn't see that request in this scan.",
     "verifyInvite": "Verify this too, and the same test can run here.",
-    "phase3Invite": "Verify that you own the site, and the same test can run here.",
+    "phase3Invite": "Verify that this server is yours and we'll test these addresses for access without login and data leaks.",
     "secondHostInvite": "Verify this too, and the same test can run there.",
     "aliveUp": "The page loaded this, or its certificate is recent, so it still looks up.",
     "aliveUnknown": "Seen, but we could not confirm it is up.",
@@ -1143,17 +1143,17 @@
     "reason": {
       "ownership_missing": "Not checked, because ownership wasn't verified.",
       "session_not_given": "Not checked, because no session was given.",
-      "seen_only": "Only seen, not tested (Phase 3).",
+      "seen_only": "Seen, not tested yet.",
       "no_listed_result": "No listed result on this endpoint.",
       "names_only": "No ownership proof, names only.",
       "untested_part": "One part wasn't tried, for safety.",
       "second_host": "No ownership proof, not tested.",
-      "apk_static": "Static analysis. There is no active test on the APK."
+      "apk_static": "Seen in the app's code; we sent no requests to these addresses."
     },
     "source": {
-      "page_request": "page request",
+      "page_request": "requested during the scan",
       "js_bundle": "JS bundle",
-      "detection": "detection",
+      "detection": "from the code",
       "source_map": "source map",
       "manifest": "manifest",
       "client_calls": "client call",
@@ -1168,11 +1168,25 @@
       "web": "the website",
       "apk": "the APK"
     },
+    "clientApi": {
+      "web": "Server scan only",
+      "both": "Server scan and APK"
+    },
+    "clientShortApi": {
+      "web": "the server scan"
+    },
     "cross": {
       "env_mismatch": "The website uses {web_host}, but the APK still goes to {apk_host}. On a real device this app fails or talks to a staging server.",
-      "secret_only": "This kind of key ({kind}) showed up only on {client}.",
+      "secret_only": "The {service} key showed up only in {client}.",
       "apk_only": "{count} addresses the APK calls are not on the website.",
+      "apk_only_host": "{count} paths the APK calls on {host} are not on the website.",
       "shared_backend": "This backend shows up in both the website and the APK: {host}"
+    },
+    "crossApi": {
+      "env_mismatch": "The server scan shows {web_host}, but the APK still goes to {apk_host}. On a real device this app fails or talks to a staging server.",
+      "apk_only": "{count} addresses the app calls have not been tested yet.",
+      "apk_only_host": "{count} paths the app calls on {host} have not been tested yet.",
+      "shared_backend": "You also scanned this server: {host}. Its findings are in the server report."
     }
   }
 }

@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 
 from launchcheck.checks.shared.dev_urls import KNOWN_SAFE_HOSTS, is_non_prod_host
 from launchcheck.checks.shared.non_api_hosts import is_non_api
+from launchcheck.checks.shared.secret_patterns import SERVICE_NAMES
 
 _DEV_WORDS = ("staging", "stage", "dev", "develop", "development", "test", "qa", "uat", "local")
 _LOCAL = {"localhost", "127.0.0.1", "0.0.0.0", "10.0.2.2", "10.0.3.2"}  # noqa: S104
@@ -149,6 +150,8 @@ def keys_from_web(
         "hosts": hosts,
         "endpoints": endpoints,
         "secrets": _secrets(findings),
+        # API modundaki ortak: taranan şey bir site değil, APK'nın sunucusu
+        "mode": str(meta.get("scan_mode") or ""),
     }
 
 
@@ -185,6 +188,8 @@ def keys_from_apk(meta: dict[str, Any] | None, findings: list[dict[str, Any]]) -
         "hosts": hosts,
         "endpoints": endpoints,
         "secrets": _secrets(findings),
+        # Uygulama sahibine ait olabilecek sunucular (üçüncü taraflar elenmiş; eski raporda yok)
+        "own_hosts": [_host_of(h) for h in meta.get("backend_hosts") or [] if _host_of(h)],
     }
 
 
@@ -318,7 +323,9 @@ def merge(
         current["clients"] = _merge_clients(list(current.get("clients") or []), "web")
         current["clients"] = _merge_clients(list(current.get("clients") or []), "apk")
 
+    own_hosts = set(apk.get("own_hosts") or [])
     apk_only = 0
+    apk_only_hosts: list[str] = []
     for item in apk.get("endpoints") or []:
         host = item["host"]
         path = item["path"]
@@ -335,7 +342,22 @@ def merge(
         if match is not None:
             match["clients"] = ["both"]
             continue
-        apk_only += 1
+        if host == origin and path == "/":
+            # Ortak tarama bu adresin kökünü zaten istedi
+            current["endpoints"].append(
+                {
+                    "method": item.get("method") or "",
+                    "path_template": path,
+                    "source": "page_request",
+                    "outcome": None,
+                    "clients": ["both"],
+                }
+            )
+            continue
+        # Üçüncü taraf servislerin (Google, Firebase, hava durumu...) adresleri "eksik" sayılmaz
+        if not own_hosts or host in own_hosts:
+            apk_only += 1
+            _add(apk_only_hosts, host)
         current["endpoints"].append(
             {
                 "method": item.get("method") or "",
@@ -364,11 +386,18 @@ def merge(
     web_secrets = {(item["kind"], item["masked"]) for item in web.get("secrets") or []}
     apk_secrets = {(item["kind"], item["masked"]) for item in apk.get("secrets") or []}
     for kind, _masked in sorted(apk_secrets - web_secrets):
-        cross.append({"key": "secret_only", "client": "apk", "kind": kind})
+        cross.append(
+            {"key": "secret_only", "client": "apk", "kind": kind, "service": _service(kind)}
+        )
     for kind, _masked in sorted(web_secrets - apk_secrets):
-        cross.append({"key": "secret_only", "client": "web", "kind": kind})
+        cross.append(
+            {"key": "secret_only", "client": "web", "kind": kind, "service": _service(kind)}
+        )
     if apk_only:
-        cross.append({"key": "apk_only", "count": apk_only})
+        only: dict[str, Any] = {"key": "apk_only", "count": apk_only}
+        if len(apk_only_hosts) == 1:
+            only["host"] = apk_only_hosts[0]
+        cross.append(only)
     shared = [host["origin"] for host in hosts if host.get("clients") == ["both"]]
     if shared:
         cross.append({"key": "shared_backend", "host": _host_of(shared[0])})
@@ -376,7 +405,13 @@ def merge(
     surface["hosts"] = hosts
     surface["cross"] = cross
     surface["mode"] = surface.get("mode") or "observed"
+    if web.get("mode") == "api":
+        surface["partner_mode"] = "api"
     return surface
+
+
+def _service(kind: str) -> str:
+    return SERVICE_NAMES.get(kind, kind)
 
 
 def joined_or_original(
