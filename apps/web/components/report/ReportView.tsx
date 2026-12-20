@@ -20,7 +20,7 @@ import { FindingCard } from "./FindingCard";
 import { ScanProgress } from "./ScanProgress";
 import { CategoryBar, SCORE_COLOR, ScoreRing } from "./Score";
 import { BackendSurfaceMap } from "./BackendSurfaceMap";
-import { BackendHosts } from "./BackendHosts";
+import { BackendHosts, startBackendScan } from "./BackendHosts";
 
 type LoadState =
   | { kind: "loading" }
@@ -341,7 +341,9 @@ function RescanButton({ report }: { report: ScanReport }) {
     setBusy(true);
     try {
       const apk = String(report.meta.source_apk_scan_id ?? "");
-      const { scan_id } = await startWebScan(report.target_label, locale, apk || undefined);
+      const { scan_id } = apk
+        ? await startBackendScan(report.target_label, locale, apk)
+        : await startWebScan(report.target_label, locale);
       router.push(`/report/${scan_id}`);
     } catch {
       setBusy(false);

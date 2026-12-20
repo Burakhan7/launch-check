@@ -3,7 +3,16 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { useRouter } from "@/i18n/navigation";
-import { ApiError, startWebScan, type ScanReport } from "@/lib/api";
+import { ApiError, request, type ScanReport } from "@/lib/api";
+
+/** APK raporundan sunucu taraması: API modunda başlar, iki rapor birbirine bağlanır. */
+export function startBackendScan(url: string, lang: string, apkScanId: string) {
+  return request<{ scan_id: string }>(`/api/scans/web?lang=${lang}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ url, apk_scan_id: apkScanId }),
+  });
+}
 
 /** APK raporu: uygulamanın konuştuğu (sahibine ait olabilecek) sunucular, tek tıkla API modunda
  *  taranır. Liste API'den gelir; bilinen servisler (Google, Firebase, Supabase...) elenmiştir. */
@@ -21,7 +30,7 @@ export function BackendHosts({ report }: { report: ScanReport }) {
     setBusy(host);
     setError(null);
     try {
-      const { scan_id } = await startWebScan(`https://${host}`, locale, report.scan_id);
+      const { scan_id } = await startBackendScan(`https://${host}`, locale, report.scan_id);
       router.push(`/report/${scan_id}`);
     } catch (err) {
       setError(err instanceof ApiError && err.message ? err.message : te("generic"));
