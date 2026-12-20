@@ -161,6 +161,14 @@ PATTERNS: tuple[SecretPattern, ...] = (
         Severity.CRITICAL,
         low_risk_prefix=("sandbox-", Severity.MEDIUM),
     ),
+    # Öneksiz 32 haneli anahtar: sadece yakında OpenWeatherMap geçiyorsa. Ücretli kotası olduğu
+    # için uygulamadan okunan anahtarla başkası senin hesabından istek atabilir.
+    _ctx(
+        "openweathermap",
+        r"(?<![0-9a-fA-F])(?P<value>[0-9a-f]{32})(?![0-9a-fA-F])",
+        r"(?i)openweathermap",
+        Severity.MEDIUM,
+    ),
     _ctx(
         "paytr_merchant_secret",
         r"(?i)(?:merchant_?(?:key|salt)|paytr_?merchant_?(?:key|salt))[\"'\s]*[:=]\s*[\"']"

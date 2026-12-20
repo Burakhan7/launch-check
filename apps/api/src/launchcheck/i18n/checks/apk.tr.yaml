@@ -250,3 +250,51 @@ apk.secrets.db_connection_string:
     3. Bağlantı adresi sadece sunucu ortam değişkeninden okunsun; EXPO_PUBLIC_ önekli değişkenlerde ve paketlenen dosyalarda kalmasın.
     4. Supabase kullanıyorsam uygulamada sadece supabase client + anon key kalsın ve ilgili tablolarda RLS açık olsun.
     Not: Veritabanı şifresini sağlayıcının panelinden ayrıca değiştireceğim.
+
+apk.build.obfuscation_off:
+  title: "Uygulama kodu karıştırılmadan (obfuscation kapalı) derlenmiş"
+  passed_title: "Uygulama kodu karıştırılmış (obfuscation açık)"
+  description: "Uygulamanın kodundaki sınıf adları düz metin olarak duruyor (ör. {examples}). Bu, yayın build'inde kod karıştırmanın (Flutter'da --obfuscate, Android'de R8/ProGuard küçültmesi) açılmadığını gösteriyor."
+  why_it_matters: "APK'yı indiren biri ekranlarını, servislerini ve iş mantığını isimleriyle okuyabilir; ödeme, abonelik veya kilit kontrollerini atlatmanın yolunu bulmak kolaylaşır. Karıştırma gizli anahtarları korumaz (onlar zaten sunucuda olmalı), ama kodunu okumayı ciddi şekilde zorlaştırır. Uygulama ayrıca küçülür."
+  fix_steps:
+    - "Flutter: yayın build'ini `flutter build appbundle --obfuscate --split-debug-info=build/symbols` ile al; symbols klasörünü hata raporlarını okumak için sakla."
+    - "Native Android: release build'de `isMinifyEnabled = true` ve `isShrinkResources = true` aç, gerekirse proguard-rules.pro'ya keep kuralları ekle."
+    - "Yeni build'i telefonda baştan sona dene; reflection kullanan kütüphaneler keep kuralı isteyebilir."
+  fix_prompt: |
+    Android yayın build'imde kod karıştırma (obfuscation) kapalı. Lütfen:
+    1. Flutter projesiyse release build komutunu --obfuscate --split-debug-info=build/symbols ile güncelle (CI/Codemagic/EAS ayarları dahil).
+    2. Native Android tarafında release buildType'ta isMinifyEnabled ve isShrinkResources'ı aç.
+    3. Kullandığımız kütüphaneler için gereken ProGuard/R8 keep kurallarını ekle ve neden gerektiğini yaz.
+    4. Crash raporlarının okunabilmesi için symbols/mapping dosyalarını nereye yükleyeceğimi söyle (Crashlytics vb.).
+
+apk.firebase.app_check_missing:
+  title: "Firebase kullanılıyor ama App Check yok"
+  passed_title: "Firebase App Check eksiği yok"
+  description: "Uygulama Firebase'in veri servislerini kullanıyor ({products}) ama Firebase App Check kütüphanesi uygulamada yok. Yani Firebase'e gelen isteğin gerçekten senin uygulamandan geldiği doğrulanmıyor."
+  why_it_matters: "Firebase ayarları (proje kimliği, API anahtarı) uygulamadan kolayca okunur. App Check yoksa biri bu bilgilerle kendi script'inden veritabanına ve depolamaya istek atabilir; tek koruman güvenlik kuralların olur. Kural hatası veya kota kötüye kullanımı doğrudan faturana ve kullanıcı verilerine yansır."
+  fix_steps:
+    - "Firebase Console → App Check'te Android uygulaman için Play Integrity'yi aç."
+    - "Uygulamaya App Check'i ekle (Flutter: firebase_app_check paketi; native: firebase-appcheck-playintegrity) ve uygulama açılırken etkinleştir."
+    - "Birkaç gün metrikleri izle, sonra Firestore, Storage ve Functions için App Check'i zorunlu (enforce) yap."
+    - "App Check güvenlik kurallarının yerine geçmez; kuralların da her kullanıcının sadece kendi verisine erişmesine izin verdiğinden emin ol."
+  fix_prompt: |
+    Uygulamam Firebase (Firestore/Storage/Functions) kullanıyor ama App Check yok. Lütfen:
+    1. Projeye App Check'i ekle (Flutter ise firebase_app_check, Android sağlayıcısı Play Integrity; debug build'de debug provider).
+    2. Uygulama açılışında Firebase.initializeApp'ten hemen sonra App Check'i etkinleştir.
+    3. Firebase Console'da yapmam gereken adımları (Play Integrity, SHA-256 parmak izi, enforce) sırayla listele.
+    4. Firestore ve Storage güvenlik kurallarımı kontrol et: her kullanıcı sadece kendi belgelerini okuyup yazabilsin.
+
+apk.sdk.min_sdk_user_ca:
+  title: "Eski Android sürümlerinde şifreli trafik araya girmeye açık"
+  passed_title: "En düşük Android sürümü kullanıcı sertifikalarına güvenmiyor"
+  description: "Uygulamanın desteklediği en düşük Android sürümü API {min_sdk}. Android 7'den (API 24) eski telefonlarda uygulamalar, kullanıcının telefona sonradan yüklediği sertifikalara da güvenir ve bu sürümlerde network security config ile bu kapatılamaz."
+  why_it_matters: "Bu telefonlarda biri sahte bir sertifika yükleterek (ör. ücretsiz VPN veya \"Wi-Fi profili\" ile) uygulamanın HTTPS trafiğini okuyabilir; ayrıca bu sürümler yıllardır güvenlik güncellemesi almıyor. Aktif cihazların çok küçük bir kısmı bu sürümlerde."
+  fix_steps:
+    - "Bu sürümleri gerçekten desteklemen gerekmiyorsa minSdk'yı 24 veya üstüne çıkar (Flutter: android/app/build.gradle'da minSdk)."
+    - "Desteklemen gerekiyorsa en azından hassas istekler için sertifika doğrulamasını sıkılaştırmayı değerlendir."
+    - "Play Console → İstatistikler'den kullanıcılarının Android sürüm dağılımına bakıp kararını ver."
+  fix_prompt: |
+    Android uygulamamın minSdk değeri 24'ün altında. Lütfen:
+    1. minSdk'yı 24'e çıkarmanın hangi kütüphaneleri ve cihazları etkileyeceğini kontrol et.
+    2. Sorun yoksa android/app/build.gradle (veya build.gradle.kts) içinde minSdk'yı 24 yap ve build'in geçtiğini doğrula.
+    3. Değişikliği sürüm notlarında nasıl anlatacağımı tek cümleyle öner.
