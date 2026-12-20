@@ -68,6 +68,16 @@ def test_env_mismatch_is_the_top_cross_when_the_scans_are_linked() -> None:
     assert client.mock_calls == []
 
 
+def test_loopback_string_in_the_apk_is_not_an_env_mismatch() -> None:
+    """Flutter/Android kütüphaneleri "localhost" içerir; uygulamanın sunucusu sayılmaz."""
+    surface = _surface()
+    web = _web(surface=surface)
+    apk = _apk({"api_endpoints": [{"host": "localhost", "path": "/v1/orders"}]})
+    merged = joined_or_original(surface, web, apk, force=True, client=MagicMock())
+    assert merged is not None
+    assert all(c.get("key") != "env_mismatch" for c in merged.get("cross", []))
+
+
 def test_same_supabase_ref_is_one_row_and_a_different_ref_does_not_merge() -> None:
     web = _web(meta={"supabase_urls": [f"https://{REF}.supabase.co"]})
     apk = _apk({"supabase_urls": [f"https://{REF}.supabase.co"]})

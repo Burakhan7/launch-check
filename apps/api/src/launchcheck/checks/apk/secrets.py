@@ -55,11 +55,13 @@ class GoogleApiKey(ApkCheck):
 
 
 def _google_key_severity(hit: SecretHit) -> Severity | None:
-    """Sadece res/values*/strings.xml'de duran anahtar, google-services eklentisinin oraya
-    yazdığı Firebase anahtarıdır (uygulamaya gömülmek üzere tasarlanmış): düşük. Kodda veya
-    asset'lerde de geçiyorsa başka bir Google servisine ait olabilir: varsayılan (orta)."""
+    """res/values*/strings.xml'de duran anahtar, google-services eklentisinin oraya yazdığı
+    Firebase anahtarıdır (uygulamaya gömülmek üzere tasarlanmış): düşük."""
     files = [loc.file for loc in hit.locations]
-    if files and all(_is_values_strings(f) for f in files):
+    firebase = any(_is_values_strings(f) for f in files)
+    # FlutterFire aynı anahtarı firebase_options.dart'a da yazar (libapp.so): yine Firebase'in
+    # gömülü anahtarı. Kodda veya asset'lerde de geçiyorsa başka bir Google servisi olabilir.
+    if firebase and all(_is_values_strings(f) or f.endswith("libapp.so") for f in files):
         return Severity.LOW
     return None
 

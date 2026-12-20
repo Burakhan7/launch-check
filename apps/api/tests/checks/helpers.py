@@ -61,11 +61,19 @@ class FakeFetcher:
         self.routes = routes or {}
         self.spa = spa
         self.calls: list[str] = []
+        self.last_headers: dict[str, str] | None = None
 
     async def fetch(
-        self, url: str, max_bytes: int, follow_redirects: bool = True, cookieless: bool = False
+        self,
+        url: str,
+        max_bytes: int,
+        follow_redirects: bool = True,
+        cookieless: bool = False,
+        *,
+        headers: dict[str, str] | None = None,
     ) -> FetchResult:
         self.calls.append(url)
+        self.last_headers = headers
         if url in self.routes:
             return self.routes[url]
         if self.spa:

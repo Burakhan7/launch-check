@@ -492,6 +492,9 @@ class Settings(BaseSettings):
     # Mağaza modülü: paket adının herkese açık Play sayfası, oradaki gizlilik politikası ve
     # manifest'teki App Links host'larının assetlinks.json'u okunur (normal ziyaretçi isteği).
     apk_store_lookup_enabled: bool = True
+    # API modu CORS kontrolü: istekteki Origin. Var olmayan (.invalid) bir site; tarayıcının
+    # başka bir siteden gelen isteğine benzer, başka bir şey göndermez.
+    web_cors_probe_origin: str = "https://cors-probe.launchcheck.invalid"
     apk_play_listing_url: str = (
         "https://play.google.com/store/apps/details?id={package}&hl=en&gl=US"
     )

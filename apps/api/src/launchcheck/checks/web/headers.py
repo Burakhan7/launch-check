@@ -1,11 +1,13 @@
 """Güvenlik header'ları (ana sayfanın son yanıtı üzerinden)."""
 
 import re
+from typing import Any
 
-from launchcheck.checks.base import Category, Finding, Severity
+from launchcheck.checks.base import Category, Finding, FragmentFn, Severity
 from launchcheck.checks.registry import register
 from launchcheck.checks.web._common import WebCheck, html_tree
 from launchcheck.collectors.web_collector import WebContext
+from launchcheck.config import get_settings
 
 VERSION_RE = re.compile(r"\d+\.\d+")
 VERSION_HEADERS = ("server", "x-powered-by", "x-aspnet-version", "x-aspnetmvc-version")
@@ -84,3 +86,33 @@ class ServerVersionLeak(WebCheck):
             if name in ctx.headers and VERSION_RE.search(ctx.headers[name])
         }
         return [self.finding({"headers": leaks})] if leaks else []
+
+
+@register
+class CorsPermissive(WebCheck):
+    """API modu (APK'dan bulunan sunucu): yabancı bir Origin ile tek GET. Kimlik bilgisiyle
+    (credentials) her siteye izin veren sunucu kullanıcı oturumunu başka sitelere açar."""
+
+    id = "web.headers.cors_permissive"
+    api_relevant = True
+    api_only = True
+    category = Category.SECURITY
+    default_severity = Severity.LOW
+
+    async def check(self, ctx: WebContext) -> list[Finding]:
+        origin = get_settings().web_cors_probe_origin
+        res = await ctx.fetch_with_headers(ctx.final_url, {"Origin": origin})
+        if res is None:
+            return []
+        allowed = res.headers.get("access-control-allow-origin", "").strip()
+        credentials = res.headers.get("access-control-allow-credentials", "").lower() == "true"
+        if allowed == origin and credentials:
+            return [self.finding({"mode": "reflect_credentials"}, severity=Severity.HIGH)]
+        if allowed == origin:
+            return [self.finding({"mode": "reflect"})]
+        if allowed == "*":
+            return [self.finding({"mode": "wildcard"})]
+        return []
+
+    def text_params(self, evidence: dict[str, Any], fragment: FragmentFn) -> dict[str, str]:
+        return {"mode_text": fragment(str(evidence.get("mode") or "wildcard"))}

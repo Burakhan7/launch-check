@@ -1,4 +1,6 @@
+from launchcheck.checks.base import Severity
 from launchcheck.checks.web.headers import (
+    CorsPermissive,
     CspMissing,
     FrameOptionsMissing,
     HstsMissing,
@@ -12,7 +14,9 @@ from launchcheck.checks.web.meta import (
     SitemapMissing,
     TitleDescriptionMissing,
 )
-from tests.checks.helpers import SITE, make_ctx, resp, run
+from launchcheck.collectors.web_collector import WebContext
+from launchcheck.i18n import finding_text, fragment_fn
+from tests.checks.helpers import SITE, FakeFetcher, make_ctx, resp, run
 
 SECURE_HEADERS = {
     "Strict-Transport-Security": "max-age=31536000",
@@ -144,3 +148,39 @@ async def test_sitemap_declared_in_robots() -> None:
         }
     )
     assert await run(SitemapMissing, ctx) == []
+
+
+# --- CORS (sadece API modunda; APK'dan bulunan sunucu)
+
+PROBE = "https://cors-probe.launchcheck.invalid"
+
+
+def _cors_ctx(headers: dict[str, str]) -> WebContext:
+    return make_ctx(routes={f"{SITE}/": resp(f"{SITE}/", 200, "{}", "application/json", headers)})
+
+
+async def test_cors_reflects_origin_with_credentials_is_high() -> None:
+    ctx = _cors_ctx(
+        {"access-control-allow-origin": PROBE, "access-control-allow-credentials": "true"}
+    )
+    (finding,) = await run(CorsPermissive, ctx)
+    assert finding.severity == Severity.HIGH
+    assert finding.evidence == {"mode": "reflect_credentials"}
+    assert isinstance(ctx.fetcher, FakeFetcher)
+    assert ctx.fetcher.last_headers == {"Origin": PROBE}
+    text = finding_text(
+        CorsPermissive.id,
+        "tr",
+        CorsPermissive().text_params(finding.evidence, fragment_fn(CorsPermissive.id, "tr")),
+    )
+    assert "{" not in text.description
+
+
+async def test_cors_wildcard_is_low_and_strict_is_clean() -> None:
+    (finding,) = await run(CorsPermissive, _cors_ctx({"access-control-allow-origin": "*"}))
+    assert finding.severity == Severity.LOW and finding.evidence == {"mode": "wildcard"}
+    (finding,) = await run(CorsPermissive, _cors_ctx({"access-control-allow-origin": PROBE}))
+    assert finding.evidence == {"mode": "reflect"}
+    strict = _cors_ctx({"access-control-allow-origin": "https://app.example.com"})
+    assert await run(CorsPermissive, strict) == []
+    assert await run(CorsPermissive, _cors_ctx({})) == []

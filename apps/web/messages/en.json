@@ -253,6 +253,7 @@
     "shareCopied": "Link copied",
     "copyAllPrompts": "Copy all fixes ({count})",
     "copyAllHint": "Paste into Lovable, Bolt, Cursor or Claude. Critical issues first.",
+    "copyAllHintApp": "Paste into Cursor, Claude Code or Windsurf with your project open. Critical issues first.",
     "copyAllOmitted": "+{count} more issues in the next round",
     "rescan": "Fixed it? Scan again",
     "rescanApk": "Upload a new APK",

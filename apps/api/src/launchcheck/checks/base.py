@@ -86,6 +86,11 @@ class Check(ABC):
     # API modu (APK'dan bulunan arka uç sunucusu): sadece sunucu için anlamlı check'ler çalışır
     # (başlıklar, HTTPS, açık dosyalar, gizli anahtarlar). SEO, hukuk, dönüşüm vb. çalışmaz.
     api_relevant: ClassVar[bool] = False
+    # Sadece API modunda çalışır (ör. CORS): normal site taramasında hiç çalışmaz, "geçti" sayılmaz.
+    api_only: ClassVar[bool] = False
+    # APK: sadece bu framework'lerde anlamlı (ör. Flutter debug). Başka framework'te "geçti"
+    # listesinde gösterilmez. None = hepsi.
+    frameworks: ClassVar[tuple[str, ...] | None] = None
 
     def finding(
         self, evidence: dict[str, Any] | None = None, severity: Severity | None = None

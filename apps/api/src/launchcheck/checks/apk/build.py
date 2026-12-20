@@ -39,6 +39,7 @@ class DebugCertificate(ApkCheck):
 @register
 class FlutterDebug(ApkCheck):
     id = "apk.build.flutter_debug"
+    frameworks = ("flutter", "flutterflow")
     category = Category.PROD_READINESS
     default_severity = Severity.CRITICAL
 
@@ -59,6 +60,7 @@ class RnDevMode(ApkCheck):
     (localhost:8081) içerdiği için adres string'lerine bakılmaz."""
 
     id = "apk.build.rn_dev_mode"
+    frameworks = ("react_native", "expo")
     category = Category.PROD_READINESS
     default_severity = Severity.HIGH
 

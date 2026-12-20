@@ -313,7 +313,7 @@ function Actions({ report }: { report: ScanReport }) {
             copiedLabel={t("copied")}
           />
           <p className="max-w-xs text-xs text-muted">
-            {t("copyAllHint")}
+            {t(report.target_type === "apk" ? "copyAllHintApp" : "copyAllHint")}
             {combined.omitted > 0 && <> {t("copyAllOmitted", { count: combined.omitted })}</>}
           </p>
         </div>

@@ -2,11 +2,15 @@
 
 from pathlib import Path
 
+from launchcheck.api.report import _passed
 from launchcheck.checks.apk.hardening import (
     FirebaseAppCheckMissing,
     MinSdkTrustsUserCa,
     ObfuscationOff,
 )
+from launchcheck.checks.base import TargetType
+from launchcheck.checks.registry import load_builtin_checks
+from launchcheck.db.models import Scan, ScanStatus
 from launchcheck.i18n import finding_text, fragment_fn
 from tests.checks.apk_helpers import PACKAGE, make_apk_ctx, run
 
@@ -95,7 +99,10 @@ async def test_app_check_missing(tmp_path: Path) -> None:
 async def test_app_check_present_or_no_data_service(tmp_path: Path) -> None:
     with_check = make_apk_ctx(
         tmp_path,
-        smali_packages=["com/google/firebase/firestore", "com/google/firebase/appcheck"],
+        smali_packages=[
+            "com/google/firebase/firestore",
+            "com/google/firebase/appcheck/playintegrity",
+        ],
     )
     assert await run(FirebaseAppCheckMissing, with_check) == []
     analytics_only = make_apk_ctx(tmp_path / "a", smali_packages=["com/google/firebase/analytics"])
@@ -108,3 +115,47 @@ async def test_min_sdk_user_ca(tmp_path: Path) -> None:
     (finding,) = await run(MinSdkTrustsUserCa, ctx)
     assert finding.evidence == {"min_sdk": 21}
     assert await run(MinSdkTrustsUserCa, make_apk_ctx(tmp_path / "b")) == []  # helper: 24
+
+
+async def test_app_check_interop_only_is_missing(tmp_path: Path) -> None:
+    """firebase-appcheck-interop Storage/Firestore ile her zaman gelir; App Check değildir."""
+    ctx = make_apk_ctx(
+        tmp_path,
+        smali_packages=["com/google/firebase/storage", "com/google/firebase/appcheck/interop"],
+    )
+    (finding,) = await run(FirebaseAppCheckMissing, ctx)
+    assert finding.evidence["products"] == ["storage"]
+    lib = make_apk_ctx(
+        tmp_path / "lib",
+        smali_packages=["com/google/firebase/storage", "com/google/firebase/appcheck"],
+    )
+    (
+        tmp_path
+        / "lib"
+        / "decoded"
+        / "smali"
+        / "com/google/firebase/appcheck"
+        / "FirebaseAppCheck.smali"
+    ).write_text(".class public L;\n")
+    assert await run(FirebaseAppCheckMissing, lib) == []
+
+
+def test_framework_checks_hidden_from_passed_list_of_other_frameworks() -> None:
+    """Flutter uygulamasının "geçti" listesinde React Native/Expo kontrolü görünmez."""
+    registry = load_builtin_checks()
+
+    def passed_ids(framework: str) -> set[str]:
+        scan = Scan(
+            target_type=TargetType.APK,
+            target_label="com.example.app",
+            status=ScanStatus.DONE,
+            phase=1,
+            meta={"framework": framework},
+        )
+        return {p.check_id for p in _passed(scan, [], registry, "tr")}
+
+    flutter = passed_ids("flutter")
+    assert "apk.build.flutter_debug" in flutter
+    assert "apk.build.rn_dev_mode" not in flutter
+    assert "apk.build.rn_dev_mode" in passed_ids("react_native")
+    assert "apk.build.flutter_debug" not in passed_ids("react_native")

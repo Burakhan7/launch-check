@@ -35,7 +35,15 @@ FIREBASE_DATA_PACKAGES = (
     "com/google/firebase/storage",
     "com/google/firebase/functions",
 )
-APP_CHECK_PACKAGE = "com/google/firebase/appcheck"
+# firebase-appcheck-interop (com/google/firebase/appcheck/interop) Firestore/Storage ile her zaman
+# gelir; App Check'in gerçekten eklendiğini kütüphanenin kendisi veya bir sağlayıcı gösterir.
+APP_CHECK_CLASS = "com/google/firebase/appcheck/FirebaseAppCheck.smali"
+APP_CHECK_PROVIDERS = (
+    "com/google/firebase/appcheck/playintegrity",
+    "com/google/firebase/appcheck/debug",
+    "com/google/firebase/appcheck/safetynet",
+    "com/google/firebase/appcheck/recaptchaenterprise",
+)
 # Android 7 (API 24) öncesinde uygulamalar kullanıcının yüklediği sertifikalara da güvenir;
 # network security config bu sürümlerde yoktur.
 USER_CA_TRUSTED_UNTIL_SDK = 24
@@ -43,6 +51,12 @@ USER_CA_TRUSTED_UNTIL_SDK = 24
 
 def _smali_dirs(decoded: Path, package_path: str) -> list[Path]:
     return [p for p in decoded.glob(f"smali*/{package_path}") if p.is_dir()]
+
+
+def _has_app_check(decoded: Path) -> bool:
+    if any(decoded.glob(f"smali*/{APP_CHECK_CLASS}")):
+        return True
+    return any(_smali_dirs(decoded, pkg) for pkg in APP_CHECK_PROVIDERS)
 
 
 def _libapp_text(ctx: ApkContext) -> str:
@@ -77,6 +91,7 @@ def _native_not_minified(ctx: ApkContext) -> dict[str, object] | None:
 @register
 class ObfuscationOff(ApkCheck):
     id = "apk.build.obfuscation_off"
+    frameworks = ("flutter", "flutterflow", "native")
     category = Category.SECURITY
     default_severity = Severity.LOW
 
@@ -106,7 +121,7 @@ class FirebaseAppCheckMissing(ApkCheck):
             for pkg in FIREBASE_DATA_PACKAGES
             if _smali_dirs(ctx.decoded_dir, pkg)
         ]
-        if not used or _smali_dirs(ctx.decoded_dir, APP_CHECK_PACKAGE):
+        if not used or _has_app_check(ctx.decoded_dir):
             return []
         return [self.finding({"products": used})]
 

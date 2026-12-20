@@ -52,7 +52,7 @@ class Registry:
         checks = self.for_target(target, phase)
         if mode == SCAN_MODE_API:
             return [c for c in checks if c.api_relevant]
-        return checks
+        return [c for c in checks if not c.api_only]
 
 
 def _validate_check_class(cls: type[Check]) -> None:

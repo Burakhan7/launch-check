@@ -47,6 +47,8 @@ _REPEATED_RUN = re.compile(r"(.)\1{7,}")
 
 # Bağlamlı desenlerde bağlam regex'i eşleşmenin en fazla bu kadar karakter yakınında aranır
 CONTEXT_WINDOW_CHARS = 2000
+# Satır satır çıkarılmış derlenmiş string havuzları (bkz. collectors/apk_strings.printable_strings)
+STRING_POOL_SUFFIXES = ("libapp.so",)
 
 
 @dataclass(frozen=True)
@@ -233,11 +235,21 @@ def _looks_real(pattern: SecretPattern, value: str) -> bool:
     return shannon_entropy(value) >= pattern.min_entropy
 
 
-def _has_context(pattern: SecretPattern, text: str, start: int, end: int) -> bool:
+def _has_context(pattern: SecretPattern, text: str, start: int, end: int, name: str = "") -> bool:
     if pattern.context is None:
         return True
     window = text[max(0, start - CONTEXT_WINDOW_CHARS) : end + CONTEXT_WINDOW_CHARS]
-    return bool(pattern.context.search(window))
+    if pattern.context.search(window):
+        return True
+    # Derlenmiş string havuzlarında (Flutter libapp.so) metinlerin sırası rastgeledir: adres ile
+    # anahtar birbirinden uzak düşer. Orada değer kendi başına bir satırsa (ayrı bir string
+    # sabiti; Dart snapshot hash'i gibi başka metne yapışık değil) bağlam tüm dosyada aranır.
+    if name.endswith(STRING_POOL_SUFFIXES):
+        line_start = text.rfind("\n", 0, start) + 1
+        line_end = text.find("\n", end)
+        line = text[line_start : len(text) if line_end < 0 else line_end]
+        return line == text[start:end] and bool(pattern.context.search(text))
+    return False
 
 
 def _line_of(text: str, offset: int) -> int:
@@ -264,7 +276,7 @@ def find_secrets(sources: Iterable[tuple[str, str]]) -> list[SecretHit]:
                 if any(s < end and start < e for s, e in taken):
                     continue
                 value = text[start:end]
-                if not _has_context(pattern, text, start, end):
+                if not _has_context(pattern, text, start, end, name):
                     continue
                 taken.append((start, end))
                 if not _looks_real(pattern, value):

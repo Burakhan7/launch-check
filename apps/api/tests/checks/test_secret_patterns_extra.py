@@ -174,6 +174,24 @@ def test_paytr_partial_word_not_matched() -> None:
     assert find_secrets([("a.js", js)]) == []
 
 
+OWM_VALUE = fake_token("", 32, HEX, seed=21)
+
+
+def test_owm_in_libapp_string_pool_far_from_url() -> None:
+    """Flutter libapp.so'da string'lerin sırası rastgele: adres anahtardan çok uzakta olabilir."""
+    pool = "https://api.openweathermap.org/data/2.5/weather\n" + "x\n" * 3000 + OWM_VALUE + "\n"
+    (hit,) = find_secrets([("lib/libapp.so", pool)])
+    assert (hit.pattern_id, hit.value) == ("openweathermap", OWM_VALUE)
+    # Aynı uzaklık normal bir kaynak dosyasında bağlam sayılmaz
+    assert find_secrets([("a.js", pool)]) == []
+
+
+def test_owm_in_libapp_glued_hex_not_matched() -> None:
+    """Başka metne yapışık 32 hex (ör. Dart snapshot hash'i) ayrı bir sabit değildir."""
+    pool = "openweathermap\n" + "x\n" * 3000 + OWM_VALUE + "product no-code\n"
+    assert find_secrets([("lib/libapp.so", pool)]) == []
+
+
 @pytest.mark.parametrize("lang", ["tr", "en"])
 async def test_payment_kind_adds_payment_fix_step(lang: str) -> None:
     js = f'new Iyzipay({{ secretKey: "{IYZI_VALUE}" }})'

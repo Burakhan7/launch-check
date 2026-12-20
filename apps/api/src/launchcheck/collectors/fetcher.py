@@ -95,6 +95,7 @@ class SafeFetcher:
         follow_redirects: bool = True,
         cookieless: bool = False,
         method: str = "GET",
+        headers: dict[str, str] | None = None,
     ) -> FetchResult:
         """`cookieless=True`: istemcinin çerez kavanozundaki çerezler gönderilmez (ilk ziyaret
         eden biri gibi). `method` sadece GET veya HEAD olabilir (link doğrulaması)."""
@@ -103,7 +104,7 @@ class SafeFetcher:
         current = await self._validate(url)
         redirects: list[str] = []
         for _ in range(self._settings.max_redirects + 1):
-            result = await self._get_once(current, max_bytes, cookieless, method)
+            result = await self._get_once(current, max_bytes, cookieless, method, headers)
             location = result.headers.get("location")
             if not (follow_redirects and result.status in REDIRECT_STATUSES and location):
                 result.url, result.redirects = url, redirects
@@ -113,13 +114,20 @@ class SafeFetcher:
         raise FetchError("too_many_redirects")
 
     async def _get_once(
-        self, url: str, max_bytes: int, cookieless: bool = False, method: str = "GET"
+        self,
+        url: str,
+        max_bytes: int,
+        cookieless: bool = False,
+        method: str = "GET",
+        headers: dict[str, str] | None = None,
     ) -> FetchResult:
         limit = min(max_bytes, self._budget)
         try:
             request = self._client.build_request(method, url)
             if cookieless:
                 request.headers.pop("cookie", None)
+            for name, value in (headers or {}).items():
+                request.headers[name] = value
             resp = await self._client.send(request, stream=True)
             try:
                 body, truncated = await self._read_limited(resp, limit)

@@ -695,7 +695,7 @@ Kaçırabilir: az sınıflı küçük uygulamalar (eşik altında kalır) ve sad
 
 ## apk.firebase.app_check_missing
 
-Yakalar: smali'de Firestore, Realtime Database, Storage veya Functions SDK paketi var ama `com/google/firebase/appcheck` yok (Flutter ve RN eklentileri de native SDK'yı getirir). Sadece Analytics/Messaging kullanan uygulamalar sayılmaz.
+Yakalar: smali'de Firestore, Realtime Database, Storage veya Functions SDK paketi var ama App Check'in kendisi (`com/google/firebase/appcheck/FirebaseAppCheck`) veya bir sağlayıcısı (Play Integrity, debug, SafetyNet, reCAPTCHA Enterprise) yok (Flutter ve RN eklentileri de native SDK'yı getirir). Firestore/Storage ile her zaman gelen `appcheck/interop` kütüphanesi App Check sayılmaz. Sadece Analytics/Messaging kullanan uygulamalar sayılmaz.
 Kaçırabilir: Firebase'i sadece REST ile kullanan uygulamalar (SDK paketi yok); App Check kütüphanesi ekli ama Console'da zorunlu (enforce) yapılmamış projeler APK'dan görülemez.
 
 ## apk.sdk.min_sdk_user_ca
@@ -705,9 +705,15 @@ Kaçırabilir: kendi sertifika doğrulamasını (pinning) yapan uygulamalar da r
 
 ## apk.secrets.leaked_key — OpenWeatherMap
 
-Yakalar: 2000 karakter yakınında "openweathermap" geçen 32 haneli küçük harf hex değer (orta).
-Kaçırabilir: anahtarı adresten uzak bir dosyada veya parçalara bölünmüş tutan uygulamalar; aynı yakınlıkta duran başka bir 32 haneli hex (ör. md5) yanlış pozitif verebilir.
+Yakalar: 2000 karakter yakınında "openweathermap" geçen 32 haneli küçük harf hex değer (orta). Flutter `libapp.so` string havuzunda sıra rastgele olduğu için orada değer kendi başına bir string ise (başka metne yapışık değilse) bağlam tüm dosyada aranır.
+Kaçırabilir: anahtarı adresten uzak bir dosyada veya parçalara bölünmüş tutan uygulamalar; aynı yakınlıkta (libapp.so'da aynı dosyada) duran başka bir 32 haneli hex (ör. md5) yanlış pozitif verebilir.
+
+## web.headers.cors_permissive (sadece API modu)
+
+Yakalar: APK'dan bulunan sunucunun köküne uydurma bir `Origin` (`LC_WEB_CORS_PROBE_ORIGIN`) ile tek GET; yanıt `Access-Control-Allow-Origin` olarak bu origin'i geri yansıtıyor ve `Allow-Credentials: true` ise high, sadece yansıtıyorsa veya `*` ise low. Normal web taramasında çalışmaz (herkese açık sayfalarda `*` normaldir).
+Kaçırabilir: CORS'u sadece `/api` altındaki yollarda veya OPTIONS ön isteğinde açan sunucular; origin'i belirli bir desene göre (ör. `*.siten.com`) kabul eden gevşek kurallar.
+
 ## Sunucu (API modu) taraması — APK raporundan
 
-Yakalar: APK string'lerindeki `https://` adreslerinden, bilinen servis alan adları (Google/Firebase, Supabase, analitik, sosyal ağlar, CDN, ödeme…) elendikten sonra kalan en fazla 5 host (`meta.backend_hosts`; AWS API Gateway/Lambda URL host'ları korunur). Kullanıcı birini seçince web taraması API modunda çalışır: sadece `api_relevant` check'ler (güvenlik başlıkları, HTTPS, açık dosyalar, API dokümanı, origin, anahtarlar); kök adresin 4xx/5xx dönmesi taramayı durdurmaz, bot duvarı durdurur.
+Yakalar: APK string'lerindeki `https://` adreslerinden, bilinen servis alan adları (Google/Firebase/reCAPTCHA, Supabase, analitik, sosyal ağlar, CDN, ödeme…) elendikten sonra kalan en fazla 5 host (`meta.backend_hosts`; AWS API Gateway/Lambda URL host'ları korunur). Kullanıcı birini seçince web taraması API modunda çalışır: sadece `api_relevant` check'ler (güvenlik başlıkları, HTTPS, açık dosyalar, API dokümanı, origin, anahtarlar); kök adresin 4xx/5xx dönmesi taramayı durdurmaz, bot duvarı durdurur.
 Kaçırabilir: adresini kodda parça parça kuran uygulamalar ve listede olmayan üçüncü taraf servisler (kullanıcıya aday olarak görünebilir, taranması zararsızdır); API'nin kökte değil `/api` altında sunduğu başlıklar.

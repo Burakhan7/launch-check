@@ -14,6 +14,7 @@ from launchcheck.checks.shared.dev_urls import KNOWN_SAFE_HOSTS, is_non_prod_hos
 
 _DEV_WORDS = ("staging", "stage", "dev", "develop", "development", "test", "qa", "uat", "local")
 _LOCAL = {"localhost", "127.0.0.1", "0.0.0.0", "10.0.2.2", "10.0.3.2"}  # noqa: S104
+_LOOPBACK = {"localhost", "127.0.0.1", "0.0.0.0"}  # noqa: S104
 _SECRET_CHECKS = ("secrets.leaked_key", "secrets.service_role")
 _URL_CHECKS = ("apk.network.localhost_urls", "apk.network.staging_urls", "apk.network.cleartext")
 _RANK = {"env_mismatch": 0, "secret_only": 1, "apk_only": 2, "shared_backend": 3}
@@ -161,7 +162,11 @@ def keys_from_apk(meta: dict[str, Any] | None, findings: list[dict[str, Any]]) -
         _add(firebase, _firebase_id(firebase_meta.get("project_id")))
     for project in meta.get("firebase_project_ids") or []:
         _add(firebase, _firebase_id(project))
-    endpoints = _endpoints_from(meta.get("api_endpoints")) + _urls_from_findings(findings)
+    # Ham APK string'lerindeki "localhost"/127.0.0.1 çoğu zaman kütüphane varsayılanıdır (Flutter,
+    # OkHttp, Firebase emülatörü); bunlar sadece kütüphane filtreli localhost_urls check'i
+    # bulduysa sayılır. Emülatör (10.0.2.2) ve staging adresleri uygulamaya özgüdür, kalır.
+    raw = [e for e in _endpoints_from(meta.get("api_endpoints")) if e["host"] not in _LOOPBACK]
+    endpoints = raw + _urls_from_findings(findings)
     hosts: list[str] = []
     for item in endpoints:
         _add(hosts, item["host"])
