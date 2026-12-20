@@ -11,6 +11,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from launchcheck.checks.shared.dev_urls import KNOWN_SAFE_HOSTS, is_non_prod_host
+from launchcheck.checks.shared.non_api_hosts import is_non_api
 
 _DEV_WORDS = ("staging", "stage", "dev", "develop", "development", "test", "qa", "uat", "local")
 _LOCAL = {"localhost", "127.0.0.1", "0.0.0.0", "10.0.2.2", "10.0.3.2"}  # noqa: S104
@@ -165,7 +166,12 @@ def keys_from_apk(meta: dict[str, Any] | None, findings: list[dict[str, Any]]) -
     # Ham APK string'lerindeki "localhost"/127.0.0.1 çoğu zaman kütüphane varsayılanıdır (Flutter,
     # OkHttp, Firebase emülatörü); bunlar sadece kütüphane filtreli localhost_urls check'i
     # bulduysa sayılır. Emülatör (10.0.2.2) ve staging adresleri uygulamaya özgüdür, kalır.
-    raw = [e for e in _endpoints_from(meta.get("api_endpoints")) if e["host"] not in _LOOPBACK]
+    # Eski raporlarda doküman/kütüphane adresleri de kayıtlı: harita onları göstermez.
+    raw = [
+        e
+        for e in _endpoints_from(meta.get("api_endpoints"))
+        if e["host"] not in _LOOPBACK and not is_non_api(e["host"], e.get("path") or "/")
+    ]
     endpoints = raw + _urls_from_findings(findings)
     hosts: list[str] = []
     for item in endpoints:

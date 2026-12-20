@@ -705,6 +705,8 @@ Kaçırabilir: kendi sertifika doğrulamasını (pinning) yapan uygulamalar da r
 
 ## apk.secrets.leaked_key — OpenWeatherMap
 
+Bulgu açıklaması anahtarın servisini adıyla yazar (`SERVICE_NAMES`); adı olmayan desenlerde (ör. private_key) genel örnek listesi kalır.
+
 Yakalar: 2000 karakter yakınında "openweathermap" geçen 32 haneli küçük harf hex değer (orta). Flutter `libapp.so` string havuzunda sıra rastgele olduğu için orada değer kendi başına bir string ise (başka metne yapışık değilse) bağlam tüm dosyada aranır.
 Kaçırabilir: anahtarı adresten uzak bir dosyada veya parçalara bölünmüş tutan uygulamalar; aynı yakınlıkta (libapp.so'da aynı dosyada) duran başka bir 32 haneli hex (ör. md5) yanlış pozitif verebilir.
 
@@ -716,4 +718,5 @@ Kaçırabilir: CORS'u sadece `/api` altındaki yollarda veya OPTIONS ön isteği
 ## Sunucu (API modu) taraması — APK raporundan
 
 Yakalar: APK string'lerindeki `https://` adreslerinden, bilinen servis alan adları (Google/Firebase/reCAPTCHA, Supabase, analitik, sosyal ağlar, CDN, ödeme…) elendikten sonra kalan en fazla 5 host (`meta.backend_hosts`; AWS API Gateway/Lambda URL host'ları korunur). Kullanıcı birini seçince web taraması API modunda çalışır: sadece `api_relevant` check'ler (güvenlik başlıkları, HTTPS, açık dosyalar, API dokümanı, origin, anahtarlar); kök adresin 4xx/5xx dönmesi taramayı durdurmaz, bot duvarı durdurur.
+APK'nın yüzey haritası ve `meta.api_endpoints` kütüphanelere gömülü doküman, hata takipçisi, XML namespace ve OAuth kapsam adreslerini (github.com, developer.android.com, docs.flutter.dev, issuetracker.google.com, ns.adobe.com, www.googleapis.com/auth/…, recaptcha.net…) göstermez; liste `checks/shared/non_api_hosts.py`'de (`NON_API_DOMAINS`, `NON_API_HOSTS`). Eski raporlarda da harita okunurken elenir.
 Kaçırabilir: adresini kodda parça parça kuran uygulamalar ve listede olmayan üçüncü taraf servisler (kullanıcıya aday olarak görünebilir, taranması zararsızdır); API'nin kökte değil `/api` altında sunduğu başlıklar.

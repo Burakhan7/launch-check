@@ -5,6 +5,7 @@ from collections.abc import Iterable
 from urllib.parse import urlsplit
 
 from launchcheck.checks.shared.backends import FIREBASE_PROJECT_RE, SUPABASE_URL_RE
+from launchcheck.checks.shared.non_api_hosts import is_non_api
 
 MAX_META_ITEMS = 5
 MAX_API_ENDPOINTS = 20
@@ -83,7 +84,7 @@ def api_endpoints(sources: Iterable[str]) -> list[dict[str, str]]:
             path = (match.group(2) or "/").split("?", 1)[0] or "/"
             if ".." in path or path.lower().endswith(_ASSET_SUFFIX):
                 continue
-            if not host or len(host) > 253 or (host, path) in seen:
+            if not host or len(host) > 253 or (host, path) in seen or is_non_api(host, path):
                 continue
             seen.add((host, path))
             found.append({"host": host, "path": path})

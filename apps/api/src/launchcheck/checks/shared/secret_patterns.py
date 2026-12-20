@@ -181,6 +181,35 @@ PATTERNS: tuple[SecretPattern, ...] = (
 )
 # Ödeme sağlayıcısı anahtarları: düzeltme metnine ödeme özelinde bir adım eklenir
 PAYMENT_PATTERNS = frozenset({"iyzico_secret", "paytr_merchant_secret"})
+# Bulgu metninde anahtarın hangi servise ait olduğu yazılır. Burada olmayanlar (ör. private_key)
+# genel metinle gösterilir.
+SERVICE_NAMES: dict[str, str] = {
+    "anthropic": "Anthropic",
+    "openrouter": "OpenRouter",
+    "openai": "OpenAI",
+    "groq": "Groq",
+    "npm_token": "npm",
+    "huggingface": "Hugging Face",
+    "mapbox_secret": "Mapbox",
+    "slack_webhook": "Slack",
+    "slack_token": "Slack",
+    "discord_webhook": "Discord",
+    "telegram_bot_token": "Telegram",
+    "mailgun": "Mailgun",
+    "cloudinary_url": "Cloudinary",
+    "stripe_live_secret": "Stripe",
+    "stripe_test_secret": "Stripe",
+    "supabase_secret": "Supabase",
+    "aws_access_key": "AWS",
+    "github_token": "GitHub",
+    "sendgrid": "SendGrid",
+    "resend": "Resend",
+    "twilio": "Twilio",
+    "replicate": "Replicate",
+    "iyzico_secret": "iyzico",
+    "openweathermap": "OpenWeatherMap",
+    "paytr_merchant_secret": "PayTR",
+}
 # Google anahtarları ayrı bir check'te raporlanır (Firebase config'i normalde public'tir).
 GOOGLE_API_KEY_PATTERN = "google_api_key"
 
@@ -478,9 +507,16 @@ def connection_findings_meta(scan: ConnectionScan) -> dict[str, Any]:
 
 
 def leaked_key_text_params(evidence: dict[str, Any], fragment: FragmentFn) -> dict[str, str]:
-    """Ödeme sağlayıcısı anahtarlarında (iyzico, PayTR) düzeltme metnine ödeme adımı eklenir."""
-    payment = evidence.get("kind") in PAYMENT_PATTERNS
-    return {"payment_step": fragment("payment_step") if payment else ""}
+    """Açıklamada anahtarın servisi yazılır; ödeme sağlayıcısı anahtarlarında (iyzico, PayTR)
+    düzeltme metnine ödeme adımı eklenir."""
+    kind = str(evidence.get("kind") or "")
+    service = SERVICE_NAMES.get(kind)
+    return {
+        "payment_step": fragment("payment_step") if kind in PAYMENT_PATTERNS else "",
+        "service_text": fragment("service_named", service=service)
+        if service
+        else fragment("service_generic"),
+    }
 
 
 def connection_evidence(hit: ConnectionHit) -> dict[str, Any]:

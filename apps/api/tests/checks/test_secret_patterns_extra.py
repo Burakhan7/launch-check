@@ -13,9 +13,12 @@ from launchcheck.checks.apk.secrets import DbConnectionString as ApkDbConnection
 from launchcheck.checks.apk.secrets import LeakedKey as ApkLeakedKey
 from launchcheck.checks.base import Severity
 from launchcheck.checks.shared.secret_patterns import (
+    PATTERNS,
+    SERVICE_NAMES,
     connection_evidence,
     find_connection_strings,
     find_secrets,
+    leaked_key_text_params,
     to_evidence,
 )
 from launchcheck.checks.web.secrets import DbConnectionString, LeakedKey
@@ -204,7 +207,7 @@ async def test_payment_kind_adds_payment_fix_step(lang: str) -> None:
         check.id, lang, check.text_params({"kind": "openai"}, fragment_fn(check.id, lang))
     )
     assert len(text.fix_steps) == len(plain.fix_steps) + 1
-    assert "Clerk" in text.description
+    assert "iyzico" in text.description
     assert IYZI_VALUE not in json.dumps(finding.evidence)
 
 
@@ -380,3 +383,25 @@ def test_openweathermap_key_needs_context() -> None:
     hits = find_secrets([("lib/libapp.so", near)])
     assert [(h.pattern_id, h.severity) for h in hits] == [("openweathermap", Severity.MEDIUM)]
     assert find_secrets([("a.js", f'const md5 = "{key}";')]) == []
+
+
+@pytest.mark.parametrize(
+    ("lang", "check_id"),
+    [("tr", ApkLeakedKey.id), ("en", ApkLeakedKey.id), ("tr", LeakedKey.id), ("en", LeakedKey.id)],
+)
+def test_leaked_key_text_names_the_service(lang: str, check_id: str) -> None:
+    fragment = fragment_fn(check_id, lang)
+    named = finding_text(
+        check_id, lang, leaked_key_text_params({"kind": "openweathermap"}, fragment)
+    )
+    assert "OpenWeatherMap" in named.description and "{" not in named.description
+    assert "Stripe" not in named.description
+    generic = finding_text(
+        check_id, lang, leaked_key_text_params({"kind": "private_key"}, fragment)
+    )
+    assert "Stripe" in generic.description and "{" not in generic.description
+
+
+def test_every_secret_pattern_has_a_service_name() -> None:
+    unnamed = {p.id for p in PATTERNS} - set(SERVICE_NAMES)
+    assert unnamed <= {"private_key", "google_api_key"}

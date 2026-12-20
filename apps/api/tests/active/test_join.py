@@ -221,3 +221,25 @@ def test_dev_host_labels_and_collected_api_endpoints() -> None:
         ]
     )
     assert found == [{"host": "api.siten.com", "path": "/v1/orders"}]
+
+
+def test_docs_and_library_urls_are_not_endpoints() -> None:
+    """Kütüphanelere gömülü doküman, hata takipçisi ve OAuth kapsam adresleri sunucu değildir."""
+    found = api_endpoints(
+        [
+            '"https://github.com/flutter/flutter/issues/1" "https://docs.flutter.dev/deploy" '
+            '"https://developer.android.com/reference/View" "https://ns.adobe.com/xap/1.0/" '
+            '"https://issuetracker.google.com/issues/new" "https://www.recaptcha.net/recaptcha" '
+            '"https://www.googleapis.com/auth/games" "https://play.google.com/store/search" '
+            '"https://youtrack.jetbrains.com/issue/KT-1" "https://api.openweathermap.org/data" '
+            '"https://firebasestorage.googleapis.com/v0" "https://api.luviaapp.uk/v1"'
+        ]
+    )
+    assert [e["host"] for e in found] == [
+        "api.openweathermap.org",
+        "firebasestorage.googleapis.com",
+        "api.luviaapp.uk",
+    ]
+    # Bu adresleri kaydetmiş eski raporlarda da harita onları göstermez
+    old = _apk({"api_endpoints": [{"host": "github.com", "path": "/x"}, {"host": "api.x.com"}]})
+    assert old["hosts"] == ["api.x.com"]
