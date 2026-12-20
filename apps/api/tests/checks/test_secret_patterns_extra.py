@@ -351,3 +351,14 @@ async def test_apk_db_connection_negative(tmp_path: Path) -> None:
         tmp_path, sources=[("smali/A.smali", 'const-string v0, "postgres://u:p@h/db"')]
     )
     assert await run_apk(ApkDbConnectionString, ctx) == []
+
+
+# --- OpenWeatherMap (öneksiz, bağlamlı)
+
+
+def test_openweathermap_key_needs_context() -> None:
+    key = fake_token("", 32, HEX, seed=7)
+    near = f'final url = "https://api.openweathermap.org/data/2.5/weather"; const k = "{key}";'
+    hits = find_secrets([("lib/libapp.so", near)])
+    assert [(h.pattern_id, h.severity) for h in hits] == [("openweathermap", Severity.MEDIUM)]
+    assert find_secrets([("a.js", f'const md5 = "{key}";')]) == []

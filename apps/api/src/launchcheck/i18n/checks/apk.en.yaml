@@ -250,3 +250,51 @@ apk.secrets.db_connection_string:
     3. Read the connection address only from a server environment variable; it must not remain in EXPO_PUBLIC_ variables or bundled files.
     4. If I use Supabase, keep only the Supabase client + anon key in the app and make sure RLS is on for the related tables.
     Note: I will also change the database password in my provider's dashboard myself.
+
+apk.build.obfuscation_off:
+  title: "The app was built without code obfuscation"
+  passed_title: "App code is obfuscated"
+  description: "Class names in the app's code are readable as plain text (e.g. {examples}). This means code obfuscation wasn't turned on for the release build (--obfuscate in Flutter, R8/ProGuard minification on Android)."
+  why_it_matters: "Anyone who downloads the APK can read your screens, services and business logic by name, which makes it easier to find a way around payment, subscription or lock checks. Obfuscation doesn't protect secret keys (those belong on the server anyway), but it makes your code much harder to read. The app also gets smaller."
+  fix_steps:
+    - "Flutter: build the release with `flutter build appbundle --obfuscate --split-debug-info=build/symbols` and keep the symbols folder to read crash reports."
+    - "Native Android: turn on `isMinifyEnabled = true` and `isShrinkResources = true` for the release build, adding keep rules to proguard-rules.pro if needed."
+    - "Test the new build end to end on a phone; libraries that use reflection may need keep rules."
+  fix_prompt: |
+    Code obfuscation is off in my Android release build. Please:
+    1. If this is a Flutter project, update the release build command to use --obfuscate --split-debug-info=build/symbols (including CI/Codemagic/EAS settings).
+    2. On the native Android side, turn on isMinifyEnabled and isShrinkResources for the release buildType.
+    3. Add the ProGuard/R8 keep rules our libraries need and explain why each is needed.
+    4. Tell me where to upload the symbols/mapping files so crash reports stay readable (Crashlytics etc.).
+
+apk.firebase.app_check_missing:
+  title: "Firebase is used but App Check isn't"
+  passed_title: "No missing Firebase App Check"
+  description: "The app uses Firebase data services ({products}) but the Firebase App Check library isn't in the app. That means Firebase doesn't verify that requests really come from your app."
+  why_it_matters: "Firebase settings (project ID, API key) are easy to read from the app. Without App Check, someone can use them to send requests to your database and storage from their own script, and your security rules are your only protection. A rule mistake or quota abuse goes straight to your bill and your users' data."
+  fix_steps:
+    - "In Firebase Console → App Check, turn on Play Integrity for your Android app."
+    - "Add App Check to the app (Flutter: the firebase_app_check package; native: firebase-appcheck-playintegrity) and activate it at startup."
+    - "Watch the metrics for a few days, then enforce App Check for Firestore, Storage and Functions."
+    - "App Check doesn't replace security rules; make sure your rules only let each user access their own data."
+  fix_prompt: |
+    My app uses Firebase (Firestore/Storage/Functions) but has no App Check. Please:
+    1. Add App Check to the project (firebase_app_check for Flutter, Play Integrity as the Android provider, the debug provider for debug builds).
+    2. Activate App Check right after Firebase.initializeApp at startup.
+    3. List the steps I need to take in Firebase Console (Play Integrity, SHA-256 fingerprint, enforcement) in order.
+    4. Review my Firestore and Storage security rules so each user can only read and write their own documents.
+
+apk.sdk.min_sdk_user_ca:
+  title: "Encrypted traffic can be intercepted on old Android versions"
+  passed_title: "The minimum Android version doesn't trust user certificates"
+  description: "The lowest Android version the app supports is API {min_sdk}. On phones older than Android 7 (API 24), apps also trust certificates the user installed later, and the network security config can't turn this off on those versions."
+  why_it_matters: "On these phones, someone who gets a fake certificate installed (for example through a free VPN or a \"Wi-Fi profile\") can read the app's HTTPS traffic, and these versions haven't had security updates for years. Only a very small share of active devices run them."
+  fix_steps:
+    - "If you don't really need these versions, raise minSdk to 24 or higher (Flutter: minSdk in android/app/build.gradle)."
+    - "If you do need them, consider stricter certificate checks at least for sensitive requests."
+    - "Check your users' Android version split in Play Console → Statistics before deciding."
+  fix_prompt: |
+    My Android app's minSdk is below 24. Please:
+    1. Check which libraries and devices raising minSdk to 24 would affect.
+    2. If that's fine, set minSdk to 24 in android/app/build.gradle (or build.gradle.kts) and confirm the build passes.
+    3. Suggest one sentence I can use in the release notes to explain the change.
