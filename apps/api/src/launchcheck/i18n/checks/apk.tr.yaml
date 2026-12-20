@@ -3,7 +3,7 @@
 apk.secrets.leaked_key:
   title: "Uygulamanın içinde gizli bir API anahtarı var"
   passed_title: "Uygulamada gizli API anahtarı yok"
-  description: "Uygulama dosyasının (APK) içinde, sadece sunucuda durması gereken bir anahtar bulundu (ör. OpenAI, Stripe, Clerk, AWS). APK'yı indiren herkes onu birkaç dakikada açıp bu anahtarı okuyabilir."
+  description: "Uygulama dosyasının (APK) içinde, sadece sunucuda durması gereken {service_text} bulundu. APK'yı indiren herkes onu birkaç dakikada açıp bu anahtarı okuyabilir."
   why_it_matters: "Bu anahtarla biri senin adına işlem yapabilir: yapay zekâ kullanımıyla faturanı şişirebilir, ödeme sistemine veya verilerine erişebilir. Uygulama mağazadan indirilebildiği sürece anahtar herkese açıktır; kodu karıştırmak (obfuscation) bunu engellemez."
   fix_steps:
     - "{payment_step}"
@@ -19,6 +19,8 @@ apk.secrets.leaked_key:
     Not: Anahtarı ayrıca servisin panelinden iptal edip yenileyeceğim.
   fragments:
     payment_step: "Ödeme sağlayıcının panelinden anahtarı yenile; frontend/uygulama sadece senin sunucundan aldığı ödeme token'ını kullansın."
+    service_named: "bir {service} anahtarı"
+    service_generic: "bir anahtar (ör. OpenAI, Stripe, Clerk, AWS)"
 
 apk.secrets.google_api_key:
   title: "Google API anahtarı bulundu, kısıtlamalarını kontrol et"

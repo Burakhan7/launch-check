@@ -2,7 +2,7 @@
 
 web.secrets.leaked_key:
   title: "Sitenin kodunda gizli bir API anahtarı var"
-  description: "Tarayıcıya gönderilen JavaScript dosyalarında, sadece sunucuda durması gereken bir anahtar bulundu (ör. OpenAI, Stripe, Clerk, AWS). Siteni ziyaret eden herkes bu dosyaları görebilir."
+  description: "Tarayıcıya gönderilen JavaScript dosyalarında, sadece sunucuda durması gereken {service_text} bulundu. Siteni ziyaret eden herkes bu dosyaları görebilir."
   why_it_matters: "Bu anahtarı bulan biri senin adına işlem yapabilir: yapay zekâ kullanımıyla faturanı şişirebilir, ödeme sistemine erişebilir veya verilerini okuyabilir. Botlar sitelerdeki bu tür anahtarları otomatik olarak tarar."
   fix_steps:
     - "{payment_step}"
@@ -19,6 +19,8 @@ web.secrets.leaked_key:
     Not: Anahtarı ayrıca servisin panelinden iptal edip yenileyeceğim.
   fragments:
     payment_step: "Ödeme sağlayıcının panelinden anahtarı yenile; frontend/uygulama sadece senin sunucundan aldığı ödeme token'ını kullansın."
+    service_named: "bir {service} anahtarı"
+    service_generic: "bir anahtar (ör. OpenAI, Stripe, Clerk, AWS)"
 
 web.secrets.google_api_key:
   title: "Google API anahtarı bulundu, kısıtlamalarını kontrol et"

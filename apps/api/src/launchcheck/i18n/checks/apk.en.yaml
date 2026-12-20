@@ -3,7 +3,7 @@
 apk.secrets.leaked_key:
   title: "A secret API key is inside your app"
   passed_title: "No secret API keys inside the app"
-  description: "The app file (APK) contains a key that should only live on a server (e.g. OpenAI, Stripe, Clerk, AWS). Anyone who downloads the APK can unpack it in minutes and read this key."
+  description: "The app file (APK) contains {service_text} that should only live on a server. Anyone who downloads the APK can unpack it in minutes and read this key."
   why_it_matters: "With this key someone can act on your behalf: run up your AI bill, or reach your payment system or data. As long as the app can be downloaded, the key is public; obfuscating the code doesn't prevent this."
   fix_steps:
     - "{payment_step}"
@@ -19,6 +19,8 @@ apk.secrets.leaked_key:
     Note: I will also revoke and rotate the key in the provider's dashboard.
   fragments:
     payment_step: "Rotate the key in your payment provider's dashboard; the frontend/app should only use the payment token it gets from your own server."
+    service_named: "a key for {service}"
+    service_generic: "a key (e.g. OpenAI, Stripe, Clerk, AWS)"
 
 apk.secrets.google_api_key:
   title: "Google API key found, check its restrictions"
