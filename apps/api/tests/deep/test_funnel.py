@@ -491,16 +491,17 @@ def pricing_steps(home_text: str, pricing_text: str) -> FunnelRaw:
 
 @pytest.mark.parametrize(
     "pricing_text",
-    ["Vesper is free. Price Free", "Free forever. No credit card", "Ücretsiz. Fiyat: $0"],
+    # funnel.js metni fold() ile küçültüp sadeleştirerek gönderir
+    ["vesper is free. price free", "free forever. no credit card", "ucretsiz. fiyat: $0"],
 )
 async def test_price_hidden_free_product_pricing_page_no_finding(pricing_text: str) -> None:
-    raw = pricing_steps("Pricing Blog Download", pricing_text)
+    raw = pricing_steps("pricing blog download", pricing_text)
     _, found = await run_module(raw, free_render())
     assert "web.funnel.price_hidden" not in found
 
 
 async def test_price_hidden_pricing_page_without_free_or_price_still_found() -> None:
-    raw = pricing_steps("Pricing Blog Download", "Plans coming soon")
+    raw = pricing_steps("pricing blog download", "plans coming soon")
     _, found = await run_module(raw, free_render())
     assert found["web.funnel.price_hidden"].severity == Severity.MEDIUM
 
