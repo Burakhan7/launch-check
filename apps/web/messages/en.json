@@ -1027,7 +1027,7 @@
       "summaryWrite": "For permission tests and tests that change someone else's data, you give \"write to your app's API\" consent in the next step; every change is undone immediately.",
       "summaryFinds": "We look for: reading/changing someone else's record (IDOR), privilege escalation, accepting extra fields, using paid features without paying, sessions that stay valid after logout, tokens accepted with a changed identity.",
       "checkUrlLabel": "Advanced: address that opens when logged in",
-      "checkUrlHelp": "Usually not needed: with email + password we find this address ourselves. If you use a token or the helper code, give an address that does not open when logged out (ideally an API address, e.g. /api/me). Both test accounts must be able to open it with their own session: a path that belongs only to account A (e.g. one containing A's id) will not verify B.",
+      "checkUrlHelp": "Usually not needed: with email + password we find this address ourselves. If you use a token or the helper code, give an address that does not open when logged out (ideally an API address, e.g. /api/me). Both test accounts must be able to open it with their own session. If the user id is part of the path (e.g. /users/id), write '{uid}' in its place: we fill in each account's own id, and also try whether account B can open account A's address.",
       "checkUrlPlaceholder": "https://yoursite.com/api/me",
       "checkUrlSave": "Save",
       "checkUrlChange": "Change",

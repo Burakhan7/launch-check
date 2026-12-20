@@ -13,6 +13,7 @@ import json
 from typing import Any, ClassVar
 
 from launchcheck.active.auth.discovery import _json, json_user_id
+from launchcheck.active.auth.user_url import fill_user, has_user_placeholder
 from launchcheck.active.auth.vault import Account, origin_of
 from launchcheck.active.context import ActiveContext
 from launchcheck.active.errors import ActiveRequestError, OutOfScopeError
@@ -79,6 +80,8 @@ class TamperedIdentity(ActiveCheck):
         if not (own_id and target_id and own_id != target_id and session and url):
             ctx.untested("identities_unknown")
             raise NotApplicable(NotApplicableReason.NO_TARGET)
+        if has_user_placeholder(url):
+            url = fill_user(url, target_id)  # B'nin kendi adresi; token B diye sahtelenir
         client = ctx.authed(a)
         if origin_of(url) not in client.origins:
             raise NotApplicable(NotApplicableReason.NO_TARGET)

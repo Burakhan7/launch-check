@@ -14,6 +14,7 @@ from typing import Any, ClassVar
 
 from launchcheck.active.auth.client import AuthedClient
 from launchcheck.active.auth.discovery import _json, records_of
+from launchcheck.active.auth.user_url import fill_user, has_user_placeholder
 from launchcheck.active.auth.vault import Account, origin_of
 from launchcheck.active.context import ActiveContext, SessionState
 from launchcheck.active.engine.client import ActiveResponse
@@ -62,8 +63,7 @@ class IdorRead(AuthzCheck):
     accounts: ClassVar[int] = 2
 
     async def run(self, ctx: ActiveContext) -> list[Finding]:  # type: ignore[override]
-        findings: list[Finding] = []
-        tried = False
+        findings, tried = await self._user_path(ctx)
         for reader, owner in (("a", "b"), ("b", "a")):
             view = ctx.account_views.get(owner)  # type: ignore[call-overload]
             if view is None or reader not in ctx.valid_accounts():
@@ -103,6 +103,74 @@ class IdorRead(AuthzCheck):
             ctx.untested("no_owned_resources")
             raise NotApplicable(NotApplicableReason.NO_TARGET)
         return findings
+
+    async def _user_path(self, ctx: ActiveContext) -> tuple[list[Finding], bool]:
+        """Kullanıcı kimliği yolda olan doğrulama adresi (`/wardrobe/items/{uid}`): okuyan hesap,
+        sahibin adresini kendi oturumuyla açabiliyor mu. Açık sayılması için yanıt, sahibin kendi
+        oturumuyla aldığı yanıtın AYNISI olmalı ve okuyanın kendi adresindeki yanıttan farklı
+        olmalı (API yoldaki kimliği yok sayıp herkese kendi verisini döndürüyorsa açık değildir).
+        Boş yanıt (veri yok) kanıt sayılmaz. Yalnızca GET; iki test hesabının kendi adresleri."""
+        template = ctx.check_url
+        valid = ctx.valid_accounts()
+        if not has_user_placeholder(template) or len(valid) < 2:
+            return [], False
+        assert template is not None
+        ids = {a: ctx.account_views[a].user_id for a in valid if a in ctx.account_views}
+        ids = {a: i for a, i in ids.items() if i}
+        if len(ids) < 2 or ids["a"] == ids["b"]:
+            return [], False
+        urls = {a: fill_user(template, i) for a, i in ids.items()}
+        clients = {a: ctx.authed(a) for a in ids}  # type: ignore[arg-type]
+        if any(origin_of(urls[a]) not in clients[a].origins for a in ids):
+            return [], False
+        own = {a: await authed_get(clients[a], urls[a]) for a in ids}  # type: ignore[index]
+        findings: list[Finding] = []
+        for reader, owner in (("a", "b"), ("b", "a")):
+            mine, theirs = own.get(reader), own.get(owner)  # type: ignore[call-overload]
+            if not (_has_data(theirs) and mine is not None and theirs is not None):
+                continue
+            cross = await authed_get(clients[reader], urls[owner])  # type: ignore[index]
+            if cross is None or not 200 <= cross.status < 300:
+                continue
+            if cross.body == theirs.body and cross.body != mine.body:
+                findings.append(
+                    self.finding(
+                        {
+                            "reader": reader,
+                            "owner": owner,
+                            "collection": _path(template),
+                            "id_field": "path",
+                            "fields": _fields(theirs),
+                            **capture(
+                                cross,
+                                proof=f"{owner.upper()} hesabının adresi "
+                                f"{reader.upper()} hesabının oturumuyla aynı veriyi döndürdü",
+                            ),
+                        }
+                    )
+                )
+        return findings, True
+
+
+def _has_data(response: ActiveResponse | None) -> bool:
+    """Yanıtta gerçekten veri var mı (boş liste/nesne kanıt sayılmaz)."""
+    if response is None or not 200 <= response.status < 300:
+        return False
+    data = _json(response)
+    if isinstance(data, dict) and len(data) == 1:
+        data = next(iter(data.values()))
+    return bool(data) if isinstance(data, list | dict) else bool(response.body.strip())
+
+
+def _fields(response: ActiveResponse) -> list[str]:
+    """Kanıt için yalnızca alan adları (değerler yok)."""
+    rows = records_of(_json(response))
+    names: list[str] = []
+    for row in rows[:5]:
+        for key in row:
+            if key not in names:
+                names.append(str(key))
+    return names[:20]
 
 
 def _matches(url: str, words: list[str]) -> bool:
@@ -211,7 +279,8 @@ class SessionNotInvalidated(AuthzCheck):
         valid = ctx.valid_accounts()
         account: Account = "b" if "b" in valid else valid[0]
         client = ctx.authed(account)
-        if not ctx.check_url or origin_of(ctx.check_url) not in client.origins:
+        check_url = ctx.check_url_for(account)
+        if not check_url or origin_of(check_url) not in client.origins:
             ctx.untested("check_url_missing")
             raise NotApplicable(NotApplicableReason.NO_TARGET)
         targets = self._logout_targets(ctx, client)
@@ -234,7 +303,7 @@ class SessionNotInvalidated(AuthzCheck):
             if not logged_out:
                 ctx.untested("logout_failed")
                 raise NotApplicable(NotApplicableReason.NO_TARGET)
-            after = await authed_get(client, ctx.check_url, extra)
+            after = await authed_get(client, check_url, extra)
         finally:
             if logged_out:
                 # Bu oturum artık kapalı (ya da kapalı olmalı): sonraki hiçbir test kullanmaz
