@@ -68,14 +68,40 @@
   // role=img içindeki metin (HTML ile çizilmiş ürün görseli, şifre duvarı) ve aria-hidden
   // katmanın altındakiler resmin parçasıdır; okunacak metin değildir.
   const pictureLayer = (el) => !!el.closest('[aria-hidden=true], [role=img], svg');
-  const leaves = all.filter((el) => (ownText(el) || (el.matches(interactive) && label(el)))
+  // Etiketi boş yaprak (yalnız ikon/boşluk karakteri olan menü düğmesi) okunacak metin değildir
+  const readable = (el) => /[\p{L}\p{N}]/u.test(label(el));
+  const leaves = all.filter((el) => (ownText(el) || el.matches(interactive)) && readable(el)
     && visible(el) && !pictureLayer(el) && !fixedLayer(el)
     && !hiddenInDetails(el)).slice(0, 400);
+  // Kartın tamamını kaplayan "stretched link" (a.absolute.inset-0) kartın metnini örter ama
+  // tıklama alanını genişletmek içindir; ziyaretçi metni okur (mailclean.app, 21 Ara 2026).
+  const stretched = (a, b) => {
+    if (!a.matches(interactive) || style(a).position !== 'absolute' || !a.parentElement) return false;
+    if (!a.parentElement.contains(b)) return false;
+    const r = a.getBoundingClientRect(), p = a.parentElement.getBoundingClientRect();
+    return r.width * r.height >= 0.8 * p.width * p.height;
+  };
   // Aynı metnin birebir üst üste iki kopyası (geçiş animasyonu katmanı) tek metin gibi görünür
   const sameCopy = (a, b, ra, rb) => label(a) === label(b) && Math.abs(ra.left - rb.left) < 4
     && Math.abs(ra.top - rb.top) < 4;
   // İki satıra kırılan satır içi link tek bir büyük kutu değildir: satır kutuları karşılaştırılır
+  // Metin taşıyan kapsayıcı (div.wrap, tablo hücresi) kendi kutusuyla değil kendi metninin
+  // satır kutularıyla ölçülür: boş kalan kutu alanı bir şeyi örtmez (8hats.ai, 21 Ara 2026).
+  const textRects = (el) => {
+    const list = [];
+    for (const n of el.childNodes) {
+      if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      list.push(...[...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0));
+    }
+    return list;
+  };
   const rects = (el) => {
+    if (!el.matches(interactive)) {
+      const own = textRects(el);
+      if (own.length) return own;
+    }
     const list = [...el.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
     return list.length > 1 ? list : [el.getBoundingClientRect()];
   };
@@ -92,7 +118,7 @@
       const b = leaves[j];
       if (a.contains(b) || b.contains(a)) continue;
       const rb = rects(b);
-      if (sameCopy(a, b, ra[0], rb[0])) continue;
+      if (sameCopy(a, b, ra[0], rb[0]) || stretched(a, b) || stretched(b, a)) continue;
       if (overlapping(ra, rb)) { out.overlaps.push([box(a), box(b)]); break; }
     }
   }

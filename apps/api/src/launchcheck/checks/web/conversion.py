@@ -298,6 +298,24 @@ def _inside_block(node: LexborNode) -> bool:
     return False
 
 
+def _in_illustration(node: LexborNode) -> bool:
+    """HTML ile çizilmiş grafik/şema (figure, role=img, aria-hidden) içindeki etiketler gövde
+    metni değildir: "Project A 1 finished" gibi tekrarlayan veri etiketleri doldurma sayılmaz
+    (8hats.ai gece taraması, 21 Ara 2026). figcaption metni sayılmaya devam eder."""
+    if node.tag == "figcaption":
+        return False
+    current = node.parent
+    while current is not None and current.tag not in ("body", "html"):
+        if current.tag == "figcaption":
+            return False
+        if current.tag == "figure" or (current.attributes.get("role") or "").lower() == "img":
+            return True
+        if (current.attributes.get("aria-hidden") or "").lower() == "true":
+            return True
+        current = current.parent
+    return False
+
+
 def page_blocks(html: str) -> tuple[list[list[str]], int]:
     """(öbek sayılacak metin blokları, ana içeriğin toplam kelime sayısı).
 
@@ -312,7 +330,7 @@ def page_blocks(html: str) -> tuple[list[list[str]], int]:
     minimum = get_settings().web_stuffing_min_block_words
     blocks = []
     for node in tree.css(BLOCK_SELECTOR):
-        if _inside_block(node):
+        if _inside_block(node) or _in_illustration(node):
             continue
         words = _words(node.text(deep=True, separator=" "))
         if len(words) >= minimum:

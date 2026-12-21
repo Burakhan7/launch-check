@@ -159,6 +159,19 @@ def has_social_proof(page: RenderedPage) -> bool:
     return any(_host_in(h, get_settings().web_social_proof_hosts) for h in hosts if h)
 
 
+COMPARISON_SEGMENT_RE = re.compile(
+    r"^(?:compare|comparison|comparisons|vs|versus|alternatives?)$|(?:^|-)(?:vs|versus)(?:-|$)"
+)
+
+
+def is_comparison_page(url: str) -> bool:
+    """Rakiplerin fiyatlarını listeleyen karşılaştırma sayfası: oradaki fiyatlar ürünün değil
+    (mailclean.app gece taraması, 21 Ara 2026: /compare tablosunda Clean Email, SaneBox...)."""
+    _, path = _split(url)
+    segments = [unquote(s).lower() for s in path.split("/") if s]
+    return any(COMPARISON_SEGMENT_RE.search(s) for s in segments)
+
+
 @register
 class SocialProofMissing(RenderCheck):
     id = "web.trust.social_proof_missing"
@@ -169,11 +182,13 @@ class SocialProofMissing(RenderCheck):
         pages = [p for p in data.pages if not p.bot_challenge]
         if not pages:
             return []
-        rendered = sum(p.sd.prices for p in pages)
-        funnel = sum(p.prices for p in ctx.funnel.pricing) if ctx.funnel else 0
+        own = [p for p in pages if not is_comparison_page(p.url)]
+        rendered = sum(p.sd.prices for p in own)
+        pricing = ctx.funnel.pricing if ctx.funnel else []
+        funnel = sum(p.prices for p in pricing if not is_comparison_page(p.page))
         prices = max(rendered, funnel)
         if prices <= 0 or any(has_social_proof(p) for p in pages):
             return []
-        priced = next((p for p in pages if p.sd.prices > 0), pages[0])
+        priced = next((p for p in own if p.sd.prices > 0), own[0] if own else pages[0])
         evidence = {"page": path_of(priced.url), "prices": prices, "checked": list(CHECKED)}
         return [self.finding(evidence, Severity.MEDIUM if prices >= 2 else Severity.LOW)]

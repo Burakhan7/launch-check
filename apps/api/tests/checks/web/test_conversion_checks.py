@@ -540,6 +540,50 @@ async def test_stuffing_repeated_card_template_text_no_finding() -> None:
     )
 
 
+CHART_DAY = (
+    "<li><span>{d}</span><div><span>Project A</span> 1 <span>finished.</span> "
+    "<span>Project B</span> 1 <span>finished.</span> <span>Project C</span> 1 "
+    "<span>finished.</span></div></li>"
+)
+CHART_COPY = (
+    "<p>Fractional leaders juggle several clients at once, and every client brings its own "
+    "files, deadlines and habits. Our specialists set up your assistant so that each client "
+    "keeps its own notes, the drafts wait for your approval and nothing is sent without you. "
+    "You keep the tools you already pay for, and we tune them as your work changes. The free "
+    "checkup shows where you still step in today, so the first change goes where it saves the "
+    "most time. After that, each round improves one part of your week and measures it again "
+    "against your first report.</p>"
+)
+
+
+async def test_stuffing_repeated_chart_labels_in_figure_no_finding() -> None:
+    # HTML ile çizilmiş haftalık grafik (8hats.ai /fractional-leaders, 21 Ara 2026)
+    days = "".join(CHART_DAY.format(d=d) for d in ("Mon", "Tue", "Wed", "Thu", "Fri"))
+    page = (
+        f"<html><body><main><h1>AI team</h1>{CHART_COPY}<figure><ul>{days}</ul>"
+        "<figcaption>Illustrative week across six projects</figcaption></figure></main>"
+        "</body></html>"
+    )
+    url = "https://s.com/fractional-leaders"
+    assert await run(KeywordStuffing, make_ctx(html=page, final_url=url)) == []
+
+
+@pytest.mark.parametrize(
+    "wrapper", ['<div role="img" aria-label="Week">', '<div aria-hidden="true">']
+)
+async def test_stuffing_chart_labels_in_drawn_image_no_finding(wrapper: str) -> None:
+    days = "".join(CHART_DAY.format(d=d) for d in ("Mon", "Tue", "Wed", "Thu", "Fri"))
+    page = f"<html><body><main>{CHART_COPY}{wrapper}<ul>{days}</ul></div></main></body></html>"
+    assert await run(KeywordStuffing, make_ctx(html=page, final_url="https://s.com/a")) == []
+
+
+async def test_stuffing_same_labels_as_plain_list_still_found() -> None:
+    days = "".join(CHART_DAY.format(d=d) for d in ("Mon", "Tue", "Wed", "Thu", "Fri"))
+    page = f"<html><body><main>{CHART_COPY}<ul>{days}</ul></main></body></html>"
+    (finding,) = await run(KeywordStuffing, make_ctx(html=page, final_url="https://s.com/a"))
+    assert finding.evidence["pages"][0]["count"] >= 4
+
+
 async def test_nav_page_like_button_among_footer_links_is_dead() -> None:
     page = (
         '<html><body><main><h1>X</h1></main><footer><nav><a href="/privacy">Gizlilik</a>'
@@ -657,3 +701,24 @@ async def test_nav_plain_item_still_dead_next_to_domain_label() -> None:
     )
     (finding,) = await run(DeadOrInconsistentNav, make_ctx(html=page, final_url="https://s.com/"))
     assert [d["text"] for d in finding.evidence["dead_items"]] == ["Blog"]
+
+
+# Açık kaynak lisans satırı footer link satırında (mailclean.app gece taraması, 21 Ara 2026):
+# ürünün imzasıdır, ölü menü öğesi değil.
+@pytest.mark.parametrize("label", ["MIT License", "Apache-2.0 licensed", "GPL lisanslı", "MIT"])
+async def test_nav_license_label_among_footer_links_no_finding(label: str) -> None:
+    page = (
+        '<html><body><main><h1>X</h1></main><footer><div><a href="/">MailClean</a>'
+        f'<span>{label}</span><a href="/privacy">Privacy policy</a></div></footer></body></html>'
+    )
+    assert await run(DeadOrInconsistentNav, make_ctx(html=page, final_url="https://s.com/")) == []
+
+
+async def test_nav_plain_item_still_dead_next_to_license_label() -> None:
+    page = (
+        '<html><body><main><h1>X</h1></main><footer><div><a href="/a">Docs</a>'
+        '<a href="/b">Privacy</a><span>Changelog</span><span>MIT License</span></div></footer>'
+        "</body></html>"
+    )
+    (finding,) = await run(DeadOrInconsistentNav, make_ctx(html=page, final_url="https://s.com/"))
+    assert [d["text"] for d in finding.evidence["dead_items"]] == ["Changelog"]

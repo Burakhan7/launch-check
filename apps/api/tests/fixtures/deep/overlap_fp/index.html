@@ -43,6 +43,21 @@
   <div aria-hidden="true" class="real"><span>Dekor yazı bir</span><span>Dekor yazı iki</span></div>
   <!-- Geçiş animasyonu için aynı metnin birebir iki kopyası -->
   <div class="real"><span>Household budget</span><span style="left:1px;top:0">Household budget</span></div>
+  <!-- Kartı kaplayan stretched link (a.absolute.inset-0) ve kartın metni -->
+  <div style="position:relative;height:80px">
+    <a href="/download" aria-label="Download for Linux" style="position:absolute;inset:0"></a>
+    <span>Linux</span> <span>AppImage x86-64</span>
+  </div>
+  <!-- Kendi kısa metni olan büyük kapsayıcı; içine konumlanan kardeş etiket metni örtmez -->
+  <div style="position:relative">
+    <div style="height:200px">Kısa not</div>
+    <p style="position:absolute;left:0;top:120px;margin:0">Yan etiket burada</p>
+  </div>
+  <!-- Yalnız boşluk karakteri olan menü düğmesi -->
+  <div style="position:relative;height:40px">
+    <button style="position:absolute;left:0;top:0;width:120px;height:40px">&#8203;</button>
+    <span style="position:absolute;left:0;top:0">Menü yanı yazı</span>
+  </div>
 </main>
 </body>
 </html>

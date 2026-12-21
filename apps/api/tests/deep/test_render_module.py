@@ -132,6 +132,17 @@ def test_plan_pages_priority_dedupe_and_limit() -> None:
     ]
 
 
+def test_plan_pages_skips_images_and_downloads() -> None:
+    urls = plan_pages(
+        SITE + "/",
+        [],
+        [SITE + "/screenshots/inbox.png", SITE + "/download"],
+        [SITE + "/og.JPG", SITE + "/MailClean-linux.AppImage", SITE + "/demo", SITE + "/png-guide"],
+        limit=10,
+    )
+    assert urls == [SITE + "/", SITE + "/download", SITE + "/demo", SITE + "/png-guide"]
+
+
 def test_page_roles_and_key_pages() -> None:
     assert page_role(SITE + "/fiyatlar") == "pricing"
     assert page_role(SITE + "/kayit-ol") == "signup" or page_role(SITE + "/register") == "signup"
