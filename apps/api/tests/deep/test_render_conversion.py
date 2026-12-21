@@ -228,6 +228,40 @@ async def test_text_signals_no_finding(text: str) -> None:
     assert await run(PROOF, ctx(priced(text))) == []
 
 
+@pytest.mark.parametrize(
+    "path",
+    ["/compare", "/vs/clean-email", "/mailclean-vs-sanebox", "/alternatives", "/tr/compare/"],
+)
+async def test_competitor_prices_on_comparison_page_no_finding(path: str) -> None:
+    table = page(path, text="Clean Email from $9/month. SaneBox $2.04", sd=SdSignals(prices=3))
+    c = ctx(page("/", text="Free and open source"), table)
+    assert await run(PROOF, c) == []
+
+
+async def test_comparison_pricing_in_funnel_ignored() -> None:
+    funnel = FunnelData(site=SITE, pricing=[PricingInfo(page=SITE + "/compare", prices=4)])
+    c = ctx(priced("Free", prices=0))
+    deep = DeepContext(
+        target_type=c.target_type, target_label=c.target_label, render=c.render, funnel=funnel
+    )
+    assert await run(PROOF, deep) == []
+
+
+async def test_own_pricing_next_to_comparison_page_still_found() -> None:
+    c = ctx(priced("Pro $12/mo. Team $30/mo", prices=2), page("/compare", sd=SdSignals(prices=5)))
+    (finding,) = await run(PROOF, c)
+    assert finding.evidence["page"] == "/"
+    assert finding.evidence["prices"] == 2
+
+
+def test_comparison_path_needs_whole_word() -> None:
+    from launchcheck.checks.web.deep.conversion import is_comparison_page
+
+    assert not is_comparison_page(SITE + "/canvas")
+    assert not is_comparison_page(SITE + "/compare-plans-pricing")
+    assert is_comparison_page(SITE + "/notion-vs-obsidian")
+
+
 async def test_no_price_no_finding() -> None:
     assert await run(PROOF, ctx(priced("Free and open source", prices=0))) == []
 

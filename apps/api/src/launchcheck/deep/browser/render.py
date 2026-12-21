@@ -286,6 +286,19 @@ def page_role(url: str, link_text: str = "") -> str | None:
     return None
 
 
+# Sayfa değil dosya: render bunları sayfa gibi ölçerse resmin genişliği "yatay taşma" olur
+# (mailclean.app gece taraması, 21 Ara 2026: /screenshots/*.png).
+NON_PAGE_EXT = (
+    ".pdf", ".zip", ".xml", ".json", ".txt", ".csv", ".png", ".jpg", ".jpeg", ".gif", ".webp",
+    ".avif", ".svg", ".ico", ".bmp", ".mp4", ".webm", ".mov", ".mp3", ".wav", ".dmg", ".exe",
+    ".msi", ".apk", ".appimage", ".deb", ".rpm", ".css", ".js", ".woff", ".woff2",
+)  # fmt: skip
+
+
+def is_file_url(url: str) -> bool:
+    return urlsplit(url).path.lower().endswith(NON_PAGE_EXT)
+
+
 def plan_pages(
     home: str, seeds: list[str], priority: list[str], others: list[str], limit: int
 ) -> list[str]:
@@ -296,7 +309,7 @@ def plan_pages(
     seen: set[str] = set()
     for url in ordered:
         key = _norm(url)
-        if key in seen or urlsplit(url).path.lower().endswith((".pdf", ".zip", ".xml", ".json")):
+        if key in seen or is_file_url(url):
             continue
         seen.add(key)
         out.append(url)

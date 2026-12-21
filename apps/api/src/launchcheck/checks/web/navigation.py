@@ -35,6 +35,13 @@ CHROME = ("nav", "footer")
 # Tek başına yazılmış alan adı ("daria.gg", "www.site.com.tr") marka/imza etiketidir,
 # menü öğesi değil
 DOMAIN_LABEL_RE = re.compile(r"(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}", re.IGNORECASE)
+# Lisans satırı ("MIT License", "Apache-2.0 licensed", "GPL lisanslı") açık kaynak ürünün
+# imzasıdır, menü öğesi değil (mailclean.app gece taraması, 21 Ara 2026)
+LICENSE_LABEL_RE = re.compile(
+    r"\b(?:licen[cs]e[ds]?|lisans\w*)\b"
+    r"|^(?:mit|apache[- ]?2(?:\.0)?|[al]?gpl[- ]?v?\d?|bsd|mpl|isc)$",
+    re.IGNORECASE,
+)
 HEADING_CLASS_RE = re.compile(r"title|heading|baslik|header|label", re.IGNORECASE)
 
 
@@ -70,6 +77,7 @@ def _short_label(text: str) -> bool:
         and bool(LETTER_RE.search(text))
         and not NON_ITEM_RE.search(text)
         and not DOMAIN_LABEL_RE.fullmatch(text)
+        and not LICENSE_LABEL_RE.search(text)
     )
 
 

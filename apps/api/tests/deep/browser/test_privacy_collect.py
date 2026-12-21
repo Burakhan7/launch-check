@@ -228,7 +228,9 @@ async def test_render_collects_header_actions_and_page_text() -> None:
 async def test_render_overlaps_skip_hidden_toc_empty_links_and_wrapped_inline_links() -> None:
     """measure.js (docuview.ai gece taraması, 19 Ara 2026): kapalı <details> içindeki
     içindekiler linkleri, metni boş kaplama linki ve iki satıra kırılan satır içi linkler
-    çakışma sayılmaz; gerçekten üst üste binen iki metin hâlâ sayılır."""
+    çakışma sayılmaz; kartı kaplayan stretched link, kendi kısa metni olan büyük kapsayıcı ve
+    etiketi boş düğme de (mailclean.app, 8hats.ai, 21 Ara 2026); gerçekten üst üste binen iki
+    metin hâlâ sayılır."""
     async with LocalHttpServer(
         {"/": Route((FIXTURES / "overlap_fp" / "index.html").read_bytes())}
     ) as server:
@@ -249,3 +251,6 @@ async def test_render_overlaps_skip_hidden_toc_empty_links_and_wrapped_inline_li
         assert "Google Privacy Policy" not in flat, metrics.width
         assert not {"iPhone key", "Dekor yazı bir", "Dekor yazı iki"} & flat, metrics.width
         assert ("Household budget", "Household budget") not in texts, metrics.width
+        assert not {"Linux", "AppImage x86-64", "Download for Linux"} & flat, metrics.width
+        assert not {"Kısa not", "Yan etiket burada"} & flat, metrics.width
+        assert "Menü yanı yazı" not in flat, metrics.width
