@@ -433,6 +433,29 @@ async def test_listing_fifty_items_no_finding() -> None:
     )
 
 
+HOME_CARDS = "".join(
+    f'<div class="card"><h3>Plan {i}</h3><p>Seçenek {i}</p><a href="/p/{i}">Detay</a></div>'
+    for i in range(4)
+)
+
+
+@pytest.mark.parametrize(
+    "h1", ["Know what users do.", "Built for teams who review products fast", "Sell to members"]
+)
+async def test_listing_word_inside_slogan_heading_no_finding(h1: str) -> None:
+    # Ana sayfa sloganında geçen "users" liste sayfası değildir (harkstar.com, 22 Ara 2026)
+    page = f"<html><body><main><h1>{h1}</h1>{HOME_CARDS}</main></body></html>"
+    assert await run(EmptyPublicListing, make_ctx(html=page, final_url="https://s.com/")) == []
+
+
+@pytest.mark.parametrize("h1", ["Members", "Explore servers", "Our members", "Topluluklar"])
+async def test_listing_heading_opening_with_listing_word_still_found(h1: str) -> None:
+    items = "".join(f'<li class="member"><a href="/u/{i}">Üye {i}</a></li>' for i in range(2))
+    page = f"<html><body><main><h1>{h1}</h1><ul>{items}</ul></main></body></html>"
+    (finding,) = await run(EmptyPublicListing, make_ctx(html=page, final_url="https://s.com/"))
+    assert finding.evidence["pages"][0]["item_count"] == 2
+
+
 async def test_listing_noindex_members_only_no_finding() -> None:
     page = (
         '<html><head><meta name="robots" content="noindex"></head><body><h1>Üyeler</h1>'

@@ -331,13 +331,16 @@
   }
   // Görünür metin (web.trust.social_proof_missing): kanıta yazılmaz, yalnızca kelime araması
   out.text = (document.body.innerText || '').slice(0, 20000);
+  // Ürün ekranı taklidi (role=img, aria-hidden, svg) içindeki alıntı ve etiketler gerçek
+  // müşteri yorumu değildir (playback.dev gece taraması, 22 Ara 2026: hata raporu taklidi).
+  const mockup = (el) => !!el.closest('[role=img], [aria-hidden=true], svg');
   out.starLabels = [...document.querySelectorAll('[aria-label], [title]')]
-    .map((el) => short(el.getAttribute('aria-label') || el.getAttribute('title')))
+    .filter((el) => !mockup(el)).map((el) => short(el.getAttribute('aria-label') || el.getAttribute('title')))
     .filter((t) => t && t.length <= 40 && /\d/.test(t)).slice(0, 10);
   // Adı olan alıntı: cite/figcaption ya da blockquote'tan sonraki 80 karakterde iki kelimelik ad
   const NAME = /(?:^|\s)[A-ZÇĞİÖŞÜ][a-zçğıöşü]+\s+[A-ZÇĞİÖŞÜ][a-zçğıöşü.]+/;
   out.namedQuotes = 0;
-  for (const bq of [...document.querySelectorAll('blockquote')].slice(0, 20)) {
+  for (const bq of [...document.querySelectorAll('blockquote')].filter((b) => !mockup(b)).slice(0, 20)) {
     const card = bq.closest('figure') || bq.parentElement;
     if (bq.querySelector('cite') || (card && card.querySelector('cite, figcaption'))) {
       out.namedQuotes += 1;

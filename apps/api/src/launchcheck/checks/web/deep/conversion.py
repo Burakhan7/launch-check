@@ -112,7 +112,12 @@ class HeaderCtaOffsite(RenderCheck):
 
 # --- web.trust.social_proof_missing
 
-STAR_CHARS = ("★", "⭐")
+# Puan yıldızı: en az üç yıldız yan yana ("★★★★★") ya da yanında puan ("4.8 ★", "★ 4,9").
+# Tek yıldız ikon/logo/bildirim simgesidir, kanıt değildir (harkstar.com gece taraması,
+# 22 Ara 2026: bildirim ekranı taklidindeki "★ My Shop").
+STAR_RATING_RE = re.compile(
+    r"[★⭐]{3,}|[★⭐]\s*[0-5][.,]\d(?!\d)|(?<![\d.,])[0-5](?:[.,]\d)?\s*[★⭐]"
+)
 # "10k", "10,000", "1.200", "500+"
 NUMBER = r"\d{1,3}(?:[.,]\d{3})*(?:[.,]\d+)?\s?[km]?\+?"
 NUMBER_BEFORE = re.compile(NUMBER + r"\s*$")
@@ -145,7 +150,7 @@ def has_social_proof(page: RenderedPage) -> bool:
             "social_proof.logo_headings", h
         ):
             return True
-    if any(c in page.text for c in STAR_CHARS):
+    if STAR_RATING_RE.search(page.text):
         return True
     if any(keywords.has("social_proof.stars", fold(label)) for label in page.star_labels):
         return True

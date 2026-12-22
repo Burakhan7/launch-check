@@ -71,8 +71,13 @@ Kaçırabilir: giriş ve kaydı aynı sayfada sekme olarak sunan siteler (/auth 
 
 ## web.conversion.empty_public_listing
 
-Yakalar: URL'si veya h1'i dizin/liste bildiren (keşfet, üyeler, profiller, sunucular, ürünler, yorumlar...) indekslenebilir sayfalarda en büyük tekrarlanan kart grubunun 6'dan az olması, 20'nin altındaki "12 üye" gibi görünür sayaçlar ve "henüz hiç ... yok" boş durum metinleri.
+Yakalar: URL'si dizin/liste bildiren veya h1'i liste kelimesiyle açılan (ilk iki kelime: "Üyeler", "Explore servers"; "Know what users do." gibi slogan sayılmaz) (keşfet, üyeler, profiller, sunucular, ürünler, yorumlar...) indekslenebilir sayfalarda en büyük tekrarlanan kart grubunun 6'dan az olması, 20'nin altındaki "12 üye" gibi görünür sayaçlar ve "henüz hiç ... yok" boş durum metinleri.
 Kaçırabilir: listeyi tamamen JS ile sonradan yükleyen sayfalar (0 öğe ve boş durum metni yoksa bulgu üretilmez) ve kart yapısı tekrarlanmayan özel tasarımlar; noindex sayfalar vitrin sayılmaz.
+
+## web.funnel.manual_payment
+
+Yakalar: aynı sayfada fiyat varken satın alma yolunun e-posta (metni satın alma diyen `mailto:` bağlantısı) ya da talimatla geçen elle ödeme yöntemi olması (Zelle, Venmo, banka havalesi, IBAN, EFT, Papara...); taranan sayfaların hiçbirinde Stripe, Paddle, Lemon Squeezy, Gumroad, PayPal, iyzico, PayTR gibi bir ödeme sağlayıcısı veya App Store / Google Play / Microsoft Store linki yoksa.
+Kaçırabilir: ödeme bilgisini form gönderiminden sonra e-postayla yollayan siteler; ödeme sağlayıcısı yalnızca uygulamanın içinde olan ürünlerde bulgu yanlış olabilir.
 
 ## web.conversion.keyword_stuffing
 
@@ -238,7 +243,7 @@ Yakalar: ana sayfa header'ındaki vurgulu düğmelerin hepsi topluluk veya sosya
 Kaçırabilir: vurgusu yalnızca hover renginde olan düğme, header yerine sabit bir çubukta duran ve `header`/`nav` dışında kalan düğme, ölçüm anında henüz çizilmemiş menü.
 
 ### web.trust.social_proof_missing
-Yakalar: render edilen sayfada görünür fiyat var (`sd.prices` veya huni fiyat özeti) ama yorum kelimesi, yıldız, AggregateRating/Review, sayılı "kullanıcı / trusted by" kalıbı, adlı blockquote veya Trustpilot/G2/Product Hunt/YC rozeti yoksa. Logo şeridi başlığı ("Used by people at", "Trusted by agents at") sayı olmadan da kanıttır. "reviews/ratings" yalnızca başlıkta sayılır; metindeki "review" fiili kanıt değildir. Karşılaştırma sayfalarındaki (`/compare`, `/vs/...`, `x-vs-y`, `/alternatives`) rakip fiyatları sayılmaz. İki ve daha fazla fiyatta medium, tek fiyatta low.
+Yakalar: render edilen sayfada görünür fiyat var (`sd.prices` veya huni fiyat özeti) ama yorum kelimesi, yıldız, AggregateRating/Review, sayılı "kullanıcı / trusted by" kalıbı, adlı blockquote veya Trustpilot/G2/Product Hunt/YC rozeti yoksa. Logo şeridi başlığı ("Used by people at", "Trusted by agents at") sayı olmadan da kanıttır. Yıldız yalnızca üç ve fazlası yan yana ya da puanla ("4.8 ★") kanıttır; tek yıldız ikondur. Ürün ekranı taklidi (`role=img`, `aria-hidden`, `svg`) içindeki alıntı ve etiketler sayılmaz. "reviews/ratings" yalnızca başlıkta sayılır; metindeki "review" fiili kanıt değildir. Karşılaştırma sayfalarındaki (`/compare`, `/vs/...`, `x-vs-y`, `/alternatives`) rakip fiyatları sayılmaz. İki ve daha fazla fiyatta medium, tek fiyatta low.
 Kaçırabilir: ölçümden sonra yüklenen yorum widget'ı, yalnızca görseldeki logo şeridi, sayının yazıyla yazıldığı "binlerce kullanıcı" cümlesi.
 
 ### Faz 1 doğrulama kuralları (render)

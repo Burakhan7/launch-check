@@ -218,11 +218,22 @@ def _own_texts(tree: LexborHTMLParser) -> list[str]:
     return [t for t in texts if t]
 
 
+LISTING_HEADING_WORDS = 2
+
+
+def _listing_heading(heading: str) -> bool:
+    """Liste sayfası başlığı liste kelimesiyle açılır ("Üyeler", "Explore servers", "Our
+    members"); kelimeyi cümlenin ortasında geçiren slogan liste değildir ("Know what users
+    do.", harkstar.com gece taraması, 22 Ara 2026)."""
+    head = " ".join(heading.split()[:LISTING_HEADING_WORDS])
+    return keywords.has("listing_pages", head)
+
+
 def is_listing_page(page: PageSnapshot, tree: LexborHTMLParser) -> bool:
     path = " ".join(tokens(urlsplit(page.url).path))
     h1 = tree.css_first("h1")
     heading = fold(squash(h1.text(deep=True, separator=" "))) if h1 is not None else ""
-    return keywords.has("listing_pages", path) or keywords.has("listing_pages", heading)
+    return keywords.has("listing_pages", path) or _listing_heading(heading)
 
 
 @register

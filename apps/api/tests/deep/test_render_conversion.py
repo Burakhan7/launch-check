@@ -262,6 +262,25 @@ def test_comparison_path_needs_whole_word() -> None:
     assert is_comparison_page(SITE + "/notion-vs-obsidian")
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "★ My Shop now. Still thinking about those trainers? Growth $40 / month",
+        "★)) Overview Events Growth $40 / month",
+        "Order 4812 ★ arrives tomorrow. Growth $40 / month",
+    ],
+)
+async def test_single_star_icon_is_not_proof(text: str) -> None:
+    # Bildirim/ikon yıldızı puan değildir (harkstar.com gece taraması, 22 Ara 2026)
+    (finding,) = await run(PROOF, ctx(priced(text)))
+    assert finding.evidence["prices"] == 2
+
+
+@pytest.mark.parametrize("text", ["Rated 4.8 ★ by riders", "★ 4,9 on the App Store", "5 ★ ride"])
+async def test_star_with_rating_is_proof(text: str) -> None:
+    assert await run(PROOF, ctx(priced(f"Pro $14.99. {text}"))) == []
+
+
 async def test_no_price_no_finding() -> None:
     assert await run(PROOF, ctx(priced("Free and open source", prices=0))) == []
 

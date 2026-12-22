@@ -428,6 +428,22 @@ web.funnel.annual_discount_mismatch:
     3. İndirim yüzdesini fiyatlardan hesapla.
     4. Metindeki yüzdeyi veya "ay bedava" cümlesini bu hesaba göre düzelt; başka metne dokunma.
 
+web.funnel.manual_payment:
+  title: "Ürünü almak için e-posta atıp elle ödemek gerekiyor"
+  description: "{page} sayfasında satın alma yolu e-posta göndermek ya da elle ödemek (havale, Zelle gibi). Ziyaretçinin kartla ödeyip ürünü hemen alabileceği bir ödeme sayfası yok."
+  why_it_matters: "Hemen ödemeye hazır ziyaretçi önce yazmak, yanıt beklemek, sonra para göndermek zorunda kalır. Çoğu bu noktada vazgeçer ve satış kaçar. Elle ödemede makbuz, iade yolu ve alıcı koruması da olmadığı için daha riskli görünür."
+  fix_steps:
+    - "Bir ödeme sağlayıcısında hesap aç (iyzico, PayTR, Lemon Squeezy, Paddle veya Gumroad)."
+    - "Ürünü ve fiyatını orada oluşturup ödeme bağlantısını kopyala."
+    - "Fiyat sayfasındaki Satın al düğmesini bu ödeme bağlantısına yönlendir."
+    - "E-posta veya havaleyi, kartla ödemenin altında ikinci seçenek olarak bırak."
+  fix_prompt: |
+    Ürünümü almak için ziyaretçinin bana e-posta atıp elle ödemesi gerekiyor. Lütfen:
+    1. Fiyat sayfasındaki satın alma düğmesini ve ödeme talimatlarını bul.
+    2. Ana satın alma düğmesini bir ödeme bağlantısına yönlendir; bağlantı yerine benim dolduracağım bir yer tutucu bırak.
+    3. E-posta ve elle ödeme talimatlarını onun altına ikinci seçenek olarak taşı.
+    4. Fiyatlara ve diğer metinlere dokunma.
+
 web.trust.personal_contact_only:
   title: "Ücretli üründe tek iletişim kişisel e-posta"
   description: "Sitede ödeme veya ücretli plan var. Ziyaretçinin yazabileceği adres {domain} üzerinde; alan adına ait bir e-posta, iletişim formu veya şirket adı görünmüyor."
