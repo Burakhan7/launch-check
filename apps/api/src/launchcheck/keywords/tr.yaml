@@ -241,3 +241,11 @@ social_proof:
   # Yalnızca bir sayının yanında sayılır ("10.000 kullanici"); kelime tek başına sayılmaz
   count_prefix: [kullanici, "kisi kullaniyor", ekip]
   badges: []
+
+# web.funnel.manual_payment — ücretli ürünü almak için e-posta atıp elle ödemek gerekiyor.
+manual_payment:
+  # Metni satın alma diyen mailto: bağlantısı ("Satın almak için e-posta at")
+  buy_words: ["satin al*", "siparis*", "lisans al*"]
+  # Elle ödeme yöntemleri; yalnızca aşağıdaki bir talimatın yanında sayılır
+  methods: [havale, eft, iban, "banka hesab*", papara, "elden odeme"]
+  instructions: ["ile odeme", "ile ode*", "odeme bilgi*", "odemeyi", "odeme yap*", "hesabina", "hesap numara*", "dekont*", gonderin]

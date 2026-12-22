@@ -428,6 +428,22 @@ web.funnel.annual_discount_mismatch:
     3. Work out the discount percentage from the prices.
     4. Fix the percentage or the "months free" sentence to match that math; don't touch other text.
 
+web.funnel.manual_payment:
+  title: "Buying the product means emailing and paying by hand"
+  description: "On {page}, the way to buy is to send an email or pay by hand (bank transfer, Zelle and the like). The site has no checkout where a visitor can pay by card and get the product straight away."
+  why_it_matters: "A visitor who is ready to pay now has to write, wait for a reply and then make a transfer. Many stop at that point, and you lose the sale. A manual payment also gives no receipt, refund path or buyer protection, so it feels riskier."
+  fix_steps:
+    - "Open an account with a checkout provider (Stripe Payment Links, Lemon Squeezy, Paddle or Gumroad)."
+    - "Create the product and its price there, and copy the checkout link."
+    - "Point the Buy button on the pricing page to that checkout link."
+    - "Keep the email or bank transfer as a second option, below the card checkout."
+  fix_prompt: |
+    To buy my product, visitors have to email me and pay by hand. Please:
+    1. Find the buy button and the payment instructions on the pricing page.
+    2. Change the main buy button so it points to a checkout link; leave a placeholder link I'll fill in.
+    3. Move the email and manual payment instructions below it as a second option.
+    4. Don't change prices or other text.
+
 web.trust.personal_contact_only:
   title: "The only contact for a paid product is a personal email"
   description: "The site has a payment or a paid plan. The address visitors can write to is on {domain}; there's no email on your own domain, no contact form and no company name."

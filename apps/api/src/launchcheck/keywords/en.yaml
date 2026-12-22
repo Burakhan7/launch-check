@@ -209,3 +209,11 @@ social_proof:
   # Counts only next to a number ("used by 10,000", "1,200 users"); the word alone doesn't
   count_prefix: ["used by", "trusted by", users, customers]
   badges: ["featured on product hunt", "product hunt", trustpilot]
+
+# web.funnel.manual_payment — buying a paid product means emailing and paying by hand.
+manual_payment:
+  # A mailto: link whose text says it buys something ("Email to buy a licence")
+  buy_words: ["buy*", "purchase*", order, "get a licen*", "get pro"]
+  # Manual payment methods; they count only next to an instruction below
+  methods: [zelle, venmo, "cash app", "bank transfer*", "wire transfer*", "western union", "paypal friends", "e-transfer", iban]
+  instructions: ["pay by", "pay via", "pay with", "pay through", "payment details", "payment instructions", "send payment", "send the payment", "once you've paid", "once you have paid", "after payment", "transfer to"]
