@@ -21,7 +21,7 @@ tespit için yeterli sayılmaz, bağlam kurallarıyla birlikte kullanılır.
 
 ## web.content.template_placeholders
 
-Yakalar: görünür metin ve linklerde `[Adres]`, `<<firma adı>>`, `__DATE__`, işlenmemiş `{{ }}`, örnek alan adı/e-postalar (alanadiniz, example.com; önündeki 3 kelimede "ör."/"e.g."/"örneğin"/"for example" gibi bir örnek işareti varsa açıklama sayılır, raporlanmaz), Lorem ipsum, TODO/TBD/FIXME/XXX, "buraya ... yazın", kısa öğelerde ekrana düşmüş `undefined/null/NaN`; parantez içi ancak yer tutucu kelimesi (ad, adres, e-posta, company...) taşıyorsa sayılır, yasal sayfalarda iletişim bilgisi eksikse önem en yüksek.
+Yakalar: görünür metin ve linklerde `[Adres]`, `<<firma adı>>`, `__DATE__`, işlenmemiş `{{ }}`, örnek alan adı/e-postalar (alanadiniz, example.com; önündeki 3 kelimede "ör."/"e.g."/"örneğin"/"for example" gibi bir örnek işareti varsa açıklama sayılır, raporlanmaz), Lorem ipsum, TODO/TBD/FIXME/XXX, "buraya ... yazın", kısa öğelerde ekrana düşmüş `undefined/null/NaN` (belge cümlesindeki değer adı hariç: "can be null", "returns undefined", "null or a number"); parantez içi ancak yer tutucu kelimesi (ad, adres, e-posta, company...) taşıyorsa sayılır, yasal sayfalarda iletişim bilgisi eksikse önem en yüksek.
 Kaçırabilir: yer tutucu olarak gerçek görünen uydurma bilgiler (ör. "Örnek Mah. 1. Sok.") ve JS ile sonradan yazılan metinler; istemci tarafı şablon motoru (Vue/Angular/Alpine) olan sayfalarda `{{ }}` bilinçli olarak sayılmaz.
 
 ## web.privacy.special_category_without_consent
@@ -81,7 +81,7 @@ Kaçırabilir: ödeme bilgisini form gönderiminden sonra e-postayla yollayan si
 
 ## web.conversion.keyword_stuffing
 
-Yakalar: nav/header/footer hariç en az 100 kelimelik sayfalarda 3-6 kelimelik bir öbeğin en az 4 kez ve metnin %3'ünden fazlasını oluşturacak sıklıkta geçmesi (sadece marka adından oluşan öbekler ve `figure`/`role=img`/`aria-hidden` içinde çizilmiş grafik etiketleri hariç); meta keywords'te 10'dan fazla giriş veya aynı kelimeyi paylaşan 4+ varyant ek bilgi olarak yazılır.
+Yakalar: nav/header/footer hariç en az 100 kelimelik sayfalarda 3-6 kelimelik bir öbeğin en az 4 kez ve metnin %3'ünden fazlasını oluşturacak sıklıkta geçmesi (sadece marka adından oluşan öbekler, yarısı ya da fazlası sayı olan öbekler, aynı yapıda 6+ kardeş satırdan oluşan veri listeleri ve `figure`/`role=img`/`aria-hidden` içinde çizilmiş grafik etiketleri hariç); meta keywords'te 10'dan fazla giriş veya aynı kelimeyi paylaşan 4+ varyant ek bilgi olarak yazılır.
 Kaçırabilir: aynı fikri farklı kelimelerle tekrarlayan doldurma ve 100 kelimeden kısa sayfalar (fiyat kartları gibi doğal tekrarlar için bilinçli sınır).
 
 ## web.conversion.value_proposition (Faz 2, LLM)
@@ -183,7 +183,7 @@ Yakalar: ana sayfada linki olan bir iç sayfa doğrudan açılınca 404 dönüyo
 Kaçırabilir: ana sayfada linki olmayan sayfalar; tıklamayla açılması bir kullanıcı etkileşimi (menü açma vb.) gerektirenler.
 
 ### web.render.visible_junk_text
-Yakalar: görünür, 60 karakterden kısa metin düğümlerinde `undefined`, `NaN`, `null`, `[object Object]`, `{{ }}`, `Invalid Date` (kod/pre/textarea hariç; büyük-küçük harf duyarlı, kelime sınırlı).
+Yakalar: görünür, 60 karakterden kısa metin düğümlerinde `undefined`, `NaN`, `null`, `[object Object]`, `{{ }}`, `Invalid Date` (kod/pre/textarea ve belge cümlesindeki değer adı hariç: "can be null", "returns undefined"; büyük-küçük harf duyarlı, kelime sınırlı).
 Kaçırabilir: uzun cümlelerin içine düşmüş değerler (yanlış pozitifi önlemek için bilinçli) ve sadece etkileşimden sonra görünen alanlar.
 
 ### web.render.broken_images
@@ -195,7 +195,7 @@ Yakalar: 320/375 px'te layout viewport genişliği (`clientWidth`) 4 px'ten fazl
 Kaçırabilir: sadece etkileşimle açılan öğelerin taşması; viewport etiketi olmayan sayfalar (sayfa 980 px'te çizilir, viewport_missing'in konusu).
 
 ### web.mobile.overlapping_elements
-Yakalar: kendi metni olan veya metinli etkileşimli görünür öğelerden ikisinin kesişimi küçük olanın alanının yarısından fazlaysa (iç içe öğeler, fixed/sticky katmanlar, `aria-hidden`/`role=img`/`svg` içindeki metin, metni boş link/düğme, kapalı `<details>` içeriği aynı metnin aynı yerdeki iki kopyası, harf/rakam içermeyen etiketler ve kartının %80+'ını kaplayan mutlak konumlu "stretched link" ile kart içeriği hariç; satır içi öğede satır kutuları ayrı ayrı, etkileşimsiz öğede kendi metin satırlarının kutuları karşılaştırılır); aynı öğe çifti tüm sayfalarda bir kez sayılır.
+Yakalar: kendi metni olan veya metinli etkileşimli görünür öğelerden ikisinin kesişimi küçük olanın alanının yarısından fazlaysa (iç içe öğeler, fixed/sticky katmanlar, `aria-hidden`/`role=img`/`svg` içindeki metin, metni boş link/düğme, kapalı `<details>` içeriği aynı metnin aynı yerdeki iki kopyası, harf/rakam içermeyen etiketler, görünür metni ve resmi olmayan tıklama alanları ve kartının %80+'ını kaplayan mutlak konumlu "stretched link" ile kart içeriği hariç; satır içi öğede satır kutuları ayrı ayrı, etkileşimsiz öğede kendi metin satırlarının kutuları karşılaştırılır); aynı öğe çifti tüm sayfalarda bir kez sayılır.
 Kaçırabilir: metni görsel olarak üst üste binen ama kutuları kesişmeyen durumlar (ör. negatif harf aralığı); bilinçli tasarlanmış üst üste rozetler yanlış pozitif olabilir.
 
 ### web.mobile.cta_below_fold
@@ -243,7 +243,7 @@ Yakalar: ana sayfa header'ındaki vurgulu düğmelerin hepsi topluluk veya sosya
 Kaçırabilir: vurgusu yalnızca hover renginde olan düğme, header yerine sabit bir çubukta duran ve `header`/`nav` dışında kalan düğme, ölçüm anında henüz çizilmemiş menü.
 
 ### web.trust.social_proof_missing
-Yakalar: render edilen sayfada görünür fiyat var (`sd.prices` veya huni fiyat özeti) ama yorum kelimesi, yıldız, AggregateRating/Review, sayılı "kullanıcı / trusted by" kalıbı, adlı blockquote veya Trustpilot/G2/Product Hunt/YC rozeti yoksa. Logo şeridi başlığı ("Used by people at", "Trusted by agents at") sayı olmadan da kanıttır. Yıldız yalnızca üç ve fazlası yan yana ya da puanla ("4.8 ★") kanıttır; tek yıldız ikondur. Ürün ekranı taklidi (`role=img`, `aria-hidden`, `svg`) içindeki alıntı ve etiketler sayılmaz. "reviews/ratings" yalnızca başlıkta sayılır; metindeki "review" fiili kanıt değildir. Karşılaştırma sayfalarındaki (`/compare`, `/vs/...`, `x-vs-y`, `/alternatives`) rakip fiyatları sayılmaz. İki ve daha fazla fiyatta medium, tek fiyatta low.
+Yakalar: render edilen sayfada görünür fiyat var (`sd.prices` veya huni fiyat özeti) ama yorum kelimesi, yıldız, AggregateRating/Review, sayılı "kullanıcı / trusted by" kalıbı, adlı blockquote veya Trustpilot/G2/Product Hunt/YC rozeti yoksa. Logo şeridi başlığı ("Used by people at", "Trusted by agents at") sayı olmadan da kanıttır. Yıldız yalnızca üç ve fazlası yan yana ya da puanla ("4.8 ★") kanıttır; tek yıldız ikondur. Ürün ekranı taklidi (`role=img`, `aria-hidden`, `svg`) içindeki alıntı ve etiketler sayılmaz. "reviews/ratings" yalnızca başlıkta sayılır; metindeki "review" fiili kanıt değildir. Karşılaştırma sayfalarındaki (`/compare`, `/vs/...`, `x-vs-y`, `/alternatives`) rakip fiyatları sayılmaz. Ana sayfa ve yolu fiyat/ürün diyen sayfalar dışındaki fiyatlar, sitede başka ücretli sinyal yoksa (demo/örnek tutar) sayılmaz. İki ve daha fazla fiyatta medium, tek fiyatta low.
 Kaçırabilir: ölçümden sonra yüklenen yorum widget'ı, yalnızca görseldeki logo şeridi, sayının yazıyla yazıldığı "binlerce kullanıcı" cümlesi.
 
 ### Faz 1 doğrulama kuralları (render)

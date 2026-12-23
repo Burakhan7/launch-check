@@ -281,6 +281,37 @@ async def test_star_with_rating_is_proof(text: str) -> None:
     assert await run(PROOF, ctx(priced(f"Pro $14.99. {text}"))) == []
 
 
+def with_funnel(c: DeepContext, signals: list[str]) -> DeepContext:
+    funnel = FunnelData(site=SITE, paid_signals=signals)
+    return DeepContext(
+        target_type=c.target_type, target_label=c.target_label, render=c.render, funnel=funnel
+    )
+
+
+async def test_demo_amounts_on_inner_page_without_paid_signal_no_finding() -> None:
+    # Ödeme hatası demosundaki tutarlar ürün fiyatı değil (forkscript.com, 23 Ara 2026)
+    demo = page("/forkrace/", text="Card statement $98.00 Total $196.00", sd=SdSignals(prices=26))
+    c = with_funnel(
+        ctx(page("/", text="10 demos of async race conditions"), demo), ["prices_on_site"]
+    )
+    assert await run(PROOF, c) == []
+
+
+async def test_inner_page_prices_count_with_pricing_signal() -> None:
+    shop = page("/collections/bikes", text="Road bike $899. Gravel $1,099", sd=SdSignals(prices=2))
+    c = with_funnel(ctx(page("/", text="Bikes for every road"), shop), ["pricing_page"])
+    (finding,) = await run(PROOF, c)
+    assert finding.evidence["page"] == "/collections/bikes"
+
+
+@pytest.mark.parametrize("path", ["/", "/pricing", "/products/pro"])
+async def test_home_and_sales_pages_count_without_other_signal(path: str) -> None:
+    priced_page = page(path, text="Pro $12/mo. Team $30/mo", sd=SdSignals(prices=2))
+    pages = [priced_page] if path == "/" else [page("/", text="Welcome"), priced_page]
+    (finding,) = await run(PROOF, with_funnel(ctx(*pages), ["prices_on_site"]))
+    assert finding.evidence["prices"] == 2
+
+
 async def test_no_price_no_finding() -> None:
     assert await run(PROOF, ctx(priced("Free and open source", prices=0))) == []
 

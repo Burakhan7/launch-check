@@ -219,6 +219,31 @@ async def test_placeholders_spa_undefined_but_not_legal_null_and_void() -> None:
     assert texts == ["undefined", "NaN"]  # uzun paragraftaki "null and void" sayılmaz
 
 
+@pytest.mark.parametrize(
+    "prose",
+    [
+        "For the running day the values can be <b>null</b> until the close.",
+        'The endpoint returns <span class="token">undefined</span> for unknown tickers.',
+        "<strong>null</strong> or a number, depending on the field.",
+    ],
+)
+async def test_placeholders_value_name_in_docs_sentence_not_reported(prose: str) -> None:
+    # API belgesindeki "can be null" hata metni değildir (sparcero.com, 23 Ara 2026)
+    page = f"<html><body><main><h1>API docs</h1><p>{prose}</p></main></body></html>"
+    ctx = make_ctx(html=page, final_url="https://api.example.com/docs/")
+    assert await run(TemplatePlaceholders, ctx) == []
+
+
+async def test_placeholders_bare_null_next_to_docs_sentence_still_found() -> None:
+    page = (
+        "<html><body><main><p>Values can be <b>null</b> before the close.</p>"
+        '<div class="price"><span>null</span></div></main></body></html>'
+    )
+    ctx = make_ctx(html=page, final_url="https://api.example.com/")
+    (finding,) = await run(TemplatePlaceholders, ctx)
+    assert [m["text"] for m in finding.evidence["matches"]] == ["null"]
+
+
 async def test_placeholders_vue_client_templates_not_reported() -> None:
     assert (
         await run(TemplatePlaceholders, single("https://shop.com/", "vue_template_page.html")) == []

@@ -70,7 +70,13 @@
   const pictureLayer = (el) => !!el.closest('[aria-hidden=true], [role=img], svg');
   // Etiketi boş yaprak (yalnız ikon/boşluk karakteri olan menü düğmesi) okunacak metin değildir
   const readable = (el) => /[\p{L}\p{N}]/u.test(label(el));
+  // Görünür metni ve resmi olmayan, adı yalnızca aria-label'dan gelen düğme/link: 3B sahne
+  // veya görselin üstündeki tıklama alanıdır, okunacak bir şeyi örtmez (forkscript.com gece
+  // taraması, 23 Ara 2026: "Open Owner's Manual" alanı ile "BEST 70" yazısı).
+  const hotspot = (el) => el.matches(interactive) && !(el.innerText || '').trim()
+    && !el.querySelector('img, svg, picture, canvas, video');
   const leaves = all.filter((el) => (ownText(el) || el.matches(interactive)) && readable(el)
+    && !hotspot(el)
     && visible(el) && !pictureLayer(el) && !fixedLayer(el)
     && !hiddenInDetails(el)).slice(0, 400);
   // Kartın tamamını kaplayan "stretched link" (a.absolute.inset-0) kartın metnini örter ama
@@ -282,6 +288,18 @@
     }
   }
   out.junk = [];
+  // Belge cümlesindeki değer adı ("the values can be <b>null</b>", "returns undefined",
+  // "null or a number") hata metni değildir (sparcero.com gece taraması, 23 Ara 2026).
+  const PROSE_BEFORE = /(?:\b(?:can|may|might|could|will|would|should|must)\s+(?:also\s+)?be|\breturns?|\beither|\bor|\b(?:set|defaults?)\s+to|\bbecomes?)\s*$/i;
+  const PROSE_AFTER = /^\s*(?:or|if|when|until|otherwise)\b/i;
+  const proseValue = (el, token) => {
+    const block = el.closest('p, li, td, dd, dt, blockquote, figcaption') || el.parentElement;
+    const text = (block && (block.innerText || block.textContent) || '').replace(/\s+/g, ' ');
+    const at = text.indexOf(token);
+    if (at < 0 || text.trim() === token) return false;
+    return PROSE_BEFORE.test(text.slice(Math.max(0, at - 30), at))
+      || PROSE_AFTER.test(text.slice(at + token.length, at + token.length + 30));
+  };
   const JUNK = /(^|[^\w])(undefined|NaN|null)([^\w]|$)|\[object Object\]|\{\{[^}]{0,40}\}\}|Invalid Date/;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n && out.junk.length < 10; n = walker.nextNode()) {
@@ -291,6 +309,7 @@
     if (!parent || parent.closest('script, style, code, pre, textarea, noscript, template, kbd, samp')) continue;
     if (!visible(parent)) continue;
     const m = t.match(JUNK);
+    if (m && m[2] && proseValue(parent, m[2])) continue;
     if (m) out.junk.push({token: (m[2] || m[0]).trim(), snippet: t});
   }
   // Header'daki eylemler (web.conversion.header_cta_offsite): adres sorgu ve # olmadan.

@@ -22,6 +22,7 @@ from launchcheck.checks.web.conversion import (
     EmptyPublicListing,
     KeywordStuffing,
     auth_target,
+    stuffed_phrase,
     visible_counters,
 )
 from launchcheck.checks.web.downloads import NonReleaseBuild, nonrelease_tokens
@@ -598,6 +599,36 @@ async def test_stuffing_chart_labels_in_drawn_image_no_finding(wrapper: str) -> 
     days = "".join(CHART_DAY.format(d=d) for d in ("Mon", "Tue", "Wed", "Thu", "Fri"))
     page = f"<html><body><main>{CHART_COPY}{wrapper}<ul>{days}</ul></div></main></body></html>"
     assert await run(KeywordStuffing, make_ctx(html=page, final_url="https://s.com/a")) == []
+
+
+ARCHIVE_ROW = (
+    '<li class="day"><a href="/brief/{i}">Day {i}</a><span>{n} vulnerabilities to patch that '
+    "day, by CISA's listings. {m} CVEs were published that week; {k} were scored critical."
+    "</span></li>"
+)
+
+
+@pytest.mark.parametrize("rows", ["li", "tr"])
+async def test_stuffing_repeated_data_rows_no_finding(rows: str) -> None:
+    # Arşiv/katalog satırlarının ortak kalıbı doldurma değildir (patchtoday.dev, 23 Ara 2026)
+    items = [ARCHIVE_ROW.format(i=i, n=i + 3, m=4000 + i, k=300 + i) for i in range(40)]
+    if rows == "tr":
+        items = [x.replace("<li", "<tr><td").replace("</li>", "</td></tr>") for x in items]
+        body = "<table><tbody>" + "".join(items) + "</tbody></table>"
+    else:
+        body = "<ul>" + "".join(items) + "</ul>"
+    page = f"<html><body><main><h1>Every daily brief</h1>{body}</main></body></html>"
+    url = "https://s.com/archive"
+    assert await run(KeywordStuffing, make_ctx(html=page, final_url=url)) == []
+
+
+def test_stuffing_numeric_phrase_is_not_a_phrase() -> None:
+    # Sürüm/tarih sayıları ("15 2 3", "2026 12") öbek sayılmaz (patchtoday.dev, 23 Ara 2026)
+    filler = [f"w{i}" for i in range(120)]
+    block = filler[:60] + ["v", "15", "2", "3"] * 6 + filler[60:]
+    assert stuffed_phrase([block], len(block), set()) is None
+    words = filler[:60] + ["best", "dentist", "in", "town"] * 6 + filler[60:]
+    assert stuffed_phrase([words], len(words), set()) is not None
 
 
 async def test_stuffing_same_labels_as_plain_list_still_found() -> None:

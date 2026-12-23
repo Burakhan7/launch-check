@@ -327,6 +327,24 @@ def _in_illustration(node: LexborNode) -> bool:
     return False
 
 
+# Aynı yapıda en az bu kadar kardeş satır (li/tr/article) bir veri listesidir: arşiv, katalog,
+# CVE tablosu. Satırların ortak kalıbı ("N vulnerabilities to patch that day") doldurma değildir
+# (patchtoday.dev gece taraması, 23 Ara 2026: /archive 183 satır).
+TEMPLATE_ROWS = 6
+ROW_TAGS = ("li", "tr", "article")
+
+
+def _in_template_rows(node: LexborNode) -> bool:
+    row: LexborNode | None = node
+    while row is not None and row.tag not in ROW_TAGS and row.tag not in ("body", "html"):
+        row = row.parent
+    if row is None or row.tag not in ROW_TAGS or row.parent is None:
+        return False
+    signature = _signature(row)
+    siblings = [c for c in row.parent.iter(include_text=False) if _signature(c) == signature]
+    return len(siblings) >= TEMPLATE_ROWS
+
+
 def page_blocks(html: str) -> tuple[list[list[str]], int]:
     """(öbek sayılacak metin blokları, ana içeriğin toplam kelime sayısı).
 
@@ -341,7 +359,7 @@ def page_blocks(html: str) -> tuple[list[list[str]], int]:
     minimum = get_settings().web_stuffing_min_block_words
     blocks = []
     for node in tree.css(BLOCK_SELECTOR):
-        if _inside_block(node) or _in_illustration(node):
+        if _inside_block(node) or _in_illustration(node) or _in_template_rows(node):
             continue
         words = _words(node.text(deep=True, separator=" "))
         if len(words) >= minimum:
@@ -368,6 +386,8 @@ def stuffed_phrase(blocks: list[list[str]], total: int, brand: set[str]) -> dict
         for gram, count in grams.items():
             if count < settings.web_stuffing_min_repeats or set(gram) <= brand:
                 continue  # sadece marka adından oluşan öbek sayılmaz
+            if sum(w.isdigit() for w in gram) * 2 >= len(gram):
+                continue  # "15 2 3", "listed 2026 12": sürüm/tarih sayıları öbek değildir
             if count * n / total <= settings.web_stuffing_min_density:
                 continue
             score = count * n
