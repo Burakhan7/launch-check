@@ -36,6 +36,20 @@ MIN_SIGNUP_FIELDS = 2  # kayıt formu: 2 şifre alanı veya şifre + en az 2 ba�
 MIN_ITEM_WORDS = 3
 
 
+# Tek sayfada hem giriş hem kayıt ("Sign in/up", "Log in or sign up", "Giriş / Kayıt"): e-posta
+# koduyla giriş gibi akışlarda ayrı kayıt sayfası yoktur (gametape.morphik.ai, 24 Ara 2026).
+COMBINED_AUTH_RE = re.compile(
+    r"\b(?:sign|log)\s*-?\s*(?:in|on)\s*(?:/|or|&|\+)\s*(?:sign\s*-?\s*)?up\b"
+    r"|\bsign\s*-?\s*up\s*(?:/|or|&|\+)\s*(?:sign|log)\s*-?\s*in\b"
+    r"|\blog\s*-?\s*in\s*(?:/|or|&)\s*register\b"
+    r"|\bgiris\w*\s*(?:/|veya|ya da|&)\s*kayit",
+)
+
+
+def combined_auth_label(text: str) -> bool:
+    return bool(COMBINED_AUTH_RE.search(fold(text)))
+
+
 def auth_target(url: str) -> str | None:
     """Link hedefi giriş mi kayıt mı? Son yol parçası veya ?mode= değerine göre."""
     parts = urlsplit(url)
@@ -112,6 +126,8 @@ class CtaTargetsLogin(WebCheck):
             target = auth_target(urljoin(home.url, attr(node, "href")))
             if target is None:
                 continue
+            if target == "login" and combined_auth_label(node.text(deep=True, separator=" ")):
+                target = "register"
             any_register = any_register or target == "register"
             if location_of(node) == "nav":
                 header[target] = True
@@ -327,6 +343,24 @@ def _in_illustration(node: LexborNode) -> bool:
     return False
 
 
+# Aynı yapıda en az bu kadar kardeş satır (li/tr/article) bir veri listesidir: arşiv, katalog,
+# CVE tablosu. Satırların ortak kalıbı ("N vulnerabilities to patch that day") doldurma değildir
+# (patchtoday.dev gece taraması, 23 Ara 2026: /archive 183 satır).
+TEMPLATE_ROWS = 6
+ROW_TAGS = ("li", "tr", "article")
+
+
+def _in_template_rows(node: LexborNode) -> bool:
+    row: LexborNode | None = node
+    while row is not None and row.tag not in ROW_TAGS and row.tag not in ("body", "html"):
+        row = row.parent
+    if row is None or row.tag not in ROW_TAGS or row.parent is None:
+        return False
+    signature = _signature(row)
+    siblings = [c for c in row.parent.iter(include_text=False) if _signature(c) == signature]
+    return len(siblings) >= TEMPLATE_ROWS
+
+
 def page_blocks(html: str) -> tuple[list[list[str]], int]:
     """(öbek sayılacak metin blokları, ana içeriğin toplam kelime sayısı).
 
@@ -341,7 +375,7 @@ def page_blocks(html: str) -> tuple[list[list[str]], int]:
     minimum = get_settings().web_stuffing_min_block_words
     blocks = []
     for node in tree.css(BLOCK_SELECTOR):
-        if _inside_block(node) or _in_illustration(node):
+        if _inside_block(node) or _in_illustration(node) or _in_template_rows(node):
             continue
         words = _words(node.text(deep=True, separator=" "))
         if len(words) >= minimum:
@@ -368,6 +402,8 @@ def stuffed_phrase(blocks: list[list[str]], total: int, brand: set[str]) -> dict
         for gram, count in grams.items():
             if count < settings.web_stuffing_min_repeats or set(gram) <= brand:
                 continue  # sadece marka adından oluşan öbek sayılmaz
+            if sum(w.isdigit() for w in gram) * 2 >= len(gram):
+                continue  # "15 2 3", "listed 2026 12": sürüm/tarih sayıları öbek değildir
             if count * n / total <= settings.web_stuffing_min_density:
                 continue
             score = count * n

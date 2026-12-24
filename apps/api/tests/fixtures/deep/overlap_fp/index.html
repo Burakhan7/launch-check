@@ -58,6 +58,19 @@
     <button style="position:absolute;left:0;top:0;width:120px;height:40px">&#8203;</button>
     <span style="position:absolute;left:0;top:0">Menü yanı yazı</span>
   </div>
+  <!-- 3B sahne üstünde adı yalnızca aria-label olan tıklama alanı ve altındaki yazı -->
+  <div style="position:relative;height:60px">
+    <span style="position:absolute;left:0;top:10px">Skor yazısı burada</span>
+    <button aria-label="Open owner manual" style="position:absolute;left:0;top:0;width:200px;height:50px;background:transparent;border:0"></button>
+  </div>
+  <!-- Kapalı SSS akordeonu: cevap yüksekliği 0 olan overflow:hidden kutunun içinde -->
+  <div>
+    <div style="height:0;overflow:hidden"><p style="margin:0">Gizli cevap metni burada</p></div>
+    <span>Sonraki soru metni</span>
+  </div>
+  <!-- API belgesinde değer adı olarak null (hata metni değil) ve gerçek bir undefined -->
+  <p>For the running day the values can be <b>null</b> until the market closes.</p>
+  <p><span>Merhaba, undefined</span></p>
 </main>
 </body>
 </html>

@@ -41,6 +41,16 @@ LITERAL_RE = re.compile(r"(?<![\w.$])(undefined|null|NaN)(?![\w.(])")
 # undefined/null/NaN sadece kısa öğe metinlerinde sayılır ("Hoş geldin, undefined");
 # uzun hukuki/teknik metinlerde ("null and void") geçmesi normaldir.
 MAX_LITERAL_ELEMENT_CHARS = 60
+# Belge cümlesinde değer adı olarak geçen null/undefined/NaN ("the values can be null",
+# "returns undefined", "either null or a number") hata metni değildir (sparcero.com gece
+# taraması, 23 Ara 2026: API belgesinde "<b>null</b>").
+PROSE_BEFORE_RE = re.compile(
+    r"(?:\b(?:can|may|might|could|will|would|should|must)\s+(?:also\s+)?be"
+    r"|\breturns?|\beither|\bor|\b(?:set|defaults?)\s+to|\bbecomes?)\s*$",
+    re.IGNORECASE,
+)
+PROSE_AFTER_RE = re.compile(r"^\s*(?:or|if|when|until|otherwise)\b", re.IGNORECASE)
+PROSE_WINDOW = 30
 DRAFT_PHRASE_GAP = 4  # "buraya ... yazın": arada en fazla bu kadar kelime
 # "ör. alanadiniz.com" / "e.g. yoursite.com": örnek alan adının hemen önündeki bu kadar kelimede
 # örnek işareti varsa metin bir açıklamadır, doldurulmamış alan değildir.
@@ -101,7 +111,11 @@ def find_placeholders(text: str, client_templates: bool) -> list[Placeholder]:
     covered = " ".join(p.text for p in found)
     found += [Placeholder(t, "contact") for t in _example_domain_tokens(text) if t not in covered]
     found += [Placeholder(m.group(0), "draft") for m in DRAFT_MARKER_RE.finditer(text)]
-    found += [Placeholder(m.group(0), "draft") for m in PLACEHOLDER_WORD_RE.finditer(text)]
+    # "placeholder" kelimesi yalnız kısa öğede yer tutucudur ("Placeholder text"); uzun cümlede
+    # ürün sözcüğüdür ("Map any Airtable field to a template placeholder": docuqueue.com gece
+    # taraması, 24 Ara 2026).
+    if len(text) <= MAX_LITERAL_ELEMENT_CHARS:
+        found += [Placeholder(m.group(0), "draft") for m in PLACEHOLDER_WORD_RE.finditer(text)]
     phrase = _draft_phrase_re()
     if phrase is not None:
         found += [Placeholder(m.group(0), "draft") for m in phrase.finditer(fold(text))]
@@ -138,6 +152,20 @@ def _context(full_text: str, needle: str) -> str:
     return full_text[start : index + len(needle) + CONTEXT_CHARS]
 
 
+def literal_in_prose(full_text: str, token: str) -> bool:
+    """Her geçişi bir belge cümlesinin parçasıysa (önünde "can be", "returns", arkasında
+    "or", "if"...) değer adıdır; tek bir çıplak geçiş bile hata sayılır."""
+    hits = [m.start() for m in re.finditer(rf"(?<![\w.$]){re.escape(token)}(?![\w.(])", full_text)]
+    if not hits:
+        return False
+    for start in hits:
+        before = full_text[max(0, start - PROSE_WINDOW) : start]
+        after = full_text[start + len(token) : start + len(token) + PROSE_WINDOW]
+        if not (PROSE_BEFORE_RE.search(before) or PROSE_AFTER_RE.search(after)):
+            return False
+    return True
+
+
 def _href_placeholders(tree: LexborHTMLParser, client_templates: bool) -> list[Placeholder]:
     found = []
     for node in tree.css("a[href]"):
@@ -159,6 +187,8 @@ def page_placeholders(page: PageSnapshot) -> list[tuple[Placeholder, str]]:
     seen: set[str] = set()
     for text in _own_texts(tree):
         for ph in find_placeholders(text, client_templates):
+            if ph.kind == "literal" and literal_in_prose(full_text, ph.text):
+                continue
             if ph.text not in seen:
                 seen.add(ph.text)
                 out.append((ph, _context(full_text, ph.text)))

@@ -20,6 +20,17 @@ API_TYPES = ("fetch", "xhr")
 # Konsol biçimlendirme satırı ("%c%d font-size:0;color:transparent NaN"): bot doğrulama
 # widget'larının geliştirici araçlarını yoklamak için yazdığı gizli satır
 STYLED_CONSOLE_RE = re.compile(r"^\s*%c")
+# Giriş yapmamış ziyaretçiye oturum/kimlik uç noktasının 401 dönmesi beklenen cevaptır
+# ("oturum yok"), sitenin API'si bozuk değildir (docuqueue.com gece taraması, 24 Ara 2026:
+# /app sayfasında /internal/session 401).
+SESSION_PATH_RE = re.compile(
+    r"/(?:sessions?|me|whoami|auth|current[-_]?user|account|token|refresh|user)(?:/|\.json)?$",
+    re.IGNORECASE,
+)
+
+
+def _logged_out_answer(url: str, status: int | None) -> bool:
+    return status == 401 and bool(SESSION_PATH_RE.search(urlsplit(url).path))
 
 
 def _host_in(host: str, hosts: list[str]) -> bool:
@@ -107,6 +118,8 @@ class FailedRequests(RenderCheck):
                     continue
                 domain = registered_domain(urlsplit(failure.url).hostname or "")
                 if domain in ignored or _bot_check_host(failure.url):
+                    continue
+                if _logged_out_answer(failure.url, failure.status):
                     continue
                 if domain != site and failure.resource_type not in API_TYPES:
                     continue  # başka sitenin statik dosyası: sitenin API'si değil

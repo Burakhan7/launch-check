@@ -486,6 +486,23 @@ async def test_js_errors_site_url_with_analytics_still_reported() -> None:
     assert "app.site.com" in f.evidence["errors"][0]["message"]
 
 
+# docuqueue.com gece taraması (24 Ara 2026): giriş yapmamış ziyaretçiye /app sayfasında
+# /internal/session 401 döndü; bu "oturum yok" cevabıdır.
+@pytest.mark.parametrize("path", ["/internal/session", "/api/auth/me", "/api/v1/user"])
+async def test_failed_requests_logged_out_session_401_ignored(path: str) -> None:
+    failures = [NetworkFailure(SITE + path, "fetch", 401, "http_4xx")]
+    assert await run(FailedRequests, ctx(page("/app", failures=failures))) == []
+
+
+async def test_failed_requests_other_401_and_session_500_still_found() -> None:
+    failures = [
+        NetworkFailure(SITE + "/api/items", "fetch", 401, "http_4xx"),
+        NetworkFailure(SITE + "/internal/session", "fetch", 500, "http_5xx"),
+    ]
+    (f,) = await run(FailedRequests, ctx(page("/app", failures=failures)))
+    assert f.severity == Severity.HIGH and f.evidence["count"] == 2
+
+
 # Bot doğrulama widget'ı (docuview.ai gece taraması, 19 Ara 2026: Cloudflare Turnstile bizim
 # tarayıcımıza 401 verdi ve konsola gizli "%c" satırları yazdı) sitenin hatası sayılmaz.
 TURNSTILE = "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/pat/abc"

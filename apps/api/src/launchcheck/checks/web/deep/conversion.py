@@ -15,7 +15,7 @@ from launchcheck.checks.base import Category, Finding, FragmentFn, Severity
 from launchcheck.checks.registry import register
 from launchcheck.checks.shared import keywords
 from launchcheck.checks.shared.domains import same_site
-from launchcheck.checks.shared.text import fold
+from launchcheck.checks.shared.text import fold, tokens
 from launchcheck.checks.web.deep._common import RenderCheck, path_of
 from launchcheck.config import get_settings
 from launchcheck.deep.context import DeepContext
@@ -177,6 +177,14 @@ def is_comparison_page(url: str) -> bool:
     return any(COMPARISON_SEGMENT_RE.search(s) for s in segments)
 
 
+def is_sales_page(url: str) -> bool:
+    """Ana sayfa ya da yolu fiyat/ürün/mağaza diyen sayfa (`pricing_pages` kelimeleri)."""
+    _, path = _split(url)
+    if path in ("", "/"):
+        return True
+    return keywords.has("pricing_pages", " ".join(tokens(unquote(path))))
+
+
 @register
 class SocialProofMissing(RenderCheck):
     id = "web.trust.social_proof_missing"
@@ -187,7 +195,17 @@ class SocialProofMissing(RenderCheck):
         pages = [p for p in data.pages if not p.bot_challenge]
         if not pages:
             return []
-        own = [p for p in pages if not is_comparison_page(p.url)]
+        # Ana sayfa ve fiyat/ürün yolu dışındaki sayfaların fiyatı, sitede başka bir ücretli
+        # sinyal (fiyat sayfası, "pricing/buy" sözü) varsa sayılır: tek sinyal sayfadaki
+        # sayılarsa bunlar demo/örnek tutarlardır (forkscript.com gece taraması, 23 Ara 2026:
+        # /forkrace/ "çift ödeme" demosundaki $98.00).
+        paid = ctx.funnel is None or any(s != "prices_on_site" for s in ctx.funnel.paid_signals)
+        home = data.home
+        own = [
+            p
+            for p in pages
+            if not is_comparison_page(p.url) and (paid or p is home or is_sales_page(p.url))
+        ]
         rendered = sum(p.sd.prices for p in own)
         pricing = ctx.funnel.pricing if ctx.funnel else []
         funnel = sum(p.prices for p in pricing if not is_comparison_page(p.page))

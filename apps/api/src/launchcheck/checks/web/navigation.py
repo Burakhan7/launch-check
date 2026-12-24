@@ -161,6 +161,23 @@ def footer_links(tree: LexborHTMLParser) -> dict[str, str]:
     return found
 
 
+# Ana sayfa bu kategorinin bölümünü kendisi taşıyorsa (SSS, iletişim formu) ziyaretçi onu
+# footer linki olmadan da bulur (docuqueue.com gece taraması, 24 Ara 2026: ana sayfada
+# "Frequently Asked Questions" bölümü varken "FAQ linki ana sayfada yok").
+SECTION_CATEGORIES = ("support", "contact")
+
+
+def home_sections(tree: LexborHTMLParser) -> set[str]:
+    """Ana sayfada başlığıyla duran destek/iletişim bölümleri."""
+    found: set[str] = set()
+    for node in tree.css("h1, h2, h3"):
+        text = fold(squash(node.text(deep=True, separator=" ")))
+        for name in SECTION_CATEGORIES:
+            if keywords.has(f"home_sections.{name}", text):
+                found.add(name)
+    return found
+
+
 def _has_footer(tree: LexborHTMLParser) -> bool:
     return tree.css_first('footer, [role="contentinfo"]') is not None
 
@@ -185,7 +202,7 @@ class DeadOrInconsistentNav(WebCheck):
                 continue
             links = footer_links(tree)
             if index == 0:
-                home_links = links
+                home_links = {**dict.fromkeys(home_sections(tree), ""), **links}
             else:
                 for name, text in links.items():
                     others.setdefault(name, text)

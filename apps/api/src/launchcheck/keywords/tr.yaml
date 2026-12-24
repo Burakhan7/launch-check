@@ -110,6 +110,10 @@ footer_links:
   contact: ["iletisim*", "bize ulas*"]
   support: ["destek*", "yardim*", sss, "sikca sorulan*"]
   refund: ["iade*", "iptal*", "mesafeli satis*"]
+# Ana sayfada başlığıyla duran bölüm: footer linki olmasa da ziyaretçi bulur
+home_sections:
+  support: [sss, "sikca sorulan*", "yardim merkezi"]
+  contact: ["iletisim", "bize ulasin"]
 # Ölü öğe olduğunda önemi artan (ziyaretçinin ulaşmak istediği) öğeler
 contact_items: ["iletisim*", "bize ulas*", "destek*", "yardim*"]
 
