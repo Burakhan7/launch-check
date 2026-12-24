@@ -776,3 +776,55 @@ async def test_nav_plain_item_still_dead_next_to_license_label() -> None:
     )
     (finding,) = await run(DeadOrInconsistentNav, make_ctx(html=page, final_url="https://s.com/"))
     assert [d["text"] for d in finding.evidence["dead_items"]] == ["Changelog"]
+
+
+# docuqueue.com gece taraması (24 Ara 2026): ana sayfada SSS bölümü varken iç sayfanın
+# footer'ındaki "FAQ" linki "ana sayfada yok" sayıldı.
+FAQ_HOME = (
+    "<html><body><main><h2>{heading}</h2><p>Cevaplar burada.</p></main>"
+    '<footer><a href="/privacy">Privacy</a></footer></body></html>'
+)
+FAQ_INNER = (
+    '<html><body><footer><a href="/privacy">Privacy</a><a href="/faq">FAQ</a></footer>'
+    "</body></html>"
+)
+
+
+@pytest.mark.parametrize("heading", ["Frequently Asked Questions", "FAQ", "Sıkça Sorulan Sorular"])
+async def test_nav_home_has_faq_section_no_missing_link(heading: str) -> None:
+    ctx = make_ctx(
+        html=FAQ_HOME.format(heading=heading),
+        final_url="https://s.com/",
+        pages=[("https://s.com/pricing", FAQ_INNER)],
+    )
+    assert await run(DeadOrInconsistentNav, ctx) == []
+
+
+async def test_nav_home_unrelated_help_heading_still_missing_faq() -> None:
+    ctx = make_ctx(
+        html=FAQ_HOME.format(heading="How we help your team"),
+        final_url="https://s.com/",
+        pages=[("https://s.com/pricing", FAQ_INNER)],
+    )
+    (finding,) = await run(DeadOrInconsistentNav, ctx)
+    assert finding.evidence["missing_on_homepage"] == ["FAQ"]
+
+
+# gametape.morphik.ai gece taraması (24 Ara 2026): "Sign in/up" /login'e gidiyor; e-posta koduyla
+# giriş ve kayıt aynı sayfada, kayıt yolu yok sayılmamalı.
+AUTH_HOME = (
+    '<html><body><main><section><h1>Ürün</h1></section><section><a href="/login">{label}</a>'
+    "</section></main></body></html>"
+)
+
+
+@pytest.mark.parametrize("label", ["Sign in/up", "Log in or sign up", "Giriş / Kayıt"])
+async def test_cta_combined_sign_in_up_label_counts_as_register(label: str) -> None:
+    page = AUTH_HOME.format(label=label)
+    assert await run(CtaTargetsLogin, make_ctx(html=page, final_url="https://s.com/")) == []
+
+
+async def test_cta_plain_sign_in_label_still_no_register_path() -> None:
+    page = AUTH_HOME.format(label="Sign in")
+    (finding,) = await run(CtaTargetsLogin, make_ctx(html=page, final_url="https://s.com/"))
+    assert finding.evidence["no_register_path"] is True

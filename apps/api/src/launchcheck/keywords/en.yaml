@@ -84,6 +84,10 @@ footer_links:
   contact: ["contact*", "get in touch"]
   support: ["support*", "help*", faq]
   refund: ["refund*", "returns*", "cancellation*"]
+# Ana sayfada başlığıyla duran bölüm: footer linki olmasa da ziyaretçi bulur
+home_sections:
+  support: [faq, "frequently asked*", "help center"]
+  contact: ["contact us", "get in touch"]
 contact_items: ["contact*", "get in touch", "support*", "help*"]
 
 auth_targets:

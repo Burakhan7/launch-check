@@ -666,3 +666,14 @@ async def test_placeholders_real_placeholder_next_to_cloudflare_email_still_repo
     ctx = make_ctx(html=page, final_url="https://firma.com/gizlilik")
     (finding,) = await run(TemplatePlaceholders, ctx)  # type: ignore[arg-type]
     assert [m["text"] for m in finding.evidence["matches"]] == ["[Şirket Unvanı]"]
+
+
+# docuqueue.com gece taraması (24 Ara 2026): belge otomasyonu ürününün cümlesindeki "placeholder"
+def test_placeholder_word_in_long_sentence_not_reported() -> None:
+    text = "Use Airtable as your deal database. Map any Airtable field to a template placeholder."
+    assert find_placeholders(text, client_templates=False) == []
+
+
+@pytest.mark.parametrize("text", ["Placeholder", "Placeholder text for the hero"])
+def test_placeholder_word_in_short_element_still_found(text: str) -> None:
+    assert [p.kind for p in find_placeholders(text, client_templates=False)] == ["draft"]

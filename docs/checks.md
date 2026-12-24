@@ -61,12 +61,13 @@ Kaçırabilir: rolleri sadece sayfa açıldıktan sonraki API yanıtında gönde
 
 ## web.links.dead_or_inconsistent_nav
 
-Yakalar: nav/header/footer'da href'siz, "#" veya javascript: linkler (açılır menü/modal tetikleyicileri hariç) ve link listesinde kardeşleri link olan ama kendisi link olmayan 1-3 kelimelik öğeler (sütun başlıkları, telif ve lisans satırları hariç); diğer sayfaların footer'ında olup ana sayfada olmayan yasal/destek linkleri.
+Yakalar: nav/header/footer'da href'siz, "#" veya javascript: linkler (açılır menü/modal tetikleyicileri hariç) ve link listesinde kardeşleri link olan ama kendisi link olmayan 1-3 kelimelik öğeler (sütun başlıkları, telif ve lisans satırları hariç); diğer sayfaların footer'ında olup ana sayfada olmayan yasal/destek linkleri (ana sayfa SSS/iletişim bölümünü başlığıyla kendisi taşıyorsa o kategori eksik sayılmaz).
 Kaçırabilir: JS ile tıklama dinleyicisi eklenmiş (HTML'de iz bırakmayan) öğeler yanlış pozitif verebilir; link hedefinin çalışıp çalışmadığı (404) Faz 1'de kontrol edilmez.
 
 ## web.conversion.cta_targets_login
 
 Yakalar: ana sayfada link hedeflerini son yol parçası veya ?mode= değerine göre giriş/kayıt olarak sınıflandırıp menüde sadece giriş olmasını, son section'daki ilk CTA'nın girişe gitmesini veya belirgin CTA'ların (btn/cta/primary class'lı, hero ve son section linkleri) çoğunun girişe gitmesini; hiç kayıt yolu ve kayıt formu yoksa info.
+Metni hem giriş hem kayıt diyen link ("Sign in/up", "Log in or sign up", "Giriş / Kayıt") kayıt yolu sayılır.
 Kaçırabilir: giriş ve kaydı aynı sayfada sekme olarak sunan siteler (/auth gibi nötr yollar sınıflandırılmaz) ve CTA'ları JS ile yönlendiren butonlar.
 
 ## web.conversion.empty_public_listing
@@ -176,7 +177,8 @@ Kaçırabilir: sadece kullanıcı etkileşiminden (tıklama, form) sonra oluşan
 
 ### web.render.failed_requests
 Yakalar: sitenin kendi alan adına giden 4xx/5xx ve ağ hataları, herhangi bir host'a giden fetch/xhr (API) hataları, CORS hataları (console mesajıyla eşleştirilir); API isteği başarısızsa high.
-Kaçırabilir: oturum gerektiren API'ler (giriş yapılmadığı için 401 normaldir ve 4xx olarak görünür; yanlış pozitif olabilir), ölçüm/reklam servisleri ve bot doğrulama servisleri (Cloudflare Turnstile, hCaptcha; bilinçli olarak hariç), görseller (broken_images'ın işi), bizim proxy'mizin engellediği iç adresler.
+Oturum/kimlik uç noktalarının (`/session`, `/me`, `/auth`, `/user`...) giriş yapılmadan verdiği 401 sayılmaz.
+Kaçırabilir: oturum gerektiren diğer API'ler (giriş yapılmadığı için 401 normaldir ve 4xx olarak görünür; yanlış pozitif olabilir), ölçüm/reklam servisleri ve bot doğrulama servisleri (Cloudflare Turnstile, hCaptcha; bilinçli olarak hariç), görseller (broken_images'ın işi), bizim proxy'mizin engellediği iç adresler.
 
 ### web.render.spa_deep_link_404
 Yakalar: ana sayfada linki olan bir iç sayfa doğrudan açılınca 404 dönüyor ama ana sayfadan tıklanınca adres değişip içerik (≥10 kelime) çiziliyorsa.
@@ -195,7 +197,7 @@ Yakalar: 320/375 px'te layout viewport genişliği (`clientWidth`) 4 px'ten fazl
 Kaçırabilir: sadece etkileşimle açılan öğelerin taşması; viewport etiketi olmayan sayfalar (sayfa 980 px'te çizilir, viewport_missing'in konusu).
 
 ### web.mobile.overlapping_elements
-Yakalar: kendi metni olan veya metinli etkileşimli görünür öğelerden ikisinin kesişimi küçük olanın alanının yarısından fazlaysa (iç içe öğeler, fixed/sticky katmanlar, `aria-hidden`/`role=img`/`svg` içindeki metin, metni boş link/düğme, kapalı `<details>` içeriği aynı metnin aynı yerdeki iki kopyası, harf/rakam içermeyen etiketler, görünür metni ve resmi olmayan tıklama alanları ve kartının %80+'ını kaplayan mutlak konumlu "stretched link" ile kart içeriği hariç; satır içi öğede satır kutuları ayrı ayrı, etkileşimsiz öğede kendi metin satırlarının kutuları karşılaştırılır); aynı öğe çifti tüm sayfalarda bir kez sayılır.
+Yakalar: kendi metni olan veya metinli etkileşimli görünür öğelerden ikisinin kesişimi küçük olanın alanının yarısından fazlaysa (iç içe öğeler, fixed/sticky katmanlar, `aria-hidden`/`role=img`/`svg` içindeki metin, metni boş link/düğme, kapalı `<details>` içeriği, yüksekliği 0 olan `overflow:hidden` kutunun kestiği kapalı akordeon cevapları, aynı metnin aynı yerdeki iki kopyası, harf/rakam içermeyen etiketler, görünür metni ve resmi olmayan tıklama alanları ve kartının %80+'ını kaplayan mutlak konumlu "stretched link" ile kart içeriği hariç; satır içi öğede satır kutuları ayrı ayrı, etkileşimsiz öğede kendi metin satırlarının kutuları karşılaştırılır); aynı öğe çifti tüm sayfalarda bir kez sayılır.
 Kaçırabilir: metni görsel olarak üst üste binen ama kutuları kesişmeyen durumlar (ör. negatif harf aralığı); bilinçli tasarlanmış üst üste rozetler yanlış pozitif olabilir.
 
 ### web.mobile.cta_below_fold

@@ -255,5 +255,6 @@ async def test_render_overlaps_skip_hidden_toc_empty_links_and_wrapped_inline_li
         assert not {"Kısa not", "Yan etiket burada"} & flat, metrics.width
         assert "Menü yanı yazı" not in flat, metrics.width
         assert not {"Skor yazısı burada", "Open owner manual"} & flat, metrics.width
+        assert not {"Gizli cevap metni burada", "Sonraki soru metni"} & flat, metrics.width
     tokens = [j.token for j in home.junk]
     assert "undefined" in tokens and "null" not in tokens

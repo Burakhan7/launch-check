@@ -36,6 +36,20 @@ MIN_SIGNUP_FIELDS = 2  # kayıt formu: 2 şifre alanı veya şifre + en az 2 ba�
 MIN_ITEM_WORDS = 3
 
 
+# Tek sayfada hem giriş hem kayıt ("Sign in/up", "Log in or sign up", "Giriş / Kayıt"): e-posta
+# koduyla giriş gibi akışlarda ayrı kayıt sayfası yoktur (gametape.morphik.ai, 24 Ara 2026).
+COMBINED_AUTH_RE = re.compile(
+    r"\b(?:sign|log)\s*-?\s*(?:in|on)\s*(?:/|or|&|\+)\s*(?:sign\s*-?\s*)?up\b"
+    r"|\bsign\s*-?\s*up\s*(?:/|or|&|\+)\s*(?:sign|log)\s*-?\s*in\b"
+    r"|\blog\s*-?\s*in\s*(?:/|or|&)\s*register\b"
+    r"|\bgiris\w*\s*(?:/|veya|ya da|&)\s*kayit",
+)
+
+
+def combined_auth_label(text: str) -> bool:
+    return bool(COMBINED_AUTH_RE.search(fold(text)))
+
+
 def auth_target(url: str) -> str | None:
     """Link hedefi giriş mi kayıt mı? Son yol parçası veya ?mode= değerine göre."""
     parts = urlsplit(url)
@@ -112,6 +126,8 @@ class CtaTargetsLogin(WebCheck):
             target = auth_target(urljoin(home.url, attr(node, "href")))
             if target is None:
                 continue
+            if target == "login" and combined_auth_label(node.text(deep=True, separator=" ")):
+                target = "register"
             any_register = any_register or target == "register"
             if location_of(node) == "nav":
                 header[target] = True

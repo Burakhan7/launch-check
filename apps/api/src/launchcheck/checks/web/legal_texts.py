@@ -111,7 +111,11 @@ def find_placeholders(text: str, client_templates: bool) -> list[Placeholder]:
     covered = " ".join(p.text for p in found)
     found += [Placeholder(t, "contact") for t in _example_domain_tokens(text) if t not in covered]
     found += [Placeholder(m.group(0), "draft") for m in DRAFT_MARKER_RE.finditer(text)]
-    found += [Placeholder(m.group(0), "draft") for m in PLACEHOLDER_WORD_RE.finditer(text)]
+    # "placeholder" kelimesi yalnız kısa öğede yer tutucudur ("Placeholder text"); uzun cümlede
+    # ürün sözcüğüdür ("Map any Airtable field to a template placeholder": docuqueue.com gece
+    # taraması, 24 Ara 2026).
+    if len(text) <= MAX_LITERAL_ELEMENT_CHARS:
+        found += [Placeholder(m.group(0), "draft") for m in PLACEHOLDER_WORD_RE.finditer(text)]
     phrase = _draft_phrase_re()
     if phrase is not None:
         found += [Placeholder(m.group(0), "draft") for m in phrase.finditer(fold(text))]

@@ -75,8 +75,22 @@
   // taraması, 23 Ara 2026: "Open Owner's Manual" alanı ile "BEST 70" yazısı).
   const hotspot = (el) => el.matches(interactive) && !(el.innerText || '').trim()
     && !el.querySelector('img, svg, picture, canvas, video');
+  // Kapalı akordeon cevabı: kendi kutusu tam boyda ama overflow:hidden atası (yüksekliği 0)
+  // onu kesiyor; ekranda görünmez (docuqueue.com SSS, gece taraması 24 Ara 2026).
+  const clippedAway = (el) => {
+    const r = el.getBoundingClientRect();
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const s = style(p);
+      if (!/hidden|clip|auto|scroll/.test(s.overflow + ' ' + s.overflowY)) continue;
+      const pr = p.getBoundingClientRect();
+      const ih = Math.min(r.bottom, pr.bottom) - Math.max(r.top, pr.top);
+      const iw = Math.min(r.right, pr.right) - Math.max(r.left, pr.left);
+      if (ih <= 2 || iw <= 2) return true;
+    }
+    return false;
+  };
   const leaves = all.filter((el) => (ownText(el) || el.matches(interactive)) && readable(el)
-    && !hotspot(el)
+    && !hotspot(el) && !clippedAway(el)
     && visible(el) && !pictureLayer(el) && !fixedLayer(el)
     && !hiddenInDetails(el)).slice(0, 400);
   // Kartın tamamını kaplayan "stretched link" (a.absolute.inset-0) kartın metnini örter ama
