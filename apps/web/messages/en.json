@@ -957,9 +957,9 @@
         "backend_token_mismatch": "Proof found but its value differs.",
         "backend_unreachable": "Couldn't reach the backend. Try again shortly.",
         "http_file_not_found": "We couldn't find the file. Make sure you published it and the address opens.",
-        "http_file_mismatch": "The file is there but its content is different. Copy the content exactly and add nothing else.",
+        "http_file_mismatch": "The file is there but its value isn't this verification's value; it's most likely left from an earlier try. Update the file with the value below and publish.",
         "meta_not_found": "We couldn't find the tag in your home page's source. Make sure it is in the head section and published.",
-        "meta_mismatch": "The tag is there but its value is different. Copy the value exactly.",
+        "meta_mismatch": "The tag is there but its value isn't this verification's value; it's most likely left from an earlier try. Update the tag with the value below and publish.",
         "ownership_redirected_offsite": "The address redirects to another site. Enter the address it redirects to.",
         "ownership_site_unreachable": "We couldn't reach your site. Try again shortly."
       },
@@ -1190,7 +1190,7 @@
         "step2": "Wait for the record to spread",
         "step2Help": "It usually takes a few minutes. You have 24 hours to add it."
       },
-      "statusWaiting": "We'll notice as soon as you add it; keep this page open.",
+      "statusWaiting": "Once you publish the file or tag, this page picks it up by itself.",
       "statusChecking": "Checking…",
       "statusStopped": "Automatic checking stopped. Once you've added it, press Check now.",
       "checkNow": "Check now",
@@ -1224,7 +1224,11 @@
         "cloudflare": "Cloudflare Pages",
         "render": "Render",
         "custom": ""
-      }
+      },
+      "statusEvery": "We check every {seconds} seconds. If you close the page, come back and enter the same address; the value stays the same.",
+      "seenLabel": "On your site",
+      "expectedLabel": "Should be",
+      "remembered": "This browser remembers your verification: enter the same address again and the value stays the same, so you don't have to change the file on your site."
     }
   },
   "Contact": {

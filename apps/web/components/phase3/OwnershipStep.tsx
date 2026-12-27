@@ -7,12 +7,15 @@ import { ApiError } from "@/lib/api";
 import {
   AUTO_CHECK,
   detectPlatform,
+  foundValue,
   hostOf,
   methodError,
   methodsFor,
   nextCheckDelayS,
   type OwnershipMethod,
   type Platform,
+  rememberedVerification,
+  rememberVerification,
   siteFromQuery,
 } from "@/lib/ownership";
 import { type CheckResult, phase3, type VerifyStarted } from "@/lib/phase3";
@@ -95,12 +98,19 @@ export function OwnershipStep({
     setBusy(true);
     setError("");
     try {
-      const data = await phase3.verifyStart(origin, lang);
+      // Aynı adres için önceki doğrulama: değer (token) değişmez, dosya yeniden yazılmaz
+      const data = await phase3.verifyStart(origin, lang, rememberedVerification(origin));
+      rememberVerification(data.origin, data.verification_id);
       setStarted(data);
       setMethod("ai");
       setAttempt(0);
-      setResult(null);
-      setState("idle");
+      if (data.status === "verified") {
+        setResult({ status: "verified", error: null, method: data.method ?? null });
+        setState("verified");
+      } else {
+        setResult(null);
+        setState("idle");
+      }
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) onUnavailable();
       else setError(err instanceof ApiError ? err.message || err.code : String(err));
@@ -167,6 +177,8 @@ export function OwnershipStep({
       ? methodError(method, result.errors, result.error)
       : null;
   const autoStopped = nextCheckDelayS(attempt) === null && state === "idle";
+  const seen = shownError ? foundValue(method, result?.found) : null;
+  const expected = method === "dns" ? (started.dns_record?.value ?? "") : started.http_file.content;
 
   return (
     <section className="flex flex-col gap-5 rounded-3xl border border-line bg-background p-5 sm:p-7">
@@ -221,14 +233,22 @@ export function OwnershipStep({
             ))}
           </div>
           {!started.dns_available && <p className="text-xs text-muted">{t("noDns")}</p>}
+          <p className="text-xs text-muted">{t("remembered")}</p>
           <Instructions method={method} started={started} platform={platform} />
           <StatusBar
             state={state}
             busy={state === "checking"}
             waiting={t("statusWaiting")}
             checkingText={t("statusChecking")}
-            stoppedText={autoStopped ? t("statusStopped") : null}
+            stoppedText={
+              autoStopped ? t("statusStopped") : t("statusEvery", { seconds: AUTO_CHECK.intervalS })
+            }
             errorText={shownError ? (tErr.has(shownError) ? tErr(shownError) : shownError) : null}
+            compare={
+              seen
+                ? { seen, expected, seenLabel: t("seenLabel"), expectedLabel: t("expectedLabel") }
+                : null
+            }
             action={t("checkNow")}
             onCheck={() => void check(false)}
           />
@@ -414,9 +434,11 @@ function StatusBar({
   checkingText,
   stoppedText,
   errorText,
+  compare,
   action,
   onCheck,
 }: {
+  compare: { seen: string; expected: string; seenLabel: string; expectedLabel: string } | null;
   state: CheckState;
   busy: boolean;
   waiting: string;
@@ -437,6 +459,18 @@ function StatusBar({
           <span className="font-medium">{state === "checking" ? checkingText : waiting}</span>
           {stoppedText && <span className="text-muted">{stoppedText}</span>}
           {errorText && <span className="text-sev-high">{errorText}</span>}
+          {compare && (
+            <dl className="mt-1 grid gap-1 text-xs">
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-2">
+                <dt className="shrink-0 font-medium text-muted sm:w-28">{compare.seenLabel}</dt>
+                <dd className="font-mono break-all text-sev-high">{compare.seen}</dd>
+              </div>
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-2">
+                <dt className="shrink-0 font-medium text-muted sm:w-28">{compare.expectedLabel}</dt>
+                <dd className="font-mono break-all text-score-good">{compare.expected}</dd>
+              </div>
+            </dl>
+          )}
         </div>
       </div>
       <button type="button" onClick={onCheck} disabled={busy} className={SECONDARY}>

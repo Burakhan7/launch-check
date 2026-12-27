@@ -28,6 +28,10 @@ export interface VerifyStarted {
   http_file: { url: string; path: string; content: string };
   meta_tag: { name: string; content: string; html: string };
   expires_at: string;
+  /** Bu tarayıcının önceki doğrulaması hâlâ geçerliyse "verified" (adım atlanır). */
+  status?: string;
+  method?: string | null;
+  ownership_expires_at?: string | null;
 }
 
 export interface CheckResult {
@@ -36,6 +40,8 @@ export interface CheckResult {
   /** Yöntem → hata kodu (http_file, meta_tag, dns_txt). Yalnızca sahiplik kontrolünde. */
   errors?: Record<string, string>;
   method?: string | null;
+  /** Değer farklıysa sitede görülen değer (yöntem → değer). */
+  found?: Record<string, string>;
 }
 
 export interface BackendStarted {
@@ -211,8 +217,11 @@ export function sessionsReady(setup: SessionSetup | null): boolean {
 }
 
 export const phase3 = {
-  verifyStart: (origin: string, lang: string) =>
-    post<VerifyStarted>("/verify/start", lang, { origin }),
+  verifyStart: (origin: string, lang: string, previousId?: string | null) =>
+    post<VerifyStarted>("/verify/start", lang, {
+      origin,
+      ...(previousId ? { previous_verification_id: previousId } : {}),
+    }),
   verifyCheck: (id: string, lang: string) =>
     post<CheckResult>("/verify/check", lang, { verification_id: id }),
   backendStart: (verificationId: string, kind: BackendKind, ref: string, lang: string) =>

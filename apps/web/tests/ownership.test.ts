@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   AUTO_CHECK,
   detectPlatform,
+  foundValue,
   methodError,
   methodsFor,
   nextCheckDelayS,
+  originKey,
+  rememberedVerification,
+  rememberVerification,
   siteFromQuery,
 } from "@/lib/ownership";
 
@@ -49,5 +53,38 @@ describe("Faz 3 sahiplik adımı", () => {
     expect(siteFromQuery("?site=https%3A%2F%2Fapi.siten.com")).toBe("https://api.siten.com");
     expect(siteFromQuery("?site=javascript:alert(1)")).toBe("");
     expect(siteFromQuery("")).toBe("");
+  });
+});
+
+describe("Faz 3 doğrulamasını hatırlama", () => {
+  function memoryStorage(): Storage {
+    const data = new Map<string, string>();
+    return {
+      get length() {
+        return data.size;
+      },
+      clear: () => data.clear(),
+      getItem: (key) => data.get(key) ?? null,
+      key: (i) => Array.from(data.keys())[i] ?? null,
+      removeItem: (key) => void data.delete(key),
+      setItem: (key, value) => void data.set(key, value),
+    };
+  }
+
+  it("aynı adresin farklı yazılışlarında aynı doğrulamayı bulur", () => {
+    const storage = memoryStorage();
+    rememberVerification("https://sonoyun.space", "id-1", storage);
+    expect(rememberedVerification("sonoyun.space", storage)).toBe("id-1");
+    expect(rememberedVerification("https://SONOYUN.space/tr?x=1", storage)).toBe("id-1");
+    expect(rememberedVerification("https://baska.com", storage)).toBeNull();
+    expect(originKey("x.lovable.app/giris")).toBe("https://x.lovable.app");
+  });
+
+  it("sitede görülen değeri seçili yönteme göre verir", () => {
+    const found = { http_file: "lc_verify_eski" };
+    expect(foundValue("file", found)).toBe("lc_verify_eski");
+    expect(foundValue("ai", found)).toBe("lc_verify_eski");
+    expect(foundValue("meta", found)).toBeNull();
+    expect(foundValue("dns", undefined)).toBeNull();
   });
 });

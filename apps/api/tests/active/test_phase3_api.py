@@ -154,6 +154,61 @@ async def test_verify_check_reports_each_method(
     }
 
 
+async def test_restart_keeps_token_for_the_same_browser(
+    p3: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Doğrulamayı yeniden başlatmak token'ı değiştirmez (dosya her denemede güncellenmesin);
+    yalnızca önceki doğrulamanın kimliğini bilen tarayıcı için, aynı adreste."""
+    first = await start(p3)
+    again = await p3.post(
+        "/api/phase3/verify/start",
+        json={"origin": "https://siten.com", "previous_verification_id": first["verification_id"]},
+    )
+    assert again.status_code == 201
+    body = again.json()
+    assert body["verification_id"] == first["verification_id"]
+    assert body["http_file"]["content"] == first["http_file"]["content"]
+    assert body["status"] == "pending"
+    # Kimliği olmayan biri (aynı adres) yeni token alır: sitedeki token'la kayıt doğrulatamaz
+    stranger = await start(p3)
+    assert stranger["http_file"]["content"] != first["http_file"]["content"]
+    # Başka adres için önceki kimlik kullanılmaz
+    other = await p3.post(
+        "/api/phase3/verify/start",
+        json={"origin": "https://baska.com", "previous_verification_id": first["verification_id"]},
+    )
+    assert other.json()["verification_id"] != first["verification_id"]
+
+
+async def test_restart_after_verification_skips_the_step(
+    p3: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = await start(p3)
+    serve_proof(monkeypatch, {first["http_file"]["url"]: (200, first["http_file"]["content"])})
+    vid = first["verification_id"]
+    await p3.post("/api/phase3/verify/check", json={"verification_id": vid})
+    again = await p3.post(
+        "/api/phase3/verify/start",
+        json={"origin": "siten.com", "previous_verification_id": vid},
+    )
+    body = again.json()
+    assert body["status"] == "verified" and body["method"] == "http_file"
+    assert body["ownership_expires_at"] is not None
+
+
+async def test_verify_check_shows_found_value(
+    p3: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = await start(p3)
+    serve_proof(monkeypatch, {data["http_file"]["url"]: (200, "lc_verify_eski_deger")})
+    response = await p3.post(
+        "/api/phase3/verify/check", json={"verification_id": data["verification_id"]}
+    )
+    body = response.json()
+    assert body["error"] == "http_file_mismatch"
+    assert body["found"] == {"http_file": "lc_verify_eski_deger"}
+
+
 async def test_verify_check_wrong_token_stays_pending(p3: AsyncClient) -> None:
     data = await start(p3)
     app.state.phase3_dns.records["_launchcheck.siten.com"] = ["launchcheck-verify=lc_verify_x"]
@@ -164,6 +219,7 @@ async def test_verify_check_wrong_token_stays_pending(p3: AsyncClient) -> None:
         "status": "pending",
         "error": "token_mismatch",
         "errors": {"dns_txt": "token_mismatch"},
+        "found": {},
         "method": None,
         "ownership_expires_at": None,
     }

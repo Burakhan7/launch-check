@@ -75,8 +75,14 @@ def _looks_like_html(body: str) -> bool:
     return body.lstrip()[:1] == "<"
 
 
-async def check_file(get: ProofGet, origin: str, token: str) -> str | None:
-    """None: dosya tam olarak token'ı içeriyor."""
+FOUND_MAX_CHARS = 120
+
+
+async def check_file(
+    get: ProofGet, origin: str, token: str, found: dict[str, str] | None = None
+) -> str | None:
+    """None: dosya tam olarak token'ı içeriyor. Değer farklıysa `found`'a dosyada görülen yazılır
+    (arayüz "dosyada bulunan / olması gereken" gösterir; sitenin herkese açık içeriği)."""
     result = await fetch_same_origin(get, origin, FILE_PATH)
     if isinstance(result, str):
         return result
@@ -86,7 +92,11 @@ async def check_file(get: ProofGet, origin: str, token: str) -> str | None:
     if len(body.encode()) > FILE_MAX_BYTES or _looks_like_html(body):
         # SPA her yola index.html döndürür: dosya aslında yok
         return FILE_NOT_FOUND
-    return None if body.strip() == token else FILE_MISMATCH
+    if body.strip() == token:
+        return None
+    if found is not None:
+        found[METHOD_FILE] = body.strip()[:FOUND_MAX_CHARS]
+    return FILE_MISMATCH
 
 
 class _HeadMeta(HTMLParser):
@@ -127,7 +137,9 @@ def head_meta_values(html: str) -> list[str]:
     return parser.values
 
 
-async def check_meta(get: ProofGet, origin: str, token: str) -> str | None:
+async def check_meta(
+    get: ProofGet, origin: str, token: str, found: dict[str, str] | None = None
+) -> str | None:
     """None: ana sayfanın ham HTML'inde, `<head>` içinde doğru meta etiketi var."""
     result = await fetch_same_origin(get, origin, "/")
     if isinstance(result, str):
@@ -138,17 +150,23 @@ async def check_meta(get: ProofGet, origin: str, token: str) -> str | None:
     values = head_meta_values(body)
     if not values:
         return META_NOT_FOUND
-    return None if token in values else META_MISMATCH
+    if token in values:
+        return None
+    if found is not None:
+        found[METHOD_META] = values[0][:FOUND_MAX_CHARS]
+    return META_MISMATCH
 
 
 CHECKS = {METHOD_FILE: check_file, METHOD_META: check_meta}
 
 
-async def check_http(get: ProofGet, origin: str, token: str) -> tuple[str | None, dict[str, str]]:
+async def check_http(
+    get: ProofGet, origin: str, token: str, found: dict[str, str] | None = None
+) -> tuple[str | None, dict[str, str]]:
     """Sırayla dosya ve meta etiketi. (tutan yöntem ya da None, yöntem → hata kodu)."""
     errors: dict[str, str] = {}
     for method, check in CHECKS.items():
-        error = await check(get, origin, token)
+        error = await check(get, origin, token, found)
         if error is None:
             return method, errors
         errors[method] = error

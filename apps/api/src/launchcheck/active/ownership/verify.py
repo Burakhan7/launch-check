@@ -91,10 +91,12 @@ async def verify(
     dns: DnsClient,
     http_get: ProofGet | None = None,
     details: dict[str, str] | None = None,
+    found: dict[str, str] | None = None,
 ) -> str | None:
     """Bekleyen doğrulamayı kontrol eder ve kaydı günceller. Hata kodu ya da None (doğrulandı).
     `details` verilirse yöntem → hata kodu ile doldurulur (arayüz her sekmede kendi hatasını
-    gösterir). `http_get` yoksa yalnızca DNS denenir."""
+    gösterir). `found`: değer farklıysa sitede görülen değer (yöntem → değer). `http_get` yoksa
+    yalnızca DNS denenir."""
     now = utcnow()
     if verification.status == OwnershipStatus.VERIFIED:
         return None
@@ -104,7 +106,7 @@ async def verify(
     errors: dict[str, str] = {}
     method: str | None = None
     if http_get is not None:
-        method, errors = await check_http(http_get, verification.origin, verification.token)
+        method, errors = await check_http(http_get, verification.origin, verification.token, found)
     if method is None and dns_available(verification.origin):
         result = await lookup_token(dns, verification.registrable_domain, verification.token)
         if result.error is None:
@@ -121,6 +123,17 @@ async def verify(
     verification.verified_at = now
     verification.method = method
     return None
+
+
+def renew(verification: OwnershipVerification, verify_ttl_h: int) -> None:
+    """Aynı tarayıcı aynı adres için doğrulamayı yeniden başlatınca token değişmez: kullanıcı
+    dosyayı/etiketi/kaydı her denemede güncellemek zorunda kalmaz. Kayıt yeniden "bekliyor"a
+    döner. Doğrulama kimliği (sır, yalnızca o tarayıcıda) şarttır; herkese açık token yetmez,
+    yoksa başkası sitedeki token'la kendi kaydını doğrulatabilirdi."""
+    verification.status = OwnershipStatus.PENDING
+    verification.verified_at = None
+    verification.method = METHOD_DNS
+    verification.expires_at = utcnow() + timedelta(hours=verify_ttl_h)
 
 
 def ownership_expires_at(verification: OwnershipVerification, ttl_h: int) -> datetime | None:
