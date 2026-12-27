@@ -61,7 +61,7 @@ varsa skor en fazla 20.
 
 ## 4. Akış ve API (`/api/phase3`)
 
-1. `POST /verify/start` → `POST /verify/check`: DNS TXT `_launchcheck.<kayıtlı alan>` ile sahiplik.
+1. `POST /verify/start` → `POST /verify/check`: DNS TXT `_launchcheck.<kayıtlı alan>`, `/.well-known/launchcheck.txt` dosyası ya da ana sayfada `launchcheck-verification` meta etiketi ile sahiplik (2026-12-27; HTTP yöntemleri yalnız o host'u kapsar, ortak barındırma da doğrulanabilir).
    Kanıt 24 saat bekler, doğrulanan sahiplik 168 saat geçerli.
 2. `POST /backends/start` → `/backends/check`: isteğe bağlı. Supabase'te GET ile çağrılan
    `launchcheck_verify` SQL fonksiyonu, Firebase'te Hosting'deki bir dosya. Okuma testleri için

@@ -919,7 +919,7 @@
     "unavailable": "Aktif güvenlik testi henüz açık değil.",
     "setup": {
       "title": "Aktif güvenlik testi",
-      "intro": "Sitene, açıkları bulmak için gerçek istekler gönderiyoruz. Bunun için önce sitenin sana ait olduğunu doğrulaman ve testlere onay vermen gerekiyor.",
+      "intro": "Sitene gerçek istekler göndererek açıkları kendimiz deniyoruz. Başlamadan önce sitenin sana ait olduğunu kanıtlaman ve testlere onay vermen gerekiyor.",
       "step": "Adım {n}",
       "steps": {
         "site": "Site sahipliği",
@@ -927,18 +927,9 @@
         "sessions": "Test kapsamı",
         "consent": "Onay"
       },
-      "originLabel": "Sitenin adresi",
-      "originPlaceholder": "https://siten.com",
-      "start": "Doğrulamayı başlat",
-      "dnsTitle": "Bu DNS kaydını ekle",
-      "dnsHelp": "Alan adını yönettiğin yerde (Cloudflare, GoDaddy, Natro...) şu TXT kaydını ekle. Eklemek için 24 saatin var; kaydın yayılması birkaç dakika sürebilir.",
-      "host": "Ad (Name / Host)",
-      "type": "Tür",
       "value": "Değer",
       "check": "Kontrol et",
       "checking": "Kontrol ediliyor…",
-      "checkWait": "Kaydı ekle, {seconds} sn sonra kontrol edebilirsin",
-      "verified": "Site sahipliği doğrulandı.",
       "next": "Devam",
       "backendsIntro": "Siten Supabase veya Firebase kullanıyorsa, o projenin de sana ait olduğunu ayrıca kanıtlarsan veritabanı kurallarını da test ederiz. Kanıt vermezsen bu testler 'atlandı' olur. Bu adım isteğe bağlı.",
       "supabase": "Supabase projesi ekle",
@@ -964,10 +955,24 @@
         "anon_key_required": "Kontrol için anon anahtarı gerekli.",
         "backend_proof_missing": "Kanıt bulunamadı (fonksiyon ya da dosya yok).",
         "backend_token_mismatch": "Kanıt bulundu ama değeri farklı.",
-        "backend_unreachable": "Backend'e ulaşılamadı. Birazdan tekrar dene."
+        "backend_unreachable": "Backend'e ulaşılamadı. Birazdan tekrar dene.",
+        "http_file_not_found": "Dosyayı bulamadık. Yayınladığından ve adresin açıldığından emin ol.",
+        "http_file_mismatch": "Dosya var ama içeriği farklı. İçeriği birebir kopyala, başka bir şey ekleme.",
+        "meta_not_found": "Ana sayfanın kaynağında etiketi bulamadık. Etiketin head bölümünde olduğundan ve yayınlandığından emin ol.",
+        "meta_mismatch": "Etiket var ama değeri farklı. Değeri birebir kopyala.",
+        "ownership_redirected_offsite": "Adres başka bir siteye yönlendiriyor. Yönlendirmenin gittiği adresi gir.",
+        "ownership_site_unreachable": "Sitene ulaşamadık. Birazdan tekrar dene."
       },
       "copy": "Kopyala",
-      "copied": "Kopyalandı"
+      "copied": "Kopyalandı",
+      "eyebrow": "Faz 3 · Aktif güvenlik testi",
+      "facts": {
+        "setupTime": "Kurulum birkaç dakika",
+        "abortAnytime": "Taramayı istediğin an durdurabilirsin",
+        "writesOptional": "Yazma testlerini kapatabilirsin"
+      },
+      "progress": "Kurulum adımları",
+      "stepOf": "Adım {n}/{total}"
     },
     "report": {
       "title": "Aktif güvenlik testi raporu",
@@ -1097,7 +1102,10 @@
       "advancedNeedsCheckUrl": "Bu yöntemler için önce aşağıdaki \"Gelişmiş: giriş yapmışken açılan adres\" alanını doldur.",
       "providerTitle": "Uygulamanın giriş servisi",
       "providerHelp": "Web giriş sayfası olmayan mobil uygulamalar için. Uygulaman Firebase Auth ya da Supabase Auth ile e-posta + parola kullanıyorsa, test hesabının bilgilerini ver; giriş token'ını biz alırız.",
-      "provider": { "firebase": "Firebase Auth", "supabase": "Supabase Auth" },
+      "provider": {
+        "firebase": "Firebase Auth",
+        "supabase": "Supabase Auth"
+      },
       "providerUrlLabel": "Supabase proje adresi",
       "providerKeyFirebase": "Firebase Web API anahtarı (google-services.json'daki AIza… değeri)",
       "providerKeySupabase": "Supabase anon (herkese açık) anahtarı",
@@ -1114,6 +1122,108 @@
       "account": {
         "a": "A hesabı",
         "b": "B hesabı"
+      }
+    },
+    "ownership": {
+      "siteTitle": "Hangi siteyi test edelim?",
+      "siteHelp": "Kendi alan adın olur, x.lovable.app ya da x.vercel.app gibi bir adres de olur.",
+      "siteLabel": "Sitenin adresi",
+      "sitePlaceholder": "https://siten.com",
+      "siteSubmit": "Devam et",
+      "whyTitle": "Neden sahiplik kanıtı istiyoruz?",
+      "whyBody": "Aktif test siteye gerçek istekler gönderir. Başkasının sitesine izinsiz test yapılmasını önlemek için sitenin sana ait olduğunu kanıtlamanı istiyoruz; Detectify, Invicti ve Snyk gibi araçlar da aynısını yapar. Eklediğin dosyayı, etiketi ya da kaydı tarama bitince silebilirsin.",
+      "changeSite": "Adresi değiştir",
+      "chooseTitle": "Sahipliği nasıl kanıtlamak istersin?",
+      "chooseHelp": "Birini yapman yeter. Hangisini yaptıysan biz onu buluruz.",
+      "recommended": "Önerilen",
+      "noDns": "Bu adres ortak bir barındırma alan adında, DNS'i sana ait değil. Bu yüzden DNS yolu yok; diğer üçü çalışır.",
+      "methods": {
+        "ai": {
+          "title": "AI aracına yapıştır",
+          "time": "Yaklaşık 1 dakika",
+          "description": "Lovable, Bolt, Cursor ya da v0'a tek bir prompt yapıştır, değişikliği o yapsın."
+        },
+        "file": {
+          "title": "Dosya ekle",
+          "time": "Yaklaşık 2 dakika",
+          "description": "Sitene içinde tek satır olan küçük bir metin dosyası koy."
+        },
+        "meta": {
+          "title": "Meta etiketi ekle",
+          "time": "Yaklaşık 2 dakika",
+          "description": "Ana sayfanın en üstüne tek satırlık bir etiket ekle."
+        },
+        "dns": {
+          "title": "DNS kaydı ekle",
+          "time": "5 ile 30 dakika",
+          "description": "Alan adını yönettiğin yerde bir TXT kaydı ekle. Alt alan adlarını da kapsar."
+        }
+      },
+      "prompt": "Projeme Launch Check sahiplik doğrulaması ekle ve başka hiçbir şeyi değiştirme:\n1. Sitenin kök adresinden yayınlanan klasörde (çoğu projede public) şu dosyayı oluştur: {path}\n   Dosyanın içeriği yalnızca şu tek satır olsun: {token}\n2. Ana sayfanın {head} bölümüne şu etiketi ekle: {meta}\nSonra değişikliği yayınla.",
+      "ai": {
+        "step1": "Bu prompt'u AI aracına yapıştır",
+        "step2": "Değişikliği yayınla",
+        "step2Help": "Önizleme yetmez; değişiklik sitenin yayındaki adresinde görünmeli.",
+        "step2HelpPlatform": "{platform} projesini yeniden yayınla. Önizleme yetmez; değişiklik yayındaki adreste görünmeli.",
+        "step3": "Gerisini biz yapıyoruz: birkaç saniyede bir kontrol ediyoruz"
+      },
+      "file": {
+        "step1": "Projende bu yolda bir dosya oluştur",
+        "path": "Dosya yolu",
+        "pathHelp": "Çoğu projede public klasörü sitenin köküdür. Senin projende farklıysa, dosya aşağıdaki adreste açılacak şekilde koy.",
+        "step2": "Dosyaya yalnızca bu satırı yaz",
+        "content": "İçerik",
+        "step3": "Yayınla; dosya şu adreste açılmalı",
+        "url": "Adres"
+      },
+      "meta": {
+        "step1": "Ana sayfanın {head} bölümüne bu satırı ekle",
+        "tag": "Etiket",
+        "step2": "Yayınla",
+        "step2Help": "Etiket sayfanın kaynağında görünmeli. JavaScript ile sonradan eklenen etiketi göremiyoruz."
+      },
+      "dns": {
+        "step1": "Alan adını yönettiğin yerde (Cloudflare, GoDaddy, Natro...) bu TXT kaydını ekle",
+        "host": "Ad (Name / Host)",
+        "type": "Tür",
+        "value": "Değer",
+        "step2": "Kaydın yayılmasını bekle",
+        "step2Help": "Genelde birkaç dakika sürer. Eklemek için 24 saatin var."
+      },
+      "statusWaiting": "Eklediğinde kendimiz fark edeceğiz, bu sayfayı açık bırak.",
+      "statusChecking": "Kontrol ediliyor…",
+      "statusStopped": "Otomatik kontrol durdu. Ekledikten sonra Şimdi kontrol et düğmesine bas.",
+      "checkNow": "Şimdi kontrol et",
+      "restart": "Doğrulamayı yeniden başlat",
+      "verifiedTitle": "Site sahipliği doğrulandı",
+      "verifiedBody": "{method} kanıtladın. Bu doğrulama 7 gün geçerli; eklediğin şeyi bu süre boyunca kaldırma.",
+      "verifiedBy": {
+        "http_file": "Sahipliği dosyayla",
+        "meta_tag": "Sahipliği meta etiketiyle",
+        "dns_txt": "Sahipliği DNS kaydıyla"
+      },
+      "continue": "Devam et",
+      "platform": {
+        "lovable": "Lovable'da yayında",
+        "vercel": "Vercel'de yayında",
+        "netlify": "Netlify'da yayında",
+        "firebase": "Firebase Hosting'de yayında",
+        "replit": "Replit'te yayında",
+        "github": "GitHub Pages'te yayında",
+        "cloudflare": "Cloudflare Pages'te yayında",
+        "render": "Render'da yayında",
+        "custom": "Kendi alan adın"
+      },
+      "platformName": {
+        "lovable": "Lovable",
+        "vercel": "Vercel",
+        "netlify": "Netlify",
+        "firebase": "Firebase",
+        "replit": "Replit",
+        "github": "GitHub Pages",
+        "cloudflare": "Cloudflare Pages",
+        "render": "Render",
+        "custom": ""
       }
     }
   },

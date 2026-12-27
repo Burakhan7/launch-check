@@ -1463,3 +1463,13 @@ Yerel stack (Faz 3 + Seviye B açık, kasa anahtarı, worker-active + worker-dee
 - Ortam uyuşmazlığı (sitede çalışan adres, APK'da `10.0.2.2` / yerel ağ / `staging-api`) haritanın en üstünde durur. Ortak backend tek satırda "ikisinde"dir. Yalnızca APK'da görülen anahtar türü maskesiz ve tam secret olmadan, tür + taraf olarak yazılır. APK satırı "statik analiz" der; APK üzerinde Faz 3 testi yoktur.
 - C7(b) açık kalır: başka alan adındaki API'ye hâlâ test gitmez.
 
+
+## 2026-12-27 — Faz 3 sahiplik: dosya ve meta etiketi
+
+- DNS TXT'nin yanına iki yol geldi: `https://<host>/.well-known/launchcheck.txt` dosyası (gövde, boşluklar kırpılınca, tam olarak token; 512 bayttan uzun ya da HTML gövde dosya sayılmaz) ve ana sayfanın sunucudan gelen ham HTML'inde `<head>` içindeki `<meta name="launchcheck-verification">`. Üçü aynı token'ı kullanır; "Kontrol et" önce HTTP yollarına, sonra DNS'e bakar ve tutan yöntem `ownership_verifications.method`'a yazılır. Migration yok; sütun vardı.
+- Neden: rakiplerin neredeyse hepsi (Detectify, Snyk API & Web/Probely, Invicti, Astra, Aikido, ZeroThreat, AWS Security Agent) dosya ve/veya meta etiketi sunuyor. Vibe coder için DNS paneli en ağır adımdı; dosya/etiket AI aracına tek prompt'la eklenir.
+- Ortak barındırma (x.vercel.app, x.lovable.app; PSL private) artık reddedilmez. DNS'i platforma ait olduğu için orada DNS hiç denenmez ve sunulmaz; `registrable_domain` host'un kendisidir.
+- HTTP ile kanıtlanan sahiplik yalnızca o host'u kapsar. 2026-12-03'teki "DNS sahibi alt alan adlarının da sahibidir" istisnası yalnızca `dns_txt` yönteminde geçerlidir: bütün alt alan adı kararları `OwnershipVerification.subdomain_root` üzerinden geçer, HTTP yöntemlerinde boştur. Bir host'a içerik koyabilmek aynı alan adındaki başka host'ların sahibi olmak demek değildir (ortak barındırmada başka müşterilerin host'ları).
+- Yönlendirme yalnızca aynı origin içinde (en fazla 3) izlenir. Başka host'a yönlendiren adres doğrulanmaz: başkasının sitesine yönlendiren bir site kanıt üretemesin.
+- Yeniden doğrulama (tarama başı ve `phase3_reverify_interval_s`) tutan yöntemle yapılır. HTTP yönteminde istek taramanın egress proxy'sinden (kapsam = yalnız doğrulanmış origin) gider ve denetim kaydına yazılır. Dosya/etiket kaldırılırsa ya da değişirse tarama `ownership_revoked` ile durur; siteye ulaşılamazsa `ownership_unconfirmed`.
+- Arayüz: sahiplik adımı yöntem kartları (AI aracına yapıştır önerilen, dosya, meta etiketi, DNS), adım adım talimat ve otomatik kontrolle yeniden yazıldı. Otomatik kontrol 20 sn sonra başlar, 15 sn arayla en fazla 20 kez dener (saatlik 30 kontrol sınırının altında). Rapordaki "doğrula" linki adresi `?site=` ile taşır.
