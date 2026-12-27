@@ -494,6 +494,26 @@ async def test_failed_requests_logged_out_session_401_ignored(path: str) -> None
     assert await run(FailedRequests, ctx(page("/app", failures=failures))) == []
 
 
+# bankstatementconverteronline.com ve booknomics.com gece taraması (25 Ara 2026): Cloudflare Web
+# Analytics beacon'ı, AdSense ölçümü ve üyeye özel içeriğin giriş yapmamış ziyaretçiye 401'i.
+async def test_failed_requests_analytics_ads_and_paywall_ignored() -> None:
+    failures = [
+        NetworkFailure("https://cloudflareinsights.com/cdn-cgi/rum", "xhr", None, "cors"),
+        NetworkFailure(
+            "https://ep1.adtrafficquality.google/getconfig/sodar", "xhr", None, "network"
+        ),
+        NetworkFailure(SITE + "/api/premium-summary/6c70c888", "fetch", 401, "http_4xx"),
+        NetworkFailure(SITE + "/api/members-only/feed", "fetch", 403, "http_4xx"),
+    ]
+    assert await run(FailedRequests, ctx(page("/books/a", failures=failures))) == []
+
+
+async def test_failed_requests_premium_500_still_found() -> None:
+    failures = [NetworkFailure(SITE + "/api/premium-summary/6c70c888", "fetch", 500, "http_5xx")]
+    (f,) = await run(FailedRequests, ctx(page("/books/a", failures=failures)))
+    assert f.severity == Severity.HIGH
+
+
 async def test_failed_requests_other_401_and_session_500_still_found() -> None:
     failures = [
         NetworkFailure(SITE + "/api/items", "fetch", 401, "http_4xx"),

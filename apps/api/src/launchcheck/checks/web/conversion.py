@@ -46,6 +46,20 @@ COMBINED_AUTH_RE = re.compile(
 )
 
 
+# İndirilen uygulama (kurulum dosyası veya mağaza linki): giriş yolu, kayıt değil indirme ile
+# başlar; "kayıt yolu yok" demek yanlış olur (stylus.dev gece taraması, 25 Ara 2026).
+INSTALLER_EXT = (".dmg", ".exe", ".msi", ".pkg", ".deb", ".rpm", ".appimage", ".apk", ".msix")
+STORE_HOSTS = ("apps.apple.com", "play.google.com", "apps.microsoft.com", "flathub.org")
+
+
+def is_download_product(tree: LexborHTMLParser) -> bool:
+    for node in tree.css("a[href]"):
+        parts = urlsplit(attr(node, "href"))
+        if parts.path.lower().endswith(INSTALLER_EXT) or (parts.hostname or "") in STORE_HOSTS:
+            return True
+    return False
+
+
 def combined_auth_label(text: str) -> bool:
     return bool(COMBINED_AUTH_RE.search(fold(text)))
 
@@ -146,6 +160,8 @@ class CtaTargetsLogin(WebCheck):
             "cta_counts": counts,
         }
         if not any_register and not _has_signup_form(ctx):
+            if is_download_product(tree):
+                return []
             evidence["no_register_path"] = True  # davetli/kapalı beta olabilir
             return [self.finding(evidence, severity=Severity.INFO)]
         total = counts["login"] + counts["register"]

@@ -29,8 +29,19 @@ SESSION_PATH_RE = re.compile(
 )
 
 
+# Üyeye özel içerik uç noktası giriş yapmamış ziyaretçiye 401/402/403 döner: ödeme duvarıdır
+# (booknomics.com gece taraması, 25 Ara 2026: /api/premium-summary/<id> 401).
+PAYWALL_PATH_RE = re.compile(
+    r"/(?:premium|paid|paywall|subscriber|members?[-_]only|pro[-_]content|locked)(?:[-_/]|$)",
+    re.IGNORECASE,
+)
+
+
 def _logged_out_answer(url: str, status: int | None) -> bool:
-    return status == 401 and bool(SESSION_PATH_RE.search(urlsplit(url).path))
+    path = urlsplit(url).path
+    if status == 401 and SESSION_PATH_RE.search(path):
+        return True
+    return status in (401, 402, 403) and bool(PAYWALL_PATH_RE.search(path))
 
 
 def _host_in(host: str, hosts: list[str]) -> bool:

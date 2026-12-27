@@ -750,6 +750,11 @@ class Settings(BaseSettings):
             "tiktok.com",
             "linkedin.com",
             "sentry.io",
+            # Cloudflare Web Analytics beacon'ı ve AdSense'in reklam kalitesi ölçümü (sodar):
+            # bankstatementconverteronline.com ve booknomics.com gece taraması, 25 Ara 2026
+            "cloudflareinsights.com",
+            "adtrafficquality.google",
+            "googlesyndication.com",
         ]
     )
     # web.render.failed_requests / js_runtime_errors: bot doğrulama servisleri (Cloudflare

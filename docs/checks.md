@@ -67,7 +67,7 @@ Kaçırabilir: JS ile tıklama dinleyicisi eklenmiş (HTML'de iz bırakmayan) ö
 ## web.conversion.cta_targets_login
 
 Yakalar: ana sayfada link hedeflerini son yol parçası veya ?mode= değerine göre giriş/kayıt olarak sınıflandırıp menüde sadece giriş olmasını, son section'daki ilk CTA'nın girişe gitmesini veya belirgin CTA'ların (btn/cta/primary class'lı, hero ve son section linkleri) çoğunun girişe gitmesini; hiç kayıt yolu ve kayıt formu yoksa info.
-Metni hem giriş hem kayıt diyen link ("Sign in/up", "Log in or sign up", "Giriş / Kayıt") kayıt yolu sayılır.
+Metni hem giriş hem kayıt diyen link ("Sign in/up", "Log in or sign up", "Giriş / Kayıt") kayıt yolu sayılır; ana sayfada kurulum dosyası (.dmg/.exe/.deb...) veya uygulama mağazası linki varsa (indirilen uygulama) "kayıt yolu yok" bulgusu üretilmez.
 Kaçırabilir: giriş ve kaydı aynı sayfada sekme olarak sunan siteler (/auth gibi nötr yollar sınıflandırılmaz) ve CTA'ları JS ile yönlendiren butonlar.
 
 ## web.conversion.empty_public_listing
@@ -177,7 +177,7 @@ Kaçırabilir: sadece kullanıcı etkileşiminden (tıklama, form) sonra oluşan
 
 ### web.render.failed_requests
 Yakalar: sitenin kendi alan adına giden 4xx/5xx ve ağ hataları, herhangi bir host'a giden fetch/xhr (API) hataları, CORS hataları (console mesajıyla eşleştirilir); API isteği başarısızsa high.
-Oturum/kimlik uç noktalarının (`/session`, `/me`, `/auth`, `/user`...) giriş yapılmadan verdiği 401 sayılmaz.
+Oturum/kimlik uç noktalarının (`/session`, `/me`, `/auth`, `/user`...) giriş yapılmadan verdiği 401 ve üyeye özel içerik uç noktalarının (`/premium`, `/members-only`...) 401/402/403'ü sayılmaz; Cloudflare Web Analytics ve AdSense ölçüm istekleri de ölçüm servisi sayılır.
 Kaçırabilir: oturum gerektiren diğer API'ler (giriş yapılmadığı için 401 normaldir ve 4xx olarak görünür; yanlış pozitif olabilir), ölçüm/reklam servisleri ve bot doğrulama servisleri (Cloudflare Turnstile, hCaptcha; bilinçli olarak hariç), görseller (broken_images'ın işi), bizim proxy'mizin engellediği iç adresler.
 
 ### web.render.spa_deep_link_404
@@ -197,11 +197,11 @@ Yakalar: 320/375 px'te layout viewport genişliği (`clientWidth`) 4 px'ten fazl
 Kaçırabilir: sadece etkileşimle açılan öğelerin taşması; viewport etiketi olmayan sayfalar (sayfa 980 px'te çizilir, viewport_missing'in konusu).
 
 ### web.mobile.overlapping_elements
-Yakalar: kendi metni olan veya metinli etkileşimli görünür öğelerden ikisinin kesişimi küçük olanın alanının yarısından fazlaysa (iç içe öğeler, fixed/sticky katmanlar, `aria-hidden`/`role=img`/`svg` içindeki metin, metni boş link/düğme, kapalı `<details>` içeriği, yüksekliği 0 olan `overflow:hidden` kutunun kestiği kapalı akordeon cevapları, aynı metnin aynı yerdeki iki kopyası, harf/rakam içermeyen etiketler, görünür metni ve resmi olmayan tıklama alanları ve kartının %80+'ını kaplayan mutlak konumlu "stretched link" ile kart içeriği hariç; satır içi öğede satır kutuları ayrı ayrı, etkileşimsiz öğede kendi metin satırlarının kutuları karşılaştırılır); aynı öğe çifti tüm sayfalarda bir kez sayılır.
+Yakalar: kendi metni olan veya metinli etkileşimli görünür öğelerden ikisinin kesişimi küçük olanın alanının yarısından fazlaysa (iç içe öğeler, fixed/sticky katmanlar, `aria-hidden`/`role=img`/`svg` içindeki metin, metni boş link/düğme, kapalı `<details>` içeriği, yüksekliği 0 olan `overflow:hidden` kutunun kestiği kapalı akordeon cevapları, ölçüm anında süren (sonlu) animasyonlardaki öğeler; tek satıra kesilen (truncate/line-clamp) metin kendi kutusuyla sınırlanır; aynı metnin aynı yerdeki iki kopyası, harf/rakam içermeyen etiketler, görünür metni ve resmi olmayan tıklama alanları ve kartının %80+'ını kaplayan mutlak konumlu "stretched link" ile kart içeriği hariç; satır içi öğede satır kutuları ayrı ayrı, etkileşimsiz öğede kendi metin satırlarının kutuları karşılaştırılır); aynı öğe çifti tüm sayfalarda bir kez sayılır.
 Kaçırabilir: metni görsel olarak üst üste binen ama kutuları kesişmeyen durumlar (ör. negatif harf aralığı); bilinçli tasarlanmış üst üste rozetler yanlış pozitif olabilir.
 
 ### web.mobile.cta_below_fold
-Yakalar: mobil ana sayfada menü dışındaki ilk "btn/cta/primary" sınıflı veya hero içindeki eylem öğesinin üst kenarı ilk ekranın altındaysa.
+Yakalar: mobil ana sayfada menü dışındaki ilk "btn/cta/primary" sınıflı veya hero içindeki eylem öğesinin üst kenarı ilk ekranın altındaysa (ilk ekrandaki bir öğeye geri dönen `#` linkleri aday sayılmaz).
 Kaçırabilir: CTA'sı bu sınıf adlarını kullanmayan ve hero dışında duran sayfalar (CTA bulunamazsa bulgu üretilmez).
 
 ### web.mobile.tap_targets_small

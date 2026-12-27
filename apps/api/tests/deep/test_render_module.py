@@ -143,6 +143,18 @@ def test_plan_pages_skips_images_and_downloads() -> None:
     assert urls == [SITE + "/", SITE + "/download", SITE + "/demo", SITE + "/png-guide"]
 
 
+def test_plan_pages_skips_api_and_oauth_endpoints() -> None:
+    """bankstatementconverteronline.com (25 Ara 2026): "Sign in" → /api/auth/google/start."""
+    urls = plan_pages(
+        SITE + "/",
+        [],
+        [SITE + "/api/auth/google/start?returnTo=%2F", SITE + "/pricing"],
+        [SITE + "/oauth/authorize", SITE + "/auth/github/callback", SITE + "/apis", SITE + "/auth"],
+        limit=10,
+    )
+    assert urls == [SITE + "/", SITE + "/pricing", SITE + "/apis", SITE + "/auth"]
+
+
 def test_page_roles_and_key_pages() -> None:
     assert page_role(SITE + "/fiyatlar") == "pricing"
     assert page_role(SITE + "/kayit-ol") == "signup" or page_role(SITE + "/register") == "signup"

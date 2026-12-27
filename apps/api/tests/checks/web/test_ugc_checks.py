@@ -517,3 +517,19 @@ async def test_test_data_span_inside_room_link() -> None:
     </main></body></html>"""
     (finding,) = await run(TestDataInProduction, corp_ctx(pages=[(f"{CORP}/canli", html)]))  # type: ignore[arg-type]
     assert [m["text"] for m in finding.evidence["matches"]] == ["Test"]
+
+
+# booknomics.com ve bankstatementconverteronline.com gece taraması (25 Ara 2026): kitap adı
+# ("Test of the Twins") ve belge örneği başlığı ("Sample verification log") test verisi değildir.
+@pytest.mark.parametrize(
+    "label", ["Test of the Twins", "Sample verification log", "Test your reading speed"]
+)
+async def test_test_data_title_phrase_and_doc_example_no_finding(label: str) -> None:
+    page = f"<html><body><main><h3>{label}</h3></main></body></html>"
+    assert await run(TestDataInProduction, corp_ctx(pages=[(f"{CORP}/x", page)])) == []  # type: ignore[arg-type]
+
+
+async def test_test_data_short_test_labels_still_found() -> None:
+    page = "<html><body><main><h3>Test product 2</h3><h3>Sample item</h3></main></body></html>"
+    (finding,) = await run(TestDataInProduction, corp_ctx(pages=[(f"{CORP}/x", page)]))  # type: ignore[arg-type]
+    assert [m["text"] for m in finding.evidence["matches"]] == ["Test product 2", "Sample item"]

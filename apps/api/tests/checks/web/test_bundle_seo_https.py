@@ -159,3 +159,15 @@ async def test_localhost_library_defaults_ignored() -> None:
         scripts={f"{SITE}/a.js": '"http://localhost:4318/v1/traces" "http://localhost:4317"'}
     )
     assert await run(LocalhostUrls, ctx) == []
+
+
+async def test_localhost_supabase_auth_default_ignored() -> None:
+    """booknomics.com (25 Ara 2026): Supabase auth-js GOTRUE_URL sabiti."""
+    ctx = make_ctx(scripts={f"{SITE}/a.js": 'const GOTRUE_URL="http://localhost:9999"'})
+    assert await run(LocalhostUrls, ctx) == []
+
+
+async def test_localhost_9999_with_path_still_found() -> None:
+    ctx = make_ctx(scripts={f"{SITE}/a.js": 'fetch("http://localhost:9999/api/books")'})
+    (finding,) = await run(LocalhostUrls, ctx)
+    assert finding.evidence["urls"] == ["http://localhost:9999/api/books"]

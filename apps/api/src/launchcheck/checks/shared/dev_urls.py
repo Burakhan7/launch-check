@@ -18,8 +18,12 @@ LAN_URL_RE = re.compile(
     r"|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})"
     rf"(?::\d{{2,5}})?(?:/{_URL_TAIL}*)?"
 )
-# Kütüphanelerin varsayılan yerel adresleri (uygulama kodu değil): OpenTelemetry OTLP 4317/4318
-LIBRARY_DEFAULT_LOCAL_RE = re.compile(r"^https?://(?:localhost|127\.0\.0\.1):431[78](?:/|$)")
+# Kütüphanelerin varsayılan yerel adresleri (uygulama kodu değil): OpenTelemetry OTLP 4317/4318;
+# Supabase auth-js'in GOTRUE_URL sabiti "http://localhost:9999" (yolsuz; booknomics.com gece
+# taraması, 25 Ara 2026).
+LIBRARY_DEFAULT_LOCAL_RE = re.compile(
+    r"^https?://(?:localhost|127\.0\.0\.1)(?::431[78](?:/|$)|:9999/?$)"
+)
 URL_HOST_RE = re.compile(
     rf"https?://([a-z0-9-]+(?:\.[a-z0-9-]+)+)(?::\d+)?(?:/{_URL_TAIL}*)?", re.I
 )
