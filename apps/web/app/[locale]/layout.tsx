@@ -52,7 +52,7 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
         {/* Launch Check'in kendi sitesi için Faz 3 sahiplik doğrulaması (herkese açık token, sır değil) */}
         <meta
           name="launchcheck-verification"
-          content="lc_verify_Jxq5sxnopsOEGDq-pcJvTWnz_BZo0kka5JNdlM7F7js"
+          content="lc_verify_fYl9OmOd4pwQ89qK3016XQQfvv8H5DLPRg9u62BPn_0"
         />
       </head>
       <body className="flex min-h-full flex-col">
