@@ -48,6 +48,8 @@ export function OwnershipStep({
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<CheckResult | null>(null);
   const [busy, setBusy] = useState(false);
+  // Sekme arka plandayken otomatik kontrol bekler: kontrol sınırını boşa harcamasın
+  const [visible, setVisible] = useState(true);
   const [error, setError] = useState("");
   const verifiedRef = useRef(onVerified);
 
@@ -86,12 +88,18 @@ export function OwnershipStep({
   );
 
   useEffect(() => {
-    if (!started || state !== "idle") return;
+    const update = () => setVisible(document.visibilityState !== "hidden");
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
+
+  useEffect(() => {
+    if (!started || state !== "idle" || !visible) return;
     const delay = nextCheckDelayS(attempt);
     if (delay === null) return;
     const id = setTimeout(() => void check(true), delay * 1000);
     return () => clearTimeout(id);
-  }, [started, state, attempt, check]);
+  }, [started, state, attempt, check, visible]);
 
   async function start(e: FormEvent) {
     e.preventDefault();

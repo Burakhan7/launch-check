@@ -46,8 +46,8 @@ errors:
 
   # Phase 3 (active testing)
   ownership_ip_not_supported: "Ownership can't be verified for IP addresses. Please enter a domain name (e.g. yoursite.com)."
-  ownership_required: "First you need to verify that you own this site with a DNS record."
-  ownership_expired: "Your ownership verification has expired. If the DNS record is still in place, start the verification again."
+  ownership_required: "First you need to verify that you own this site (file, meta tag or DNS record)."
+  ownership_expired: "Your ownership verification has expired. If the verification file, tag or DNS record is still in place, start the verification again."
   consent_required: "To run active security testing you need to read and accept the consent text."
   consent_outdated: "The consent text has been updated. Please read the new text and accept it again."
   level_not_available: "This test level isn't available right now."
@@ -72,7 +72,7 @@ errors:
 # Phase 2 live progress events (scan_events.key → text). Parameters are filled in with {name}.
 deep_events:
   active.event.started: "Active security testing started."
-  active.event.ownership_ok: "Site ownership re-verified via the DNS record."
+  active.event.ownership_ok: "Site ownership re-verified."
   active.event.check_started: "Running {check}."
   active.event.finished: "Active security testing finished."
   active.event.aborted: "Testing stopped ({reason})."
@@ -103,8 +103,8 @@ phase3_abort_reasons:
   user_abort: "you stopped it"
   budget_exceeded: "the request limit was reached"
   target_unhealthy: "the site slowed down or started returning errors; we stopped so as not to strain it"
-  ownership_revoked: "the DNS verification record is missing or has changed"
-  ownership_unconfirmed: "the DNS record couldn't be checked; we stopped because we couldn't be sure"
+  ownership_revoked: "the ownership proof (verification file, meta tag or DNS record) is missing or has changed"
+  ownership_unconfirmed: "the ownership proof couldn't be checked (the site or DNS was unreachable); we stopped because we couldn't be sure"
   ownership_expired: "the ownership verification has expired"
   too_many_errors: "too many unexpected errors occurred"
   timeout: "the time limit was reached"

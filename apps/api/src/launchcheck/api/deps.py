@@ -39,8 +39,10 @@ async def enforce_rate_limit(
     limit: int,
     window_s: int | None = None,
     error_code: str = "rate_limited",
+    key: str | None = None,
 ) -> None:
+    """Sayaç varsayılan olarak IP'ye göredir; `key` verilirse ona göre (ör. doğrulama kimliği)."""
     limiter: RateLimiter = request.app.state.rate_limiter
-    result = await limiter.hit(kind, client_ip(request), limit, window_s)
+    result = await limiter.hit(kind, key or client_ip(request), limit, window_s)
     if not result.allowed:
         raise ApiError(error_code, 429, headers={"Retry-After": str(result.retry_after_s)})
