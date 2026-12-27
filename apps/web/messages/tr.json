@@ -1246,15 +1246,16 @@
     "cookieTitle": "Çerez",
     "cookie": "NEXT_LOCALE: seçtiğin dili (Türkçe/İngilizce) hatırlar. Yalnızca bu siteye aittir, kişisel veri içermez; tarayıcı ayarlarından silebilirsin.",
     "storageTitle": "Tarayıcı depolama (localStorage)",
-    "storageIntro": "Aşağıdakiler teknik olarak çerez değildir ama dürüst olmak için yazıyoruz. Yalnızca bu tarayıcıda tutulur, sunucumuza gönderilmez:",
+    "storageIntro": "Aşağıdakiler teknik olarak çerez değildir ama dürüst olmak için yazıyoruz. Yalnızca bu tarayıcıda tutulur; sunucumuza gidenini ayrıca belirttik:",
     "storage": {
       "theme": "lc-theme: açık/koyu tema tercihin.",
-      "plan": "Öncelik planı işaretleri: derin tarama raporundaki yapılacaklar listesinde işaretlediğin maddeler."
+      "plan": "Öncelik planı işaretleri: derin tarama raporundaki yapılacaklar listesinde işaretlediğin maddeler.",
+      "verification": "lc:phase3:verifications: aktif test için sahiplik doğrulamasını başlattığın adresler ve doğrulama numaraları. Aynı adresi yeniden denediğinde aynı değeri gösterebilmek için yalnızca o numara sunucumuza geri gönderilir; sunucudaki doğrulama kaydı 7 gün sonra silinir."
     },
     "serverTitle": "Sunucu tarafı",
     "server": "Aktif güvenlik testinde verdiğin test hesabı oturumu sunucumuzda şifreli tutulur ve tarama sonunda imha edilir; tarayıcına bunun için çerez yazılmaz. Yardımcı kod (yer imi) bulduğu bilgiyi adres çubuğundan ve tarayıcı geçmişinden hemen siler.",
     "clearTitle": "Nasıl silinir?",
-    "clear": "Tarayıcının site verileri ayarlarından bu site için çerezleri ve depolamayı silebilirsin. Silersen yalnızca dil ve tema tercihlerin ile plan işaretlerin sıfırlanır."
+    "clear": "Tarayıcının site verileri ayarlarından bu site için çerezleri ve depolamayı silebilirsin. Silersen yalnızca dil ve tema tercihlerin, plan işaretlerin ve sürmekte olan doğrulamaların sıfırlanır; bir adresi yeniden doğrulamaya başlarsan yeni bir değer alırsın."
   },
   "Surface": {
     "title": "Uygulamanın arka yüzü",

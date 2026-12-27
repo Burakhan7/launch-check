@@ -31,6 +31,7 @@ export default async function CookiesPage() {
         <ul className="flex list-disc flex-col gap-2 pl-5">
           <li>{t("storage.theme")}</li>
           <li>{t("storage.plan")}</li>
+          <li>{t("storage.verification")}</li>
         </ul>
       </Section>
       <Section title={t("serverTitle")}>

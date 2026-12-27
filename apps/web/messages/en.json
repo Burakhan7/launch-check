@@ -1246,15 +1246,16 @@
     "cookieTitle": "Cookie",
     "cookie": "NEXT_LOCALE: remembers the language you chose (Turkish/English). It belongs to this site only and contains no personal data; you can delete it in your browser settings.",
     "storageTitle": "Browser storage (localStorage)",
-    "storageIntro": "These are technically not cookies, but we list them to be transparent. They stay in this browser only and are not sent to our server:",
+    "storageIntro": "These are technically not cookies, but we list them to be transparent. They stay in this browser; we note the one item that is sent to our server:",
     "storage": {
       "theme": "lc-theme: your light/dark theme preference.",
-      "plan": "Priority plan marks: the items you ticked in the to-do list of a deep scan report."
+      "plan": "Priority plan marks: the items you ticked in the to-do list of a deep scan report.",
+      "verification": "lc:phase3:verifications: the addresses you started an ownership check for in the active test, with their verification numbers. Only that number is sent back to our server, so the same value can be shown when you try the same address again; the verification record on the server is deleted after 7 days."
     },
     "serverTitle": "Server side",
     "server": "In an active security test, the test account session you give is kept encrypted on our server and destroyed when the scan ends; no cookie is set in your browser for it. The helper code (bookmark) removes what it found from the address bar and browser history right away.",
     "clearTitle": "How to delete",
-    "clear": "You can delete cookies and storage for this site in your browser's site data settings. Doing so only resets your language and theme preferences and plan marks."
+    "clear": "You can delete cookies and storage for this site in your browser's site data settings. Doing so only resets your language and theme preferences, plan marks and ongoing verifications; if you start verifying an address again, you get a new value."
   },
   "Surface": {
     "title": "The backend of the app",
