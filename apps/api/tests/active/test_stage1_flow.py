@@ -281,6 +281,21 @@ def test_endpoint_extraction_false_positives(text: str) -> None:
     assert extract_endpoints([text], SITE, 40) == []
 
 
+def test_template_literal_endpoints() -> None:
+    """Şablon string'deki uçlar: sorgu ya da değişken öncesindeki sabit yol alınır."""
+    text = (
+        "request(`/api/scans/web?lang=${lang}`);"
+        "fetch(`/api/benchmark/categories?lang=${l}`);"
+        "const v=`/api/v2/status${suffix}`;"
+        "const u=`/api/scans/${encodeURIComponent(id)}/events?after=${a}`;"
+    )
+    assert extract_endpoints([text], SITE, 40) == [
+        f"{SITE}/api/scans/web",
+        f"{SITE}/api/benchmark/categories",
+        f"{SITE}/api/v2/status",
+    ]
+
+
 def test_supabase_mention_without_url_is_not_a_project() -> None:
     text = f'// Supabase kullanıyoruz; anahtar: "{ANON}"'
     assert extract_supabase([text]) == []

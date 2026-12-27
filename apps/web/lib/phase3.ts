@@ -125,6 +125,9 @@ export interface ActiveScan {
     // Test edilen uç sayısı (eski taramalarda yok); 0 ise "açık yok" güvenli demek değildir
     endpoints?: number;
     apk_endpoints?: number;
+    // Faz 2 taramasından gelen uçlar ve kapsam dışı kalan host'lar (eski taramalarda yok)
+    web_endpoints?: number;
+    offsite_hosts?: string[];
   };
   findings: (Finding & { pack: string | null })[];
   surface?: SurfaceMap | null;

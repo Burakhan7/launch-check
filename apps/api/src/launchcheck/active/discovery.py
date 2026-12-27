@@ -14,6 +14,7 @@ dışı).
 
 import logging
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urljoin, urlsplit
@@ -23,6 +24,7 @@ from selectolax.lexbor import LexborHTMLParser
 from launchcheck.active.engine.client import ActiveClient
 from launchcheck.active.errors import ActiveRequestError, OutOfScopeError
 from launchcheck.checks.shared.backends import FIREBASE_PROJECT_RE, SUPABASE_URL_RE
+from launchcheck.checks.shared.domains import registered_domain
 from launchcheck.checks.shared.secret_patterns import find_supabase_jwts
 
 logger = logging.getLogger(__name__)
@@ -40,6 +42,14 @@ FIREBASE_FIELD_RE = {
     name: re.compile(rf"""{name}["']?\s*[:=]\s*["']([^"']{{3,200}})["']""")
     for name in ("apiKey", "authDomain", "databaseURL", "storageBucket", "appId")
 }
+# Şablon string'lerdeki uçlar: `/api/scans/web?lang=${lang}`. Sorgu (?) ya da değişken (${)
+# öncesindeki sabit kısım alınır; yol bir değişkenle bitiyorsa (`/api/items/${id}`) gerçek uç
+# değildir, alınmaz.
+TEMPLATE_API_RE = re.compile(
+    r"""`(/(?:api|rest|graphql|gql|v\d+|functions|webhooks?|trpc|rpc|auth)"""
+    r"""(?:/[^"'`\s<>{}$?]*)?)(\?|\$\{)""",
+    re.IGNORECASE,
+)
 GRAPHQL_HINT_RE = re.compile(r"""["'`](/[\w/-]*graphql[\w/-]*)["'`]""", re.IGNORECASE)
 MAX_SCRIPT_BYTES_FOR_SCAN = 3 * 1024 * 1024
 
@@ -117,6 +127,18 @@ def extract_endpoints(texts: list[str], origin: str, limit: int) -> list[str]:
                     found.append(url)
                 if len(found) >= limit:
                     return found
+        for m in TEMPLATE_API_RE.finditer(text):
+            path, end = m.group(1), m.group(2)
+            if end == "${" and path.endswith("/"):
+                continue  # yolun kendisi değişkenle bitiyor
+            path = path.rstrip("/") or "/"
+            if "//" in path[1:]:
+                continue
+            url = origin + path
+            if url not in found:
+                found.append(url)
+            if len(found) >= limit:
+                return found
     return found
 
 
@@ -290,6 +312,44 @@ async def discover(
     out.supabase = extract_supabase(texts)
     out.firebase = extract_firebase(texts)
     return out
+
+
+SAFE_METHODS = frozenset({"", "GET", "HEAD"})
+
+
+def passive_endpoint_urls(
+    items: list[dict[str, str]],
+    site_origin: str,
+    in_scope: Callable[[str], bool],
+    registrable: str,
+    unsafe_words: list[str],
+    limit: int,
+) -> tuple[list[str], list[str]]:
+    """Sitenin Faz 1/2 taramasında görülen API uçları (tarayıcının attığı istekler, kaynak
+    haritası, istemci çağrıları). Kapsamdaki (doğrulanmış origin) GET uçları teste eklenir;
+    aynı alan adının doğrulanmamış host'ları (ör. api.siten.com) istek atılmadan "kapsam dışı"
+    olarak döner. Başka şirketlerin host'ları (Stripe, Supabase…) iki listeye de girmez."""
+    scheme = urlsplit(site_origin).scheme or "https"
+    words = [w.lower() for w in unsafe_words]
+    urls: list[str] = []
+    offsite: list[str] = []
+    for item in items:
+        host = str(item.get("host") or "").lower()
+        path = str(item.get("path") or "")
+        method = str(item.get("method") or "").upper()
+        if not host or not path.startswith("/") or path == "/":
+            continue
+        if method not in SAFE_METHODS or "{" in path or ".." in path:
+            continue
+        if any(w in path.lower() for w in words):
+            continue
+        url = f"{scheme}://{host}{path.rstrip('/')}"
+        if in_scope(url):
+            if url not in urls and len(urls) < limit:
+                urls.append(url)
+        elif registered_domain(host.split(":")[0]) == registrable and host not in offsite:
+            offsite.append(host)
+    return urls, offsite
 
 
 def apk_endpoint_urls(

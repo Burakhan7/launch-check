@@ -1491,3 +1491,10 @@ Yerel stack (Faz 3 + Seviye B açık, kasa anahtarı, worker-active + worker-dee
 - Asıl sınır artık doğrulama başına: saatte 90 (`rate_limit_phase3_check_per_verification_per_hour`). IP başına sınır üst sınır olarak 240'a çıktı (çok sayıda doğrulamayı birden yoklamaya karşı; doğrulama başlatma IP başına günde 10 olarak kaldı).
 - Sekme arka plandayken otomatik kontrol bekler.
 - Tarama durma ve sahiplik mesajları yalnızca DNS'ten söz etmiyor; dosya, meta etiketi ya da DNS kaydı diyor.
+
+## 2026-12-28 — Faz 3: web sitesinin API uçları derin taramadan aktif teste
+
+- Aktif test web sitesinde yalnızca ana sayfa ve script'lerdeki sabit yolları buluyordu; sonoyun.space gibi şablon string'le (`` `/api/scans/web?lang=${lang}` ``) çağrı yapan sitelerde hiç uç çıkmıyordu.
+- Keşif artık şablon string'lerin sabit kısmını da alır (sorgu ya da değişken öncesi). Yol değişkenle bitiyorsa (`/api/items/${id}`) alınmaz.
+- Aynı origin'in en son Faz 2 taramasının gördüğü uçlar (`gates.api_endpoints`: tarayıcının attığı istekler, `routes.endpoints`/`routes.offsite`: menüde olmayan adresler) APK uçlarındaki gibi aktif teste eklenir. Yalnızca kapsamdaki (doğrulanmış origin, `Scope.is_in_scope`) GET uçları; POST, şablonlu (`{id}`) ve çıkış/silme adlı yollar eklenmez.
+- Kapsam gevşetilmedi: aynı alan adının doğrulanmamış host'ları (ör. `api.siten.com`) istek atılmadan `summary.offsite_hosts` ile raporda "kapsam dışı, ayrıca doğrula" diye gösterilir. Başka şirketlerin host'ları listelenmez. Ortak barındırmada alan adı host'un kendisidir.
