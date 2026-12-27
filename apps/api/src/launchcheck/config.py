@@ -1059,7 +1059,10 @@ class Settings(BaseSettings):
     phase3_score_critical_cap: int = 20
     # IP başına günlük sınırlar (Aşama 3'te ödeme kimliğine bağlanacak)
     rate_limit_phase3_verify_per_day: int = 10
-    rate_limit_phase3_check_per_hour: int = 30
+    # Sahiplik kontrolü: asıl sınır doğrulama başınadır (açık sayfa 15 sn'de bir kendisi kontrol
+    # eder; bir sayfa en fazla 20 kez). IP sınırı, çok sayıda doğrulamayı birden yoklamaya karşı.
+    rate_limit_phase3_check_per_hour: int = 240
+    rate_limit_phase3_check_per_verification_per_hour: int = 90
     rate_limit_phase3_scans_per_day: int = 3
     # --- Faz 3 Aşama 2 / Seviye B (docs/PHASE3-ASAMA2.md §8)
     # A+B katmanı açık mı (ödeme hazır olana dek kontrol; Faz 3'ün kendisi phase3_enabled ile)

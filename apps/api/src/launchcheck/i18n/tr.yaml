@@ -46,8 +46,8 @@ errors:
 
   # Faz 3 (aktif test)
   ownership_ip_not_supported: "IP adresleri için sahiplik doğrulanamıyor. Lütfen alan adını gir (ör. siten.com)."
-  ownership_required: "Önce bu sitenin sahibi olduğunu DNS kaydıyla doğrulaman gerekiyor."
-  ownership_expired: "Sahiplik doğrulamanın süresi doldu. DNS kaydı yerinde duruyorsa doğrulamayı yeniden başlat."
+  ownership_required: "Önce bu sitenin sahibi olduğunu doğrulaman gerekiyor (dosya, meta etiketi ya da DNS kaydı)."
+  ownership_expired: "Sahiplik doğrulamanın süresi doldu. Doğrulama dosyası, etiketi ya da DNS kaydı yerinde duruyorsa doğrulamayı yeniden başlat."
   consent_required: "Aktif güvenlik testi için onay metnini okuyup onaylaman gerekiyor."
   consent_outdated: "Onay metni güncellendi. Lütfen yeni metni okuyup tekrar onayla."
   level_not_available: "Bu test seviyesi şu an açık değil."
@@ -72,7 +72,7 @@ errors:
 # Faz 2 canlı ilerleme olayları (scan_events.key → metin). Parametreler {ad} ile doldurulur.
 deep_events:
   active.event.started: "Aktif güvenlik testi başladı."
-  active.event.ownership_ok: "Site sahipliği DNS kaydıyla yeniden doğrulandı."
+  active.event.ownership_ok: "Site sahipliği yeniden doğrulandı."
   active.event.check_started: "{check} çalışıyor."
   active.event.finished: "Aktif güvenlik testi bitti."
   active.event.aborted: "Test durduruldu ({reason})."
@@ -103,8 +103,8 @@ phase3_abort_reasons:
   user_abort: "sen durdurdun"
   budget_exceeded: "istek sınırına ulaşıldı"
   target_unhealthy: "site yavaşladı veya hata vermeye başladı; siteni yormamak için durduk"
-  ownership_revoked: "DNS doğrulama kaydı bulunamadı veya değişmiş"
-  ownership_unconfirmed: "DNS kaydı kontrol edilemedi; emin olamadığımız için durduk"
+  ownership_revoked: "sahiplik kanıtı (doğrulama dosyası, meta etiketi ya da DNS kaydı) bulunamadı veya değişmiş"
+  ownership_unconfirmed: "sahiplik kanıtı kontrol edilemedi (siteye ya da DNS'e ulaşılamadı); emin olamadığımız için durduk"
   ownership_expired: "sahiplik doğrulamasının süresi doldu"
   too_many_errors: "çok sayıda beklenmeyen hata oluştu"
   timeout: "süre sınırına ulaşıldı"

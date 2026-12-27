@@ -553,3 +553,24 @@ async def test_consent_lists_write_options_with_defaults(p3: AsyncClient) -> Non
     assert "geri alınamaz" in options["write_api"]["description"]
     en = (await p3.get("/api/phase3/consent?lang=en")).json()
     assert en["write_options"][1]["label"].startswith("Test writing to my app")
+
+
+async def test_check_limit_is_per_verification(
+    p3: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Açık sayfanın kendi otomatik kontrolleri doğrulama başına sayılır; başka bir doğrulamanın
+    hakkını yemez. IP sınırı ayrıca yüksek bir üst sınır olarak durur."""
+    settings = get_settings()
+    monkeypatch.setattr(settings, "rate_limit_phase3_check_per_verification_per_hour", 2)
+    first = await start(p3)
+    other = await start(p3, "https://baska.com")
+
+    def check(vid: str) -> Any:
+        return p3.post("/api/phase3/verify/check", json={"verification_id": vid})
+
+    assert (await check(first["verification_id"])).status_code == 200
+    assert (await check(first["verification_id"])).status_code == 200
+    limited = await check(first["verification_id"])
+    assert limited.status_code == 429
+    assert limited.json()["error"]["code"] == "rate_limited"
+    assert (await check(other["verification_id"])).status_code == 200

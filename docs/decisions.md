@@ -1484,3 +1484,10 @@ Yerel stack (Faz 3 + Seviye B açık, kasa anahtarı, worker-active + worker-dee
 - Doğrulanmış sahiplik `phase3_ownership_ttl_h` (168 sa) boyunca geçerli; bu sürede aynı ağdan aynı adres girilince adım sorulmaz. Dosya kaldırılırsa tarama başındaki yeniden doğrulama durdurur. Kayıtlar `report_retention_days` (7) sonunda silinir.
 - Gizlilik metni bağlantı özetini ve saklama süresini söyler (legal.json `updated` 2026-12-28).
 
+
+## 2026-12-28 — Faz 3: sahiplik kontrolü sınırı doğrulama başına
+
+- Açık doğrulama sayfası 15 sn'de bir kendisi kontrol ediyor (sayfa başına en fazla 20 kez); IP başına saatte 30 sınırı birkaç sayfa yenilemesiyle doluyordu.
+- Asıl sınır artık doğrulama başına: saatte 90 (`rate_limit_phase3_check_per_verification_per_hour`). IP başına sınır üst sınır olarak 240'a çıktı (çok sayıda doğrulamayı birden yoklamaya karşı; doğrulama başlatma IP başına günde 10 olarak kaldı).
+- Sekme arka plandayken otomatik kontrol bekler.
+- Tarama durma ve sahiplik mesajları yalnızca DNS'ten söz etmiyor; dosya, meta etiketi ya da DNS kaydı diyor.

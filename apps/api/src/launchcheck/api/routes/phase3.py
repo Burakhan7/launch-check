@@ -278,6 +278,14 @@ async def verify_check(
     if verification is None:
         raise ApiError("not_found", 404)
     await enforce_rate_limit(
+        request,
+        "p3checkv",
+        settings.rate_limit_phase3_check_per_verification_per_hour,
+        HOUR_S,
+        "rate_limited",
+        key=str(verification.id),
+    )
+    await enforce_rate_limit(
         request, "p3check", settings.rate_limit_phase3_check_per_hour, HOUR_S, "rate_limited"
     )
     errors: dict[str, str] = {}
