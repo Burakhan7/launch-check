@@ -22,13 +22,20 @@ export interface DnsRecord {
 export interface VerifyStarted {
   verification_id: string;
   origin: string;
-  dns_record: DnsRecord;
+  /** Ortak barındırmada (x.vercel.app) yok: DNS platformun. */
+  dns_record: DnsRecord | null;
+  dns_available: boolean;
+  http_file: { url: string; path: string; content: string };
+  meta_tag: { name: string; content: string; html: string };
   expires_at: string;
 }
 
 export interface CheckResult {
   status: string;
   error: string | null;
+  /** Yöntem → hata kodu (http_file, meta_tag, dns_txt). Yalnızca sahiplik kontrolünde. */
+  errors?: Record<string, string>;
+  method?: string | null;
 }
 
 export interface BackendStarted {

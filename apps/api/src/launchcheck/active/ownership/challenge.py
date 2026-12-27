@@ -1,4 +1,5 @@
-"""DNS TXT meydan okuması (docs/PHASE3-ASAMA0.md §3.1).
+"""Sahiplik meydan okuması: DNS TXT (docs/PHASE3-ASAMA0.md §3.1), dosya ve meta etiketi
+(karar 2026-12-27, `http_proof.py`). Üç yöntem aynı token'ı kullanır; hangisi tutarsa o kaydedilir.
 
 Kullanıcıya gösterilen kayıt: `_launchcheck.<kayıtlı-alan-adı>` adına `TXT
 launchcheck-verify=<token>`. Kök TXT yerine `_launchcheck` alt adı kullanılır (SPF vb. kayıtlarla
@@ -13,7 +14,9 @@ de egress proxy'nin SSRF kuralına tabidir (DNS'in sonradan iç IP'ye dönmesi =
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from urllib.parse import urlsplit
 
+from launchcheck.active.ownership.http_proof import FILE_PATH, META_NAME
 from launchcheck.checks.shared.domains import is_shared_hosting, registered_domain
 from launchcheck.db.models import OwnershipStatus, OwnershipVerification, utcnow
 from launchcheck.security.ssrf import UrlGuard, parse_ip
@@ -58,8 +61,43 @@ def dns_record(verification: OwnershipVerification) -> DnsRecord:
     )
 
 
+@dataclass(frozen=True)
+class HttpFile:
+    url: str
+    path: str
+    content: str
+
+
+@dataclass(frozen=True)
+class MetaTag:
+    name: str
+    content: str
+    html: str
+
+
+def dns_available(origin: str) -> bool:
+    """Ortak barındırma (x.vercel.app, x.lovable.app) adreslerinin DNS'i platforma aittir:
+    yalnızca dosya ve meta etiketi sunulur."""
+    return not is_shared_hosting(urlsplit(origin).hostname or "")
+
+
+def http_file(verification: OwnershipVerification) -> HttpFile:
+    return HttpFile(
+        url=verification.origin.rstrip("/") + FILE_PATH, path=FILE_PATH, content=verification.token
+    )
+
+
+def meta_tag(verification: OwnershipVerification) -> MetaTag:
+    return MetaTag(
+        name=META_NAME,
+        content=verification.token,
+        html=f'<meta name="{META_NAME}" content="{verification.token}">',
+    )
+
+
 async def normalized_origin(raw: str, guard: UrlGuard) -> tuple[str, str]:
-    """(origin, kayıtlı alan adı). Geçersiz/özel ağ/IP/ortak barındırma → ChallengeError."""
+    """(origin, kayıtlı alan adı). Geçersiz/özel ağ/IP → ChallengeError. Ortak barındırmada
+    "kayıtlı alan adı" host'un kendisidir (alan adı platformun; kapsam yalnızca o host)."""
     try:
         target = normalize_target_url(raw)
     except TargetValidationError as exc:
@@ -67,13 +105,13 @@ async def normalized_origin(raw: str, guard: UrlGuard) -> tuple[str, str]:
     if parse_ip(target.host) is not None:
         # IP adresinin DNS TXT kaydı olmaz: sahiplik kanıtlanamaz
         raise ChallengeError("ownership_ip_not_supported")
-    if is_shared_hosting(target.host):
-        # x.vercel.app, x.lovable.app: alan adının DNS'i platforma ait, kullanıcı TXT ekleyemez
-        raise ChallengeError("ownership_shared_hosting")
     try:
         await guard.resolve_public(target.host, target.port)
     except TargetValidationError as exc:
         raise ChallengeError(exc.code) from exc
+    if is_shared_hosting(target.host):
+        # x.vercel.app, x.lovable.app: DNS platformun; dosya ya da meta etiketiyle kanıtlanır
+        return target.origin, target.host
     return target.origin, registered_domain(target.host)
 
 
@@ -82,7 +120,7 @@ def new_verification(origin: str, registrable: str, ttl_h: int) -> OwnershipVeri
     return OwnershipVerification(
         origin=origin,
         registrable_domain=registrable,
-        method="dns_txt",
+        method="dns_txt",  # doğrulanınca tutan yöntem yazılır
         token=new_token(),
         status=OwnershipStatus.PENDING,
         created_at=now,

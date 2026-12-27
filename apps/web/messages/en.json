@@ -919,7 +919,7 @@
     "unavailable": "Active security testing isn't available yet.",
     "setup": {
       "title": "Active security testing",
-      "intro": "We send real requests to your site to find vulnerabilities. First you need to verify that the site is yours and consent to the tests.",
+      "intro": "We send real requests to your site and try the weaknesses ourselves. Before we start, prove the site is yours and approve the tests.",
       "step": "Step {n}",
       "steps": {
         "site": "Site ownership",
@@ -927,18 +927,9 @@
         "sessions": "Test scope",
         "consent": "Consent"
       },
-      "originLabel": "Your site's address",
-      "originPlaceholder": "https://yoursite.com",
-      "start": "Start verification",
-      "dnsTitle": "Add this DNS record",
-      "dnsHelp": "Where you manage your domain (Cloudflare, GoDaddy, Namecheap...), add this TXT record. You have 24 hours; propagation can take a few minutes.",
-      "host": "Name / Host",
-      "type": "Type",
       "value": "Value",
       "check": "Check",
       "checking": "Checking…",
-      "checkWait": "Add the record; you can check in {seconds}s",
-      "verified": "Site ownership verified.",
       "next": "Continue",
       "backendsIntro": "If your site uses Supabase or Firebase and you prove that project is yours too, we also test your database rules. Without proof these tests are 'skipped'. This step is optional.",
       "supabase": "Add a Supabase project",
@@ -964,10 +955,24 @@
         "anon_key_required": "The anon key is needed for the check.",
         "backend_proof_missing": "Proof not found (no function or file).",
         "backend_token_mismatch": "Proof found but its value differs.",
-        "backend_unreachable": "Couldn't reach the backend. Try again shortly."
+        "backend_unreachable": "Couldn't reach the backend. Try again shortly.",
+        "http_file_not_found": "We couldn't find the file. Make sure you published it and the address opens.",
+        "http_file_mismatch": "The file is there but its content is different. Copy the content exactly and add nothing else.",
+        "meta_not_found": "We couldn't find the tag in your home page's source. Make sure it is in the head section and published.",
+        "meta_mismatch": "The tag is there but its value is different. Copy the value exactly.",
+        "ownership_redirected_offsite": "The address redirects to another site. Enter the address it redirects to.",
+        "ownership_site_unreachable": "We couldn't reach your site. Try again shortly."
       },
       "copy": "Copy",
-      "copied": "Copied"
+      "copied": "Copied",
+      "eyebrow": "Phase 3 · Active security test",
+      "facts": {
+        "setupTime": "Setup takes a few minutes",
+        "abortAnytime": "Stop the scan any time",
+        "writesOptional": "Write tests can be turned off"
+      },
+      "progress": "Setup steps",
+      "stepOf": "Step {n} of {total}"
     },
     "report": {
       "title": "Active security testing report",
@@ -1097,7 +1102,10 @@
       "advancedNeedsCheckUrl": "For these methods, first fill in \"Advanced: address that opens when logged in\" below.",
       "providerTitle": "Your app's login service",
       "providerHelp": "For mobile apps without a web login page. If your app uses Firebase Auth or Supabase Auth with email + password, give the test account's details and we'll get the login token.",
-      "provider": { "firebase": "Firebase Auth", "supabase": "Supabase Auth" },
+      "provider": {
+        "firebase": "Firebase Auth",
+        "supabase": "Supabase Auth"
+      },
       "providerUrlLabel": "Supabase project URL",
       "providerKeyFirebase": "Firebase Web API key (the AIza… value in google-services.json)",
       "providerKeySupabase": "Supabase anon (public) key",
@@ -1114,6 +1122,108 @@
       "account": {
         "a": "Account A",
         "b": "Account B"
+      }
+    },
+    "ownership": {
+      "siteTitle": "Which site should we test?",
+      "siteHelp": "Your own domain works, and so does an address like x.lovable.app or x.vercel.app.",
+      "siteLabel": "Site address",
+      "sitePlaceholder": "https://yoursite.com",
+      "siteSubmit": "Continue",
+      "whyTitle": "Why do we ask for proof of ownership?",
+      "whyBody": "The active test sends real requests to the site. To keep anyone from testing a site that isn't theirs, we ask you to prove the site is yours; tools like Detectify, Invicti and Snyk do the same. You can remove the file, tag or record once the scan is done.",
+      "changeSite": "Change address",
+      "chooseTitle": "How would you like to prove ownership?",
+      "chooseHelp": "One is enough. Whichever you do, we'll find it.",
+      "recommended": "Recommended",
+      "noDns": "This address is on a shared hosting domain, so its DNS isn't yours. That's why there's no DNS option; the other three work.",
+      "methods": {
+        "ai": {
+          "title": "Paste into your AI tool",
+          "time": "About 1 minute",
+          "description": "Paste one prompt into Lovable, Bolt, Cursor or v0 and let it make the change."
+        },
+        "file": {
+          "title": "Add a file",
+          "time": "About 2 minutes",
+          "description": "Put a small one-line text file on your site."
+        },
+        "meta": {
+          "title": "Add a meta tag",
+          "time": "About 2 minutes",
+          "description": "Add a one-line tag to the top of your home page."
+        },
+        "dns": {
+          "title": "Add a DNS record",
+          "time": "5 to 30 minutes",
+          "description": "Add a TXT record where you manage your domain. Covers subdomains too."
+        }
+      },
+      "prompt": "Add Launch Check ownership verification to my project and change nothing else:\n1. In the folder served from the site root (public in most projects), create this file: {path}\n   Its content must be only this single line: {token}\n2. Add this tag to the {head} section of the home page: {meta}\nThen publish the change.",
+      "ai": {
+        "step1": "Paste this prompt into your AI tool",
+        "step2": "Publish the change",
+        "step2Help": "A preview isn't enough; the change has to show on the live address.",
+        "step2HelpPlatform": "Republish your {platform} project. A preview isn't enough; the change has to show on the live address.",
+        "step3": "We take it from there: we check every few seconds"
+      },
+      "file": {
+        "step1": "Create a file at this path in your project",
+        "path": "File path",
+        "pathHelp": "In most projects the public folder is the site root. If yours differs, put the file so it opens at the address below.",
+        "step2": "Write only this line in the file",
+        "content": "Content",
+        "step3": "Publish; the file should open at this address",
+        "url": "Address"
+      },
+      "meta": {
+        "step1": "Add this line to the {head} section of your home page",
+        "tag": "Tag",
+        "step2": "Publish",
+        "step2Help": "The tag has to be in the page source. We can't see a tag that JavaScript adds later."
+      },
+      "dns": {
+        "step1": "Add this TXT record where you manage your domain (Cloudflare, GoDaddy, Namecheap...)",
+        "host": "Name / Host",
+        "type": "Type",
+        "value": "Value",
+        "step2": "Wait for the record to spread",
+        "step2Help": "It usually takes a few minutes. You have 24 hours to add it."
+      },
+      "statusWaiting": "We'll notice as soon as you add it; keep this page open.",
+      "statusChecking": "Checking…",
+      "statusStopped": "Automatic checking stopped. Once you've added it, press Check now.",
+      "checkNow": "Check now",
+      "restart": "Restart verification",
+      "verifiedTitle": "Site ownership verified",
+      "verifiedBody": "{method}. This verification is valid for 7 days; keep what you added in place until then.",
+      "verifiedBy": {
+        "http_file": "You proved ownership with the file",
+        "meta_tag": "You proved ownership with the meta tag",
+        "dns_txt": "You proved ownership with the DNS record"
+      },
+      "continue": "Continue",
+      "platform": {
+        "lovable": "Live on Lovable",
+        "vercel": "Live on Vercel",
+        "netlify": "Live on Netlify",
+        "firebase": "Live on Firebase Hosting",
+        "replit": "Live on Replit",
+        "github": "Live on GitHub Pages",
+        "cloudflare": "Live on Cloudflare Pages",
+        "render": "Live on Render",
+        "custom": "Your own domain"
+      },
+      "platformName": {
+        "lovable": "Lovable",
+        "vercel": "Vercel",
+        "netlify": "Netlify",
+        "firebase": "Firebase",
+        "replit": "Replit",
+        "github": "GitHub Pages",
+        "cloudflare": "Cloudflare Pages",
+        "render": "Render",
+        "custom": ""
       }
     }
   },

@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useState } from "react";
+import { OwnershipStep } from "@/components/phase3/OwnershipStep";
 import { SessionsStep } from "@/components/phase3/Phase3Sessions";
 import { CopyButton } from "@/components/report/CopyButton";
 import { useRouter } from "@/i18n/navigation";
@@ -21,14 +22,10 @@ const INPUT =
   "min-w-0 flex-1 rounded-xl border border-line bg-surface px-4 py-3 text-base outline-none focus:border-brand focus:bg-background";
 const BUTTON =
   "rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-brand-contrast hover:bg-brand-strong disabled:opacity-60";
-/** DNS kaydı gösterildikten sonra "Kontrol et" bu kadar saniye kapalı kalır: kullanıcı kaydı
- * eklemeden ya da kayıt yayılmadan erken denemesin (backend ayrıca yetkili DNS sunucularına sorar,
- * önbellek kilitlenmesi olmaz; bkz. active/ownership/authdns.py). */
-const DNS_WAIT_S = 30;
 const SECONDARY =
   "rounded-xl border border-line px-4 py-3 text-sm font-semibold hover:border-brand hover:text-brand";
 
-/** Faz 3 kurulumu: site sahipliği (DNS TXT) → isteğe bağlı backend kanıtı → test kapsamı (A ya
+/** Faz 3 kurulumu: site sahipliği (AI prompt'u, dosya, meta etiketi ya da DNS) → isteğe bağlı backend kanıtı → test kapsamı (A ya
  * da A+B; A+B'de giriş erişimi) → tek ekranda onay (yazma seçenekleriyle). Tarama ortasında başka
  * bir şey sorulmaz (§10.2, PHASE3-ASAMA2 §2). */
 export function Phase3Setup() {
@@ -49,24 +46,24 @@ export function Phase3Setup() {
     );
   }
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">{t("setup.title")}</h1>
-        <p className="text-muted">{t("setup.intro")}</p>
+    <div className="flex flex-col gap-8">
+      <header className="flex flex-col gap-3">
+        <span className="w-fit rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">
+          {t("setup.eyebrow")}
+        </span>
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{t("setup.title")}</h1>
+        <p className="max-w-2xl text-muted">{t("setup.intro")}</p>
+        <ul className="flex flex-wrap gap-2 text-xs text-muted">
+          {(["setupTime", "abortAnytime", "writesOptional"] as const).map((key) => (
+            <li key={key} className="rounded-full border border-line px-3 py-1">
+              {t(`setup.facts.${key}`)}
+            </li>
+          ))}
+        </ul>
       </header>
-      <ol className="flex flex-wrap gap-2 text-sm" aria-label={t("setup.title")}>
-        {STEPS.map((s, i) => (
-          <li
-            key={s}
-            aria-current={s === step ? "step" : undefined}
-            className={`rounded-full border px-3 py-1 ${s === step ? "border-brand text-brand" : "border-line text-muted"}`}
-          >
-            {t("setup.step", { n: i + 1 })}: {t(`setup.steps.${s}`)}
-          </li>
-        ))}
-      </ol>
+      <Stepper current={step} />
       {step === "site" && (
-        <SiteStep
+        <OwnershipStep
           onVerified={(v) => {
             setSite(v);
             setStep("backends");
@@ -103,99 +100,52 @@ function useErrorText() {
     code && t.has(code) ? t(code) : (fallback ?? code ?? "");
 }
 
-function SiteStep({
-  onVerified,
-  onUnavailable,
-}: {
-  onVerified: (v: VerifyStarted) => void;
-  onUnavailable: () => void;
-}) {
+function Stepper({ current }: { current: Step }) {
   const t = useTranslations("Phase3.setup");
-  const lang = useLocale();
-  const errorText = useErrorText();
-  const [origin, setOrigin] = useState("");
-  const [started, setStarted] = useState<VerifyStarted | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [wait, setWait] = useState(0);
-
-  useEffect(() => {
-    if (wait <= 0) return;
-    const timer = setTimeout(() => setWait((s) => s - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [wait]);
-
-  async function start(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      setStarted(await phase3.verifyStart(origin, lang));
-      setWait(DNS_WAIT_S);
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 404) onUnavailable();
-      else setError(err instanceof ApiError ? err.message || err.code : String(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function check() {
-    if (!started) return;
-    setBusy(true);
-    setError("");
-    try {
-      const result = await phase3.verifyCheck(started.verification_id, lang);
-      if (result.status === "verified") onVerified(started);
-      else setError(errorText(result.error));
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message || err.code : String(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
+  const index = STEPS.indexOf(current);
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-line bg-background p-5">
-      <form onSubmit={start} className="flex flex-col gap-2">
-        <label htmlFor="p3-origin" className="text-sm font-medium">
-          {t("originLabel")}
-        </label>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input
-            id="p3-origin"
-            type="url"
-            inputMode="url"
-            autoComplete="url"
-            required
-            placeholder={t("originPlaceholder")}
-            value={origin}
-            onChange={(e) => setOrigin(e.target.value)}
-            className={INPUT}
-          />
-          <button type="submit" disabled={busy || !origin} className={BUTTON}>
-            {t("start")}
-          </button>
-        </div>
-      </form>
-      {started && (
-        <div className="flex flex-col gap-3 rounded-xl bg-surface p-4">
-          <h2 className="font-semibold">{t("dnsTitle")}</h2>
-          <p className="text-sm text-muted">{t("dnsHelp")}</p>
-          <RecordRow label={t("host")} value={started.dns_record.host} />
-          <RecordRow label={t("type")} value={started.dns_record.type} />
-          <RecordRow label={t("value")} value={started.dns_record.value} />
-          <button type="button" onClick={check} disabled={busy || wait > 0} className={BUTTON}>
-            {busy ? t("checking") : wait > 0 ? t("checkWait", { seconds: wait }) : t("check")}
-          </button>
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-sev-high">
-          {error}
-        </p>
-      )}
-    </section>
+    <nav aria-label={t("progress")}>
+      <p className="mb-3 text-sm font-medium text-muted sm:hidden">
+        {t("stepOf", { n: index + 1, total: STEPS.length })} · {t(`steps.${current}`)}
+      </p>
+      <div className="h-1.5 overflow-hidden rounded-full bg-surface-strong sm:hidden">
+        <div
+          className="h-full rounded-full bg-brand transition-all"
+          style={{ width: `${((index + 1) / STEPS.length) * 100}%` }}
+        />
+      </div>
+      <ol className="hidden items-center gap-2 sm:flex">
+        {STEPS.map((s, i) => {
+          const done = i < index;
+          const active = i === index;
+          return (
+            <li
+              key={s}
+              aria-current={active ? "step" : undefined}
+              className="flex flex-1 items-center gap-2"
+            >
+              <span
+                className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
+                  done
+                    ? "bg-brand text-brand-contrast"
+                    : active
+                      ? "border-2 border-brand text-brand"
+                      : "border border-line text-muted"
+                }`}
+              >
+                {done ? "✓" : i + 1}
+              </span>
+              <span className={`text-sm ${active ? "font-semibold" : "text-muted"}`}>
+                {t(`steps.${s}`)}
+              </span>
+              {i < STEPS.length - 1 && (
+                <span className={`h-px flex-1 ${done ? "bg-brand" : "bg-line"}`} aria-hidden />
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
   );
 }
 

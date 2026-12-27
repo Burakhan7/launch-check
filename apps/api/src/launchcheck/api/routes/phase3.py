@@ -68,10 +68,14 @@ from launchcheck.active.linked_apk import linked_apk_backends
 from launchcheck.active.ownership.challenge import (
     ChallengeError,
     aware,
+    dns_available,
     dns_record,
+    http_file,
+    meta_tag,
     new_verification,
     normalized_origin,
 )
+from launchcheck.active.ownership.http_proof import ProofGet
 from launchcheck.active.ownership.verify import is_ownership_valid, ownership_expires_at, verify
 from launchcheck.api.deps import client_ip, enforce_rate_limit, get_url_guard
 from launchcheck.api.errors import ApiError
@@ -98,6 +102,8 @@ from launchcheck.api.schemas import (
     EventOut,
     EventsResponse,
     HelperSubmit,
+    HttpFileOut,
+    MetaTagOut,
     PasswordLoginRequest,
     ProviderLoginRequest,
     RetryBRequest,
@@ -182,17 +188,38 @@ async def verify_start(
     session.add(verification)
     await session.commit()
     record = dns_record(verification)
+    with_dns = dns_available(origin)
+    file, meta = http_file(verification), meta_tag(verification)
     return VerifyStarted(
         verification_id=verification.id,
         origin=origin,
-        dns_record=DnsRecordOut(host=record.host, type=record.type, value=record.value),
+        dns_record=(
+            DnsRecordOut(host=record.host, type=record.type, value=record.value)
+            if with_dns
+            else None
+        ),
+        dns_available=with_dns,
+        http_file=HttpFileOut(url=file.url, path=file.path, content=file.content),
+        meta_tag=MetaTagOut(name=meta.name, content=meta.content, html=meta.html),
         expires_at=verification.expires_at,
     )
 
 
+def get_proof_getter(request: Request) -> ProofGet | None:
+    """Dosya/meta etiketi kanıtı için SSRF korumalı GET. Yoksa (ör. testte) yalnızca DNS denenir."""
+    return getattr(request.app.state, "phase3_proof_get", None)
+
+
+ProofGetDep = Annotated[ProofGet | None, Depends(get_proof_getter)]
+
+
 @router.post("/verify/check", response_model=VerifyCheckResult)
 async def verify_check(
-    body: VerifyCheckRequest, request: Request, session: SessionDep, dns: DnsDep
+    body: VerifyCheckRequest,
+    request: Request,
+    session: SessionDep,
+    dns: DnsDep,
+    proof_get: ProofGetDep,
 ) -> VerifyCheckResult:
     settings = get_settings()
     verification = await session.get(OwnershipVerification, body.verification_id)
@@ -201,11 +228,15 @@ async def verify_check(
     await enforce_rate_limit(
         request, "p3check", settings.rate_limit_phase3_check_per_hour, HOUR_S, "rate_limited"
     )
-    error = await verify(verification, dns)
+    errors: dict[str, str] = {}
+    error = await verify(verification, dns, proof_get, errors)
     await session.commit()
+    verified = verification.status == OwnershipStatus.VERIFIED
     return VerifyCheckResult(
         status=verification.status,
         error=error,
+        errors=errors,
+        method=verification.method if verified else None,
         ownership_expires_at=ownership_expires_at(verification, settings.phase3_ownership_ttl_h),
     )
 
@@ -404,7 +435,7 @@ async def session_setup_start(
     if body.check_url and body.check_url.strip():
         try:
             url = check_url_in_scope(
-                body.check_url, await _session_origins(session, site), site.registrable_domain
+                body.check_url, await _session_origins(session, site), site.subdomain_root
             )
         except SetupError as exc:
             raise ApiError(exc.code, 400) from None
@@ -425,7 +456,7 @@ async def session_setup_check_url(
     site = await _verified_site(session, uuid.UUID(meta.verification_id))
     try:
         url = check_url_in_scope(
-            body.check_url, await _session_origins(session, site), site.registrable_domain
+            body.check_url, await _session_origins(session, site), site.subdomain_root
         )
     except SetupError as exc:
         raise ApiError(exc.code, 400) from None
@@ -559,7 +590,7 @@ async def session_setup_password(
     if previous is not None and previous.password_attempts >= settings.phase3_password_max_attempts:
         raise ApiError(PASSWORD_ATTEMPTS_EXCEEDED, 429)
     try:
-        login_url = check_url_in_scope(body.login_url, [site.origin], site.registrable_domain)
+        login_url = check_url_in_scope(body.login_url, [site.origin], site.subdomain_root)
     except SetupError as exc:
         raise ApiError(exc.code, 400) from None
     origins = await _session_origins(session, site)
@@ -569,7 +600,7 @@ async def session_setup_password(
         body.email.strip(),
         body.password.get_secret_value(),
         login_hosts(origins, firebase),
-        site.registrable_domain,
+        site.subdomain_root,
     )
     await store_login_secret(store, meta.setup_id, body.account, secret)
     await store.mark_working(meta, body.account, time.time())
@@ -765,9 +796,7 @@ async def create_scan(
         except VaultError:
             seen = set()
         origins += sorted(
-            o
-            for o in seen
-            if o not in origins and same_site_origin(o, verification.registrable_domain)
+            o for o in seen if o not in origins and same_site_origin(o, verification.subdomain_root)
         )
     try:
         consent = new_consent_record(

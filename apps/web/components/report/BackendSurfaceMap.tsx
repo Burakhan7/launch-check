@@ -239,7 +239,10 @@ export function BackendSurfaceMap({ surface }: { surface: SurfaceMap }) {
               row.status.key !== "apk_static" &&
               (surface.mode === "observed" ? (
                 <p className="text-sm">
-                  <Link href="/phase3" className="font-semibold text-brand">
+                  <Link
+                    href={`/phase3?site=${encodeURIComponent(row.origin)}`}
+                    className="font-semibold text-brand"
+                  >
                     {row.status.key === "second_host" ? t("secondHostInvite") : t("phase3Invite")}
                   </Link>
                 </p>

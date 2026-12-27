@@ -83,13 +83,75 @@ async def test_verify_start_returns_txt_record(p3: AsyncClient) -> None:
     ("origin", "status", "code"),
     [
         ("https://93.184.216.34", 400, "ownership_ip_not_supported"),
-        ("https://x.vercel.app", 400, "ownership_shared_hosting"),
         ("ftp://siten.com", 400, "url_scheme_not_allowed"),
     ],
 )
 async def test_verify_start_rejects(p3: AsyncClient, origin: str, status: int, code: str) -> None:
     response = await p3.post("/api/phase3/verify/start", json={"origin": origin})
     assert response.status_code == status and response.json()["error"]["code"] == code
+
+
+def serve_proof(monkeypatch: pytest.MonkeyPatch, routes: dict[str, tuple[int, str]]) -> list[str]:
+    """Sahte site: url → (durum, gövde); diğer yollar 404."""
+    calls: list[str] = []
+
+    async def get(url: str) -> tuple[int, str, str | None]:
+        calls.append(url)
+        status, body = routes.get(url, (404, "Not Found"))
+        return status, body, None
+
+    monkeypatch.setattr(app.state, "phase3_proof_get", get, raising=False)
+    return calls
+
+
+async def test_verify_start_offers_file_and_meta(p3: AsyncClient) -> None:
+    data = await start(p3)
+    token = data["dns_record"]["value"].removeprefix("launchcheck-verify=")
+    assert data["dns_available"] is True
+    assert data["http_file"] == {
+        "url": "https://siten.com/.well-known/launchcheck.txt",
+        "path": "/.well-known/launchcheck.txt",
+        "content": token,
+    }
+    assert data["meta_tag"]["html"] == f'<meta name="launchcheck-verification" content="{token}">'
+
+
+async def test_shared_hosting_starts_without_dns(p3: AsyncClient) -> None:
+    data = await start(p3, "https://benim-app.vercel.app")
+    assert data["origin"] == "https://benim-app.vercel.app"
+    assert data["dns_available"] is False and data["dns_record"] is None
+    assert data["http_file"]["url"] == "https://benim-app.vercel.app/.well-known/launchcheck.txt"
+
+
+async def test_verify_check_by_file(p3: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    data = await start(p3, "https://benim-app.vercel.app")
+    calls = serve_proof(
+        monkeypatch, {data["http_file"]["url"]: (200, data["http_file"]["content"])}
+    )
+    response = await p3.post(
+        "/api/phase3/verify/check", json={"verification_id": data["verification_id"]}
+    )
+    body = response.json()
+    assert body["status"] == "verified" and body["method"] == "http_file"
+    assert body["ownership_expires_at"] is not None
+    assert calls == [data["http_file"]["url"]]
+
+
+async def test_verify_check_reports_each_method(
+    p3: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = await start(p3)
+    serve_proof(monkeypatch, {"https://siten.com/": (200, "<html><head></head></html>")})
+    response = await p3.post(
+        "/api/phase3/verify/check", json={"verification_id": data["verification_id"]}
+    )
+    body = response.json()
+    assert body["status"] == "pending" and body["method"] is None
+    assert body["errors"] == {
+        "http_file": "http_file_not_found",
+        "meta_tag": "meta_not_found",
+        "dns_txt": "txt_not_found",
+    }
 
 
 async def test_verify_check_wrong_token_stays_pending(p3: AsyncClient) -> None:
@@ -101,6 +163,8 @@ async def test_verify_check_wrong_token_stays_pending(p3: AsyncClient) -> None:
     assert response.json() == {
         "status": "pending",
         "error": "token_mismatch",
+        "errors": {"dns_txt": "token_mismatch"},
+        "method": None,
         "ownership_expires_at": None,
     }
 

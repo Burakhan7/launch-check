@@ -1,4 +1,8 @@
-"""DNS TXT doğrulaması ve tarama başında/sırasında yeniden doğrulama (§3.2, §3.4).
+"""Sahiplik doğrulaması ve tarama başında/sırasında yeniden doğrulama (§3.2, §3.4).
+
+Üç yöntem: DNS TXT, dosya, meta etiketi (`http_proof.py`). Önce HTTP yolları denenir (ucuz,
+yayılma beklemesi yok), sonra DNS (ortak barındırmada DNS denenmez). Tutan yöntem kayda yazılır;
+yeniden doğrulama yalnızca o yöntemle yapılır.
 
 Doğrulama bir taramanın değil, origin'in sahipliğini kanıtlar; `LC_PHASE3_OWNERSHIP_TTL_H` boyunca
 birden fazla tarama için kullanılabilir. Ama her tarama TXT'yi yeniden okur: kayıt silinmiş veya
@@ -14,8 +18,22 @@ from launchcheck.active.errors import AbortReason
 from launchcheck.active.ownership.challenge import (
     VALUE_PREFIX,
     aware,
+    dns_available,
     expected_value,
     record_host,
+)
+from launchcheck.active.ownership.http_proof import (
+    CHECKS,
+    FILE_MISMATCH,
+    FILE_NOT_FOUND,
+    HTTP_METHODS,
+    META_MISMATCH,
+    METHOD_DNS,
+    METHOD_FILE,
+    REDIRECTED_OFFSITE,
+    UNREACHABLE,
+    ProofGet,
+    check_http,
 )
 from launchcheck.db.models import OwnershipStatus, OwnershipVerification, utcnow
 from launchcheck.deep.external.dns import DnsClient, DnsError
@@ -57,19 +75,52 @@ def _ms(started: float) -> int:
     return int((time.monotonic() - started) * 1000)
 
 
-async def verify(verification: OwnershipVerification, dns: DnsClient) -> str | None:
-    """Bekleyen doğrulamayı kontrol eder ve kaydı günceller. Hata kodu ya da None (doğrulandı)."""
+# Kullanıcı bir şey eklemiş ama yanlış: "bulunamadı"dan önce gösterilir
+_SPECIFIC = (REDIRECTED_OFFSITE, FILE_MISMATCH, META_MISMATCH, TOKEN_MISMATCH)
+
+
+def _primary(errors: dict[str, str]) -> str:
+    for code in _SPECIFIC:
+        if code in errors.values():
+            return code
+    return errors.get(METHOD_DNS) or next(iter(errors.values()), TXT_NOT_FOUND)
+
+
+async def verify(
+    verification: OwnershipVerification,
+    dns: DnsClient,
+    http_get: ProofGet | None = None,
+    details: dict[str, str] | None = None,
+) -> str | None:
+    """Bekleyen doğrulamayı kontrol eder ve kaydı günceller. Hata kodu ya da None (doğrulandı).
+    `details` verilirse yöntem → hata kodu ile doldurulur (arayüz her sekmede kendi hatasını
+    gösterir). `http_get` yoksa yalnızca DNS denenir."""
     now = utcnow()
     if verification.status == OwnershipStatus.VERIFIED:
         return None
     if verification.status == OwnershipStatus.EXPIRED or aware(verification.expires_at) < now:
         verification.status = OwnershipStatus.EXPIRED
         return EXPIRED
-    result = await lookup_token(dns, verification.registrable_domain, verification.token)
-    if result.error is None:
-        verification.status = OwnershipStatus.VERIFIED
-        verification.verified_at = now
-    return result.error
+    errors: dict[str, str] = {}
+    method: str | None = None
+    if http_get is not None:
+        method, errors = await check_http(http_get, verification.origin, verification.token)
+    if method is None and dns_available(verification.origin):
+        result = await lookup_token(dns, verification.registrable_domain, verification.token)
+        if result.error is None:
+            method = METHOD_DNS
+        else:
+            errors[METHOD_DNS] = result.error
+    if method is None and not errors:
+        errors[METHOD_FILE] = FILE_NOT_FOUND  # ortak barındırma, HTTP denenemedi
+    if details is not None:
+        details.update(errors)
+    if method is None:
+        return _primary(errors)
+    verification.status = OwnershipStatus.VERIFIED
+    verification.verified_at = now
+    verification.method = method
+    return None
 
 
 def ownership_expires_at(verification: OwnershipVerification, ttl_h: int) -> datetime | None:
@@ -90,12 +141,23 @@ async def reverify(
     dns: DnsClient,
     ttl_h: int,
     audit: DnsAuditFn | None = None,
+    http_get: ProofGet | None = None,
 ) -> AbortReason | None:
-    """Taramanın ilk adımı ve uzun taramada periyodik kontrol. None = devam edilebilir."""
+    """Taramanın ilk adımı ve uzun taramada periyodik kontrol. None = devam edilebilir.
+    Doğrulamada tutan yöntemle tekrar bakılır: dosya/etiket kaldırıldıysa tarama durur."""
     if verification is None or verification.status != OwnershipStatus.VERIFIED:
         return AbortReason.OWNERSHIP_REVOKED
     if not is_ownership_valid(verification, ttl_h):
         return AbortReason.OWNERSHIP_EXPIRED
+    if verification.method in HTTP_METHODS:
+        if http_get is None:
+            return AbortReason.OWNERSHIP_UNCONFIRMED
+        error = await CHECKS[verification.method](http_get, verification.origin, verification.token)
+        if error is None:
+            return None
+        if error == UNREACHABLE:
+            return AbortReason.OWNERSHIP_UNCONFIRMED
+        return AbortReason.OWNERSHIP_REVOKED
     result = await lookup_token(dns, verification.registrable_domain, verification.token)
     if audit is not None:
         await audit(

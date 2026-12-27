@@ -46,7 +46,6 @@ errors:
 
   # Phase 3 (active testing)
   ownership_ip_not_supported: "Ownership can't be verified for IP addresses. Please enter a domain name (e.g. yoursite.com)."
-  ownership_shared_hosting: "This address is on a shared hosting domain (e.g. x.vercel.app). The domain's DNS isn't yours, so we can't verify ownership. Connect your own domain and enter that instead."
   ownership_required: "First you need to verify that you own this site with a DNS record."
   ownership_expired: "Your ownership verification has expired. If the DNS record is still in place, start the verification again."
   consent_required: "To run active security testing you need to read and accept the consent text."

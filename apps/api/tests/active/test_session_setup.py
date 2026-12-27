@@ -27,7 +27,12 @@ from launchcheck.active.auth.vault import AuthSession, SessionVault, parse_vault
 from launchcheck.config import get_settings
 from launchcheck.db.models import Scan
 from launchcheck.main import app
-from tests.active.test_phase3_api import p3, verified_id  # noqa: F401 (fixture)
+from tests.active.test_phase3_api import (  # noqa: F401 (fixture)
+    p3,
+    serve_proof,
+    start,
+    verified_id,
+)
 from tests.conftest import FakeRedis
 
 SM = async_sessionmaker[AsyncSession]
@@ -195,6 +200,28 @@ async def paste(c: AsyncClient, setup_id: str, account: str = "a", **body: Any) 
 def no_secret_anywhere(redis: FakeRedis, *texts: str) -> None:
     blob = json.dumps(redis.values) + "".join(texts)
     assert JWT not in blob and JWT[:20] not in blob
+
+
+async def test_file_ownership_does_not_cover_subdomains(
+    b3: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Dosyayla kanıtlanan siten.com için api.siten.com doğrulama adresi olamaz (DNS'te olur)."""
+    data = await start(b3)
+    serve_proof(monkeypatch, {data["http_file"]["url"]: (200, data["http_file"]["content"])})
+    vid = data["verification_id"]
+    check = await b3.post("/api/phase3/verify/check", json={"verification_id": vid})
+    assert check.json()["method"] == "http_file"
+    response = await b3.post(
+        "/api/phase3/sessions/start",
+        json={"verification_id": vid, "check_url": "https://api.siten.com/me"},
+    )
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "check_url_out_of_scope"
+    same_host = await b3.post(
+        "/api/phase3/sessions/start",
+        json={"verification_id": vid, "check_url": "https://siten.com/api/me"},
+    )
+    assert same_host.status_code == 201, same_host.text
 
 
 async def test_check_url_must_be_on_verified_site(b3: AsyncClient) -> None:

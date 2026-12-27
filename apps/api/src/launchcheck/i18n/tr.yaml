@@ -46,7 +46,6 @@ errors:
 
   # Faz 3 (aktif test)
   ownership_ip_not_supported: "IP adresleri için sahiplik doğrulanamıyor. Lütfen alan adını gir (ör. siten.com)."
-  ownership_shared_hosting: "Bu adres ortak bir barındırma alan adının altında (ör. x.vercel.app). Alan adının DNS'i sana ait olmadığı için sahipliği doğrulayamıyoruz. Kendi alan adını bağlayıp onu gir."
   ownership_required: "Önce bu sitenin sahibi olduğunu DNS kaydıyla doğrulaman gerekiyor."
   ownership_expired: "Sahiplik doğrulamanın süresi doldu. DNS kaydı yerinde duruyorsa doğrulamayı yeniden başlat."
   consent_required: "Aktif güvenlik testi için onay metnini okuyup onaylaman gerekiyor."
