@@ -49,6 +49,11 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
       <head>
         {/* Sabit, kendi betiğimiz (kullanıcı girdisi yok): tema yanıp sönmesini önler */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        {/* Launch Check'in kendi sitesi için Faz 3 sahiplik doğrulaması (herkese açık token, sır değil) */}
+        <meta
+          name="launchcheck-verification"
+          content="lc_verify_Jxq5sxnopsOEGDq-pcJvTWnz_BZo0kka5JNdlM7F7js"
+        />
       </head>
       <body className="flex min-h-full flex-col">
         <NextIntlClientProvider>
