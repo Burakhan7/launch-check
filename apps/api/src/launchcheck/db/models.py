@@ -1,7 +1,9 @@
 """Veri modeli: scans ve findings. IP veya kullanıcı tanımlayıcı burada YOK.
 
-Tek bilinçli istisna Faz 3 onay kaydıdır (`consent_records.ip_hash`): aktif güvenlik testi izninin
-ispatı için tuzlu, geri çözülemez IP özeti (docs/decisions.md, Faz 3 Aşama 0)."""
+Bilinçli iki istisna Faz 3'tedir: onay kaydı (`consent_records.ip_hash`): aktif güvenlik testi
+izninin ispatı için tuzlu, geri çözülemez IP özeti (docs/decisions.md, Faz 3 Aşama 0); sahiplik
+doğrulaması (`ownership_verifications.network_hash`): aynı ağdan başka tarayıcıyla dönen sahibe
+aynı token'ı vermek için IP ağının tuzlu, geri çözülemez özeti (karar 2026-12-28)."""
 
 import enum
 import uuid
@@ -14,6 +16,7 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     Integer,
     Text,
     UniqueConstraint,
@@ -208,9 +211,12 @@ class OwnershipStatus(enum.StrEnum):
 class OwnershipVerification(Base):
     """Bir origin'in sahipliğinin kanıtı. `method`: dns_txt, http_file ya da meta_tag (tutan
     yöntem doğrulanınca yazılır). Token herkese açık yere yazılır (sır değil), tahmin edilemez
-    olması yeterli. Ortak barındırmada `registrable_domain` host'un kendisidir."""
+    olması yeterli. Ortak barındırmada `registrable_domain` host'un kendisidir. `network_hash`:
+    doğrulamayı başlatan IP ağının tuzlu özeti (IPv4 adresi, IPv6 /64); aynı adres + aynı ağ =
+    aynı kayıt."""
 
     __tablename__ = "ownership_verifications"
+    __table_args__ = (Index("ix_ownership_origin_network", "origin", "network_hash"),)
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     origin: Mapped[str] = mapped_column(Text)
@@ -223,6 +229,7 @@ class OwnershipVerification(Base):
     )
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    network_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     @property
     def subdomain_root(self) -> str:

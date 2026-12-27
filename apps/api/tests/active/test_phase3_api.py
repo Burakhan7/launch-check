@@ -8,7 +8,7 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -169,8 +169,10 @@ async def test_restart_keeps_token_for_the_same_browser(
     assert body["verification_id"] == first["verification_id"]
     assert body["http_file"]["content"] == first["http_file"]["content"]
     assert body["status"] == "pending"
-    # Kimliği olmayan biri (aynı adres) yeni token alır: sitedeki token'la kayıt doğrulatamaz
-    stranger = await start(p3)
+    # Başka ağdan, kimliği olmayan biri (aynı adres) yeni token alır: sitedeki token'la kayıt
+    # doğrulatamaz
+    async with other_network() as stranger_client:
+        stranger = await start(stranger_client)
     assert stranger["http_file"]["content"] != first["http_file"]["content"]
     # Başka adres için önceki kimlik kullanılmaz
     other = await p3.post(
@@ -178,6 +180,66 @@ async def test_restart_keeps_token_for_the_same_browser(
         json={"origin": "https://baska.com", "previous_verification_id": first["verification_id"]},
     )
     assert other.json()["verification_id"] != first["verification_id"]
+
+
+def other_network(host: str = "203.0.113.9") -> AsyncClient:
+    """Başka bir internet bağlantısından gelen istemci (varsayılan istemci 127.0.0.1)."""
+    return AsyncClient(
+        transport=ASGITransport(app=app, client=(host, 40000)), base_url="http://test"
+    )
+
+
+async def test_same_network_other_browser_gets_same_token(p3: AsyncClient) -> None:
+    """Aynı ağdan, doğrulama kimliği olmayan başka bir tarayıcı/cihaz aynı adres için aynı kaydı
+    ve token'ı alır (karar 2026-12-28); başka ağ yeni token alır."""
+    first = await start(p3)
+    second = await start(p3)  # kimlik yok, aynı ağ
+    assert second["verification_id"] == first["verification_id"]
+    assert second["http_file"]["content"] == first["http_file"]["content"]
+    async with other_network() as other:
+        third = await start(other)
+    assert third["verification_id"] != first["verification_id"]
+    assert third["http_file"]["content"] != first["http_file"]["content"]
+    # Aynı ağ, başka adres: ayrı kayıt
+    elsewhere = await start(p3, "https://baska.com")
+    assert elsewhere["verification_id"] != first["verification_id"]
+
+
+async def test_verified_on_same_network_skips_step_in_other_browser(
+    p3: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = await start(p3)
+    serve_proof(monkeypatch, {first["http_file"]["url"]: (200, first["http_file"]["content"])})
+    await p3.post("/api/phase3/verify/check", json={"verification_id": first["verification_id"]})
+    again = await start(p3)
+    assert again["verification_id"] == first["verification_id"]
+    assert again["status"] == "verified" and again["method"] == "http_file"
+    async with other_network() as other:
+        stranger = await start(other)
+    assert stranger["status"] == "pending"
+    assert stranger["verification_id"] != first["verification_id"]
+
+
+async def test_record_from_before_network_is_kept(p3: AsyncClient, sessionmaker: SM) -> None:
+    """Ağ özeti eklenmeden önce başlatılmış kayıt: tarayıcıdaki kimlikle açılınca token korunur ve
+    ağ özeti yazılır; sonra aynı ağdaki başka tarayıcı da aynı token'ı alır."""
+    first = await start(p3)
+    async with sessionmaker() as s:
+        row = await s.get(OwnershipVerification, uuid.UUID(first["verification_id"]))
+        assert row is not None and row.network_hash is not None
+        row.network_hash = None
+        await s.commit()
+    async with other_network("198.51.100.4") as laptop:
+        resumed = await laptop.post(
+            "/api/phase3/verify/start",
+            json={
+                "origin": "https://siten.com",
+                "previous_verification_id": first["verification_id"],
+            },
+        )
+        assert resumed.json()["http_file"]["content"] == first["http_file"]["content"]
+        phone = await start(laptop)
+    assert phone["verification_id"] == first["verification_id"]
 
 
 async def test_restart_after_verification_skips_the_step(

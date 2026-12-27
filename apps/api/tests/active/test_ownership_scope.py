@@ -4,10 +4,12 @@ from datetime import timedelta
 
 import pytest
 
+from launchcheck.active.consent import hash_ip
 from launchcheck.active.errors import AbortReason, OutOfScopeError
 from launchcheck.active.ownership.challenge import (
     ChallengeError,
     dns_record,
+    network_hash,
     new_token,
     new_verification,
     normalized_origin,
@@ -247,3 +249,19 @@ async def test_redirect_to_out_of_scope_is_not_followed() -> None:
     with pytest.raises(OutOfScopeError):
         await client.get(response.headers["location"])
     assert len(recorder.requests) == 1
+
+
+def test_network_hash_groups_a_connection() -> None:
+    salt = "tuz"
+    assert network_hash("203.0.113.9", salt) == network_hash("203.0.113.9", salt)
+    assert network_hash("203.0.113.9", salt) != network_hash("203.0.113.10", salt)
+    # IPv6: aynı /64 içinde adres değişse de aynı ağ
+    assert network_hash("2001:db8:1:2::1", salt) == network_hash("2001:db8:1:2:abcd::9", salt)
+    assert network_hash("2001:db8:1:2::1", salt) != network_hash("2001:db8:1:3::1", salt)
+    assert network_hash("::ffff:203.0.113.9", salt) == network_hash("203.0.113.9", salt)
+    # Ham IP değil, tuzlu özet; onay kaydındaki IP özetiyle eşleşmez
+    value = network_hash("203.0.113.9", salt)
+    assert value is not None and "203.0.113.9" not in value
+    assert value != hash_ip("203.0.113.9", salt)
+    assert network_hash("203.0.113.9", "") is None
+    assert network_hash("unknown", salt) is None

@@ -1473,3 +1473,14 @@ Yerel stack (Faz 3 + Seviye B açık, kasa anahtarı, worker-active + worker-dee
 - Yönlendirme yalnızca aynı origin içinde (en fazla 3) izlenir. Başka host'a yönlendiren adres doğrulanmaz: başkasının sitesine yönlendiren bir site kanıt üretemesin.
 - Yeniden doğrulama (tarama başı ve `phase3_reverify_interval_s`) tutan yöntemle yapılır. HTTP yönteminde istek taramanın egress proxy'sinden (kapsam = yalnız doğrulanmış origin) gider ve denetim kaydına yazılır. Dosya/etiket kaldırılırsa ya da değişirse tarama `ownership_revoked` ile durur; siteye ulaşılamazsa `ownership_unconfirmed`.
 - Arayüz: sahiplik adımı yöntem kartları (AI aracına yapıştır önerilen, dosya, meta etiketi, DNS), adım adım talimat ve otomatik kontrolle yeniden yazıldı. Otomatik kontrol 20 sn sonra başlar, 15 sn arayla en fazla 20 kez dener (saatlik 30 kontrol sınırının altında). Rapordaki "doğrula" linki adresi `?site=` ile taşır.
+
+## 2026-12-28 — Faz 3: sahiplik token'ı aynı adres + aynı ağda bir hafta aynı
+
+- **Karar (Burakhan):** Doğrulama değeri her denemede ya da her tarayıcıda değişmesin; e-posta ya da dönüş bağlantısı gibi ek adım olmasın.
+- Yalnızca adrese bağlı tek token reddedildi: token sitede herkese açık durduğundan, adresi giren herkes aynı token'ı alıp başkasının sitesini kanıtsız doğrulatabilirdi. Sıklık sınırı ya da IP kaydı bunu engellemez, yalnızca sonradan gösterir.
+- Kayıt önce tarayıcıdaki doğrulama kimliğiyle (PR #31), yoksa aynı origin + aynı ağ özetiyle (`ownership_verifications.network_hash`, son 7 günde başlatılmış, doğrulanmışı önce) bulunur. Başka ağdan gelen yeni token alır.
+- Ağ özeti: `HMAC(LC_PHASE3_CONSENT_IP_SALT, "ownership-network:" + ağ)`; ağ IPv4'te adresin kendisi, IPv6'da /64. Ön ek sayesinde onay kaydındaki IP özetiyle eşleşmez. Tuz yoksa ağ özeti yazılmaz, yalnızca tarayıcı kimliği çalışır.
+- Bilinen sınır: aynı NAT'ı paylaşanlar (aynı ofis, bazı mobil operatörler) aynı adres için aynı kaydı görür. Aktif test yine onay kaydı (IP özeti), tarama başı ve periyodik yeniden doğrulama ile korunur.
+- Doğrulanmış sahiplik `phase3_ownership_ttl_h` (168 sa) boyunca geçerli; bu sürede aynı ağdan aynı adres girilince adım sorulmaz. Dosya kaldırılırsa tarama başındaki yeniden doğrulama durdurur. Kayıtlar `report_retention_days` (7) sonunda silinir.
+- Gizlilik metni bağlantı özetini ve saklama süresini söyler (legal.json `updated` 2026-12-28).
+

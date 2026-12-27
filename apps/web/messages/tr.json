@@ -509,7 +509,7 @@
     "activeTitle": "Aktif güvenlik testi (yalnızca sen başlatırsan)",
     "active": {
       "consent": "Onay kaydı: hangi kapsamı ve hangi yazma türlerini onayladığın, onay metninin sürümü ve IP adresinin geri çözülemeyen özeti (HMAC). Amaç: testi senin talebinle yaptığımızı kayıt altına almak ve kötüye kullanımı önlemek.",
-      "ownership": "Sahiplik doğrulaması: sitenin adresi ve DNS'e eklediğin doğrulama kodu; istersen backend (Supabase/Firebase) sahiplik kanıtı. Amaç: yalnızca sahibi olduğun sistemi test etmek.",
+      "ownership": "Sahiplik doğrulaması: sitenin adresi, dosyaya, meta etiketine ya da DNS'e eklediğin doğrulama kodu ve doğrulamayı başlattığın internet bağlantısının geri çözülemeyen özeti (HMAC; aynı ağdan başka bir tarayıcıyla döndüğünde aynı kodu gösterebilmek için). İstersen backend (Supabase/Firebase) sahiplik kanıtı. Amaç: yalnızca sahibi olduğun sistemi test etmek.",
       "sessions": "Giriş yapmış kullanıcı testlerini seçersen: iki test hesabının oturum bilgisi (token/çerez) ve e-posta + parola yolunu seçersen giriş bilgisi. Şifreli tutulur, yalnızca test için kullanılır, tarama sonunda imha edilir; raporda ve kanıtlarda görünmez.",
       "evidence": "Test kanıtları ve denetim kaydı: hangi adrese hangi testin yapıldığı (değerler maskeli). Amaç: sana sonucu göstermek ve testin kapsam içinde kaldığını kanıtlamak."
     },
@@ -525,7 +525,7 @@
     "retentionTitle": "3. Saklama süreleri",
     "retention": {
       "report": "Raporlar, bulgular, test kanıtları ve denetim kaydı: {days} gün sonra otomatik silinir.",
-      "consent": "Onay kaydı ve IP özeti, sahiplik doğrulaması: en fazla {days} gün.",
+      "consent": "Onay kaydı ve IP özeti, sahiplik doğrulaması ve bağlantı özeti: en fazla {days} gün.",
       "session": "Test hesabı oturum bilgisi: tarama bitince imha edilir; her durumda en fazla {minutes} dakika.",
       "password": "E-posta + parola ile girişte giriş bilgisi: en fazla {seconds} saniye, tek bir giriş için kullanılıp hemen silinir.",
       "apk": "APK dosyası: tarama biter bitmez.",
@@ -1225,10 +1225,10 @@
         "render": "Render",
         "custom": ""
       },
-      "statusEvery": "{seconds} saniyede bir kontrol ediyoruz. Sayfayı kapatırsan geri gelip aynı adresi gir; değer değişmez.",
+      "statusEvery": "{seconds} saniyede bir kontrol ediyoruz. Sayfayı kapatırsan aynı internet bağlantısından geri gelip aynı adresi gir; değer bir hafta değişmez.",
       "seenLabel": "Sitende olan",
       "expectedLabel": "Olması gereken",
-      "remembered": "Bu tarayıcı doğrulamanı hatırlar: aynı adresi tekrar girersen değer aynı kalır, sitendeki dosyayı değiştirmen gerekmez."
+      "remembered": "Doğrulamanı hatırlıyoruz: aynı internet bağlantısından, hangi tarayıcıyla girersen gir, bir hafta aynı değeri görürsün. Sitendeki dosyayı değiştirmen gerekmez."
     }
   },
   "Contact": {

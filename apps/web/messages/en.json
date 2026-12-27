@@ -509,7 +509,7 @@
     "activeTitle": "Active security test (only if you start it)",
     "active": {
       "consent": "Consent record: which scope and which write types you approved, the version of the consent text, and a non-reversible digest (HMAC) of your IP address. Purpose: recording that we test at your request and preventing abuse.",
-      "ownership": "Ownership verification: the site's address and the verification code you add to DNS; optionally backend (Supabase/Firebase) ownership proof. Purpose: testing only systems you own.",
+      "ownership": "Ownership verification: the site's address, the verification code you add to a file, a meta tag or DNS, and an irreversible digest (HMAC) of the internet connection you started the verification from (so we can show the same code when you come back from another browser on the same network). Optionally backend (Supabase/Firebase) ownership proof. Purpose: testing only systems you own.",
       "sessions": "If you choose logged-in user tests: the session (token/cookie) of two test accounts and, if you choose email + password, the login details. Stored encrypted, used only for the test, destroyed when the scan ends; never shown in the report or evidence.",
       "evidence": "Test evidence and audit log: which test was run against which address (values masked). Purpose: showing you the result and proving the test stayed within scope."
     },
@@ -525,7 +525,7 @@
     "retentionTitle": "3. Retention periods",
     "retention": {
       "report": "Reports, findings, test evidence and the audit log: deleted automatically after {days} days.",
-      "consent": "Consent record and IP digest, ownership verification: at most {days} days.",
+      "consent": "Consent record and IP digest, ownership verification and connection digest: at most {days} days.",
       "session": "Test account sessions: destroyed when the scan ends; in any case at most {minutes} minutes.",
       "password": "Login details for email + password login: at most {seconds} seconds, used for a single login and deleted right away.",
       "apk": "APK file: as soon as the scan ends.",
@@ -1225,10 +1225,10 @@
         "render": "Render",
         "custom": ""
       },
-      "statusEvery": "We check every {seconds} seconds. If you close the page, come back and enter the same address; the value stays the same.",
+      "statusEvery": "We check every {seconds} seconds. If you close the page, come back from the same internet connection and enter the same address; the value stays the same for a week.",
       "seenLabel": "On your site",
       "expectedLabel": "Should be",
-      "remembered": "This browser remembers your verification: enter the same address again and the value stays the same, so you don't have to change the file on your site."
+      "remembered": "We remember your verification: from the same internet connection, in any browser, you see the same value for a week. You don't have to change the file on your site."
     }
   },
   "Contact": {
