@@ -9,6 +9,7 @@ import contextlib
 import logging
 import time
 import uuid
+from datetime import timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -72,6 +73,7 @@ from launchcheck.active.ownership.challenge import (
     dns_record,
     http_file,
     meta_tag,
+    network_hash,
     new_verification,
     normalized_origin,
 )
@@ -189,12 +191,18 @@ async def verify_start(
     await enforce_rate_limit(
         request, "p3verify", settings.rate_limit_phase3_verify_per_day, DAY_S, "rate_limited"
     )
-    verification = await _reusable(session, body.previous_verification_id, origin)
+    network = network_hash(client_ip(request), settings.phase3_consent_ip_salt)
+    verification = await _reusable(
+        session, body.previous_verification_id, origin, network, settings.report_retention_days
+    )
     if verification is None:
         verification = new_verification(origin, registrable, settings.phase3_verify_ttl_h)
         session.add(verification)
     elif not is_ownership_valid(verification, settings.phase3_ownership_ttl_h):
         renew(verification, settings.phase3_verify_ttl_h)
+    if network is not None:
+        # Son girilen ağ: o ağdaki başka bir tarayıcı da bu kaydı bulur
+        verification.network_hash = network
     await session.commit()
     record = dns_record(verification)
     verified = verification.status == OwnershipStatus.VERIFIED
@@ -219,16 +227,34 @@ async def verify_start(
 
 
 async def _reusable(
-    session: AsyncSession, previous: uuid.UUID | None, origin: str
+    session: AsyncSession,
+    previous: uuid.UUID | None,
+    origin: str,
+    network: str | None,
+    retention_days: int,
 ) -> OwnershipVerification | None:
-    """Aynı tarayıcının aynı adres için önceki doğrulaması (kimlik bu tarayıcıda saklanır).
-    Başka adresin kaydı yeniden kullanılmaz."""
-    if previous is None:
+    """Aynı adres için önceki doğrulama: önce bu tarayıcıda saklanan kimlik, yoksa aynı ağdan
+    (başka tarayıcı/cihaz) son bir haftada başlatılmış kayıt (doğrulanmışı önce). Başka adresin ya
+    da başka ağın kaydı verilmez: sitede duran herkese açık token tek başına sahiplik kanıtlamaz."""
+    if previous is not None:
+        verification = await session.get(OwnershipVerification, previous)
+        if verification is not None and verification.origin == origin:
+            return verification
+    if network is None:
         return None
-    verification = await session.get(OwnershipVerification, previous)
-    if verification is None or verification.origin != origin:
-        return None
-    return verification
+    since = utcnow() - timedelta(days=retention_days)
+    verified_first = case((OwnershipVerification.status == OwnershipStatus.VERIFIED, 0), else_=1)
+    query = (
+        select(OwnershipVerification)
+        .where(
+            OwnershipVerification.origin == origin,
+            OwnershipVerification.network_hash == network,
+            OwnershipVerification.created_at > since,
+        )
+        .order_by(verified_first, OwnershipVerification.created_at.desc())
+        .limit(1)
+    )
+    return (await session.execute(query)).scalars().first()
 
 
 def get_proof_getter(request: Request) -> ProofGet | None:

@@ -11,6 +11,9 @@ alan adı için doğrulama hiç başlatılmaz). TXT sorgusu bağlantı kurmaz; a
 de egress proxy'nin SSRF kuralına tabidir (DNS'in sonradan iç IP'ye dönmesi = rebinding'e karşı).
 """
 
+import hashlib
+import hmac
+import ipaddress
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -113,6 +116,31 @@ async def normalized_origin(raw: str, guard: UrlGuard) -> tuple[str, str]:
         # x.vercel.app, x.lovable.app: DNS platformun; dosya ya da meta etiketiyle kanıtlanır
         return target.origin, target.host
     return target.origin, registered_domain(target.host)
+
+
+NETWORK_V6_PREFIX = 64  # bir ev/ofis bağlantısı genelde bir /64 alır, adres içinde değişir
+
+
+def network_hash(ip: str, salt: str) -> str | None:
+    """Doğrulamayı başlatan ağın geri çözülemez özeti: aynı ağdan (başka tarayıcı ya da cihaz)
+    aynı adresi giren sahip aynı token'ı alır, başka ağdan giren yeni token alır (sitede duran
+    token'la başkasının sahipliği kanıtlamasın). IPv4'te adresin kendisi, IPv6'da /64 öneki.
+    Onay kaydındaki IP özetiyle eşleşmesin diye ayrı bir ön ek kullanılır. Tuz ya da geçerli IP
+    yoksa None: yalnızca tarayıcıdaki doğrulama kimliğiyle yeniden kullanılır."""
+    if not salt:
+        return None
+    try:
+        address = ipaddress.ip_address(ip)
+    except ValueError:
+        return None
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        address = address.ipv4_mapped
+    if isinstance(address, ipaddress.IPv6Address):
+        key = str(ipaddress.ip_network(f"{address}/{NETWORK_V6_PREFIX}", strict=False))
+    else:
+        key = str(address)
+    message = f"ownership-network:{key}".encode()
+    return hmac.new(salt.encode(), message, hashlib.sha256).hexdigest()
 
 
 def new_verification(origin: str, registrable: str, ttl_h: int) -> OwnershipVerification:

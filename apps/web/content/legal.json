@@ -1,6 +1,6 @@
 {
   "_note": "Yasal ve iletişim bilgilerinin TEK kaynağı (docs/PHASE3-UYUM-ILETISIM-KVKK.md). Sitede hiçbir yere e-posta/adres/unvan sabit yazılmaz; hepsi buradan okunur. Boş, biçimsiz ya da yer tutucu alan varsa derleme durur (scripts/check-legal.mjs). Saklama süreleri backend sabitleriyle testte eşleştirilir (apps/api/tests/test_legal_retention.py).",
-  "updated": "2026-12-01",
+  "updated": "2026-12-28",
   "controller": {
     "type": "gercek_kisi",
     "name": "Burakhan Gültoplar",
