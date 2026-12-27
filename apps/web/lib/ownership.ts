@@ -4,6 +4,7 @@
  * öne çıkarır, ama "Kontrol et" hepsine bakar: kullanıcı hangisini yaptıysa o tutar. */
 
 import type { VerifyStarted } from "@/lib/phase3";
+import { browserStorage } from "@/lib/storage";
 
 export type OwnershipMethod = "ai" | "file" | "meta" | "dns";
 
@@ -95,4 +96,61 @@ export function nextCheckDelayS(attempt: number): number | null {
 export function siteFromQuery(search: string): string {
   const value = new URLSearchParams(search).get("site") ?? "";
   return /^https?:\/\/[^\s/]+/i.test(value) ? value : "";
+}
+
+/** Adresin backend'deki origin'ine yakın anahtar: şema yoksa https, küçük harf, yol yok. */
+export function originKey(raw: string): string {
+  const value = raw.trim();
+  try {
+    const url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
+    return url.origin.toLowerCase();
+  } catch {
+    return value.toLowerCase();
+  }
+}
+
+const STORE_KEY = "lc:phase3:verifications";
+
+function readStore(storage: Storage | undefined): Record<string, string> {
+  try {
+    const parsed = JSON.parse(storage?.getItem(STORE_KEY) ?? "{}");
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Bu tarayıcıda bu adres için başlatılmış doğrulamanın kimliği. Kimlik bir sırdır (taramayı o
+ * açar), bu yüzden yalnızca bu tarayıcıda durur; sunucu token'ı ancak bu kimlikle korur. */
+export function rememberedVerification(
+  raw: string,
+  storage: Storage | undefined = browserStorage(),
+): string | null {
+  return readStore(storage)[originKey(raw)] ?? null;
+}
+
+export function rememberVerification(
+  origin: string,
+  id: string,
+  storage: Storage | undefined = browserStorage(),
+): void {
+  if (!storage) return;
+  const store = readStore(storage);
+  store[originKey(origin)] = id;
+  try {
+    storage.setItem(STORE_KEY, JSON.stringify(store));
+  } catch {
+    // Kota dolu ya da gizli mod: yalnızca bir sonraki denemede token yenilenir
+  }
+}
+
+/** Seçili yöntem için sitede görülen değer (dosya / etiket farklıysa). */
+export function foundValue(
+  method: OwnershipMethod,
+  found: Record<string, string> | undefined,
+): string | null {
+  if (!found) return null;
+  const key = BACKEND_METHOD[method];
+  if (key) return found[key] ?? null;
+  return found.http_file ?? found.meta_tag ?? null;
 }

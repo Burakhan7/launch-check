@@ -126,6 +126,18 @@ async def test_check_meta(route: Route, expected: str | None) -> None:
     assert await check_meta(get, SITE, TOKEN) == expected
 
 
+async def test_mismatch_reports_what_the_site_shows() -> None:
+    found: dict[str, str] = {}
+    get, _ = fake_get(
+        {SITE + FILE_PATH: (200, "lc_verify_eski\n", None), SITE + "/": (200, head("x"), None)}
+    )
+    assert await check_http(get, SITE, TOKEN, found) == (
+        None,
+        {METHOD_FILE: FILE_MISMATCH, METHOD_META: META_MISMATCH},
+    )
+    assert found == {METHOD_FILE: "lc_verify_eski", METHOD_META: "x"}
+
+
 async def test_check_http_tries_file_then_meta() -> None:
     get, calls = fake_get({SITE + "/": (200, head(), None)})
     assert await check_http(get, SITE, TOKEN) == (METHOD_META, {METHOD_FILE: FILE_NOT_FOUND})

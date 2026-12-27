@@ -123,6 +123,8 @@ class ScanReport(BaseModel):
 
 class VerifyStartRequest(BaseModel):
     origin: str = Field(min_length=1, max_length=MAX_URL_LENGTH)
+    # Bu tarayıcının aynı adres için daha önce başlattığı doğrulama: token korunur
+    previous_verification_id: uuid.UUID | None = None
 
 
 class DnsRecordOut(BaseModel):
@@ -152,6 +154,9 @@ class VerifyStarted(BaseModel):
     http_file: HttpFileOut
     meta_tag: MetaTagOut
     expires_at: datetime
+    status: str = "pending"  # önceki doğrulama hâlâ geçerliyse "verified"
+    method: str | None = None
+    ownership_expires_at: datetime | None = None
 
 
 class VerifyCheckRequest(BaseModel):
@@ -164,6 +169,8 @@ class VerifyCheckResult(BaseModel):
     # Yöntem → hata kodu (dns_txt, http_file, meta_tag); arayüz her sekmede kendi hatasını gösterir
     errors: dict[str, str] = Field(default_factory=dict)
     method: str | None = None  # doğrulandıysa tutan yöntem
+    # Değer farklıysa sitede görülen değer (yöntem → değer); beklenen değer token'dır
+    found: dict[str, str] = Field(default_factory=dict)
     ownership_expires_at: datetime | None = None
 
 

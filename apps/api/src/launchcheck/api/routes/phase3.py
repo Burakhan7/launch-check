@@ -76,7 +76,12 @@ from launchcheck.active.ownership.challenge import (
     normalized_origin,
 )
 from launchcheck.active.ownership.http_proof import ProofGet
-from launchcheck.active.ownership.verify import is_ownership_valid, ownership_expires_at, verify
+from launchcheck.active.ownership.verify import (
+    is_ownership_valid,
+    ownership_expires_at,
+    renew,
+    verify,
+)
 from launchcheck.api.deps import client_ip, enforce_rate_limit, get_url_guard
 from launchcheck.api.errors import ApiError
 from launchcheck.api.partner import find_partner, join_report_surface
@@ -184,10 +189,15 @@ async def verify_start(
     await enforce_rate_limit(
         request, "p3verify", settings.rate_limit_phase3_verify_per_day, DAY_S, "rate_limited"
     )
-    verification = new_verification(origin, registrable, settings.phase3_verify_ttl_h)
-    session.add(verification)
+    verification = await _reusable(session, body.previous_verification_id, origin)
+    if verification is None:
+        verification = new_verification(origin, registrable, settings.phase3_verify_ttl_h)
+        session.add(verification)
+    elif not is_ownership_valid(verification, settings.phase3_ownership_ttl_h):
+        renew(verification, settings.phase3_verify_ttl_h)
     await session.commit()
     record = dns_record(verification)
+    verified = verification.status == OwnershipStatus.VERIFIED
     with_dns = dns_available(origin)
     file, meta = http_file(verification), meta_tag(verification)
     return VerifyStarted(
@@ -202,7 +212,23 @@ async def verify_start(
         http_file=HttpFileOut(url=file.url, path=file.path, content=file.content),
         meta_tag=MetaTagOut(name=meta.name, content=meta.content, html=meta.html),
         expires_at=verification.expires_at,
+        status=verification.status,
+        method=verification.method if verified else None,
+        ownership_expires_at=ownership_expires_at(verification, settings.phase3_ownership_ttl_h),
     )
+
+
+async def _reusable(
+    session: AsyncSession, previous: uuid.UUID | None, origin: str
+) -> OwnershipVerification | None:
+    """Aynı tarayıcının aynı adres için önceki doğrulaması (kimlik bu tarayıcıda saklanır).
+    Başka adresin kaydı yeniden kullanılmaz."""
+    if previous is None:
+        return None
+    verification = await session.get(OwnershipVerification, previous)
+    if verification is None or verification.origin != origin:
+        return None
+    return verification
 
 
 def get_proof_getter(request: Request) -> ProofGet | None:
@@ -229,13 +255,15 @@ async def verify_check(
         request, "p3check", settings.rate_limit_phase3_check_per_hour, HOUR_S, "rate_limited"
     )
     errors: dict[str, str] = {}
-    error = await verify(verification, dns, proof_get, errors)
+    found: dict[str, str] = {}
+    error = await verify(verification, dns, proof_get, errors, found)
     await session.commit()
     verified = verification.status == OwnershipStatus.VERIFIED
     return VerifyCheckResult(
         status=verification.status,
         error=error,
         errors=errors,
+        found=found,
         method=verification.method if verified else None,
         ownership_expires_at=ownership_expires_at(verification, settings.phase3_ownership_ttl_h),
     )

@@ -957,9 +957,9 @@
         "backend_token_mismatch": "Kanıt bulundu ama değeri farklı.",
         "backend_unreachable": "Backend'e ulaşılamadı. Birazdan tekrar dene.",
         "http_file_not_found": "Dosyayı bulamadık. Yayınladığından ve adresin açıldığından emin ol.",
-        "http_file_mismatch": "Dosya var ama içeriği farklı. İçeriği birebir kopyala, başka bir şey ekleme.",
+        "http_file_mismatch": "Dosya var ama içindeki değer bu doğrulamanın değeri değil, büyük ihtimalle eski bir denemeden kalmış. Dosyayı aşağıdaki değerle güncelleyip yayınla.",
         "meta_not_found": "Ana sayfanın kaynağında etiketi bulamadık. Etiketin head bölümünde olduğundan ve yayınlandığından emin ol.",
-        "meta_mismatch": "Etiket var ama değeri farklı. Değeri birebir kopyala.",
+        "meta_mismatch": "Etiket var ama değeri bu doğrulamanın değeri değil, büyük ihtimalle eski bir denemeden kalmış. Etiketi aşağıdaki değerle güncelleyip yayınla.",
         "ownership_redirected_offsite": "Adres başka bir siteye yönlendiriyor. Yönlendirmenin gittiği adresi gir.",
         "ownership_site_unreachable": "Sitene ulaşamadık. Birazdan tekrar dene."
       },
@@ -1190,7 +1190,7 @@
         "step2": "Kaydın yayılmasını bekle",
         "step2Help": "Genelde birkaç dakika sürer. Eklemek için 24 saatin var."
       },
-      "statusWaiting": "Eklediğinde kendimiz fark edeceğiz, bu sayfayı açık bırak.",
+      "statusWaiting": "Dosyayı ya da etiketi yayınladığında bu sayfa bunu kendisi görür.",
       "statusChecking": "Kontrol ediliyor…",
       "statusStopped": "Otomatik kontrol durdu. Ekledikten sonra Şimdi kontrol et düğmesine bas.",
       "checkNow": "Şimdi kontrol et",
@@ -1224,7 +1224,11 @@
         "cloudflare": "Cloudflare Pages",
         "render": "Render",
         "custom": ""
-      }
+      },
+      "statusEvery": "{seconds} saniyede bir kontrol ediyoruz. Sayfayı kapatırsan geri gelip aynı adresi gir; değer değişmez.",
+      "seenLabel": "Sitende olan",
+      "expectedLabel": "Olması gereken",
+      "remembered": "Bu tarayıcı doğrulamanı hatırlar: aynı adresi tekrar girersen değer aynı kalır, sitendeki dosyayı değiştirmen gerekmez."
     }
   },
   "Contact": {
@@ -1242,15 +1246,16 @@
     "cookieTitle": "Çerez",
     "cookie": "NEXT_LOCALE: seçtiğin dili (Türkçe/İngilizce) hatırlar. Yalnızca bu siteye aittir, kişisel veri içermez; tarayıcı ayarlarından silebilirsin.",
     "storageTitle": "Tarayıcı depolama (localStorage)",
-    "storageIntro": "Aşağıdakiler teknik olarak çerez değildir ama dürüst olmak için yazıyoruz. Yalnızca bu tarayıcıda tutulur, sunucumuza gönderilmez:",
+    "storageIntro": "Aşağıdakiler teknik olarak çerez değildir ama dürüst olmak için yazıyoruz. Yalnızca bu tarayıcıda tutulur; sunucumuza gidenini ayrıca belirttik:",
     "storage": {
       "theme": "lc-theme: açık/koyu tema tercihin.",
-      "plan": "Öncelik planı işaretleri: derin tarama raporundaki yapılacaklar listesinde işaretlediğin maddeler."
+      "plan": "Öncelik planı işaretleri: derin tarama raporundaki yapılacaklar listesinde işaretlediğin maddeler.",
+      "verification": "lc:phase3:verifications: aktif test için sahiplik doğrulamasını başlattığın adresler ve doğrulama numaraları. Aynı adresi yeniden denediğinde aynı değeri gösterebilmek için yalnızca o numara sunucumuza geri gönderilir; sunucudaki doğrulama kaydı 7 gün sonra silinir."
     },
     "serverTitle": "Sunucu tarafı",
     "server": "Aktif güvenlik testinde verdiğin test hesabı oturumu sunucumuzda şifreli tutulur ve tarama sonunda imha edilir; tarayıcına bunun için çerez yazılmaz. Yardımcı kod (yer imi) bulduğu bilgiyi adres çubuğundan ve tarayıcı geçmişinden hemen siler.",
     "clearTitle": "Nasıl silinir?",
-    "clear": "Tarayıcının site verileri ayarlarından bu site için çerezleri ve depolamayı silebilirsin. Silersen yalnızca dil ve tema tercihlerin ile plan işaretlerin sıfırlanır."
+    "clear": "Tarayıcının site verileri ayarlarından bu site için çerezleri ve depolamayı silebilirsin. Silersen yalnızca dil ve tema tercihlerin, plan işaretlerin ve sürmekte olan doğrulamaların sıfırlanır; bir adresi yeniden doğrulamaya başlarsan yeni bir değer alırsın."
   },
   "Surface": {
     "title": "Uygulamanın arka yüzü",

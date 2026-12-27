@@ -109,9 +109,12 @@ describe("çerez sayfası koddaki tarayıcı depolamayla tutarlı (PHASE3-UYUM U
       )
       .map((path) => path.slice(ROOT.length + 1).replaceAll("\\", "/"))
       .sort();
-    // lib/theme.ts → lc-theme, lib/planStorage.ts → plan işaretleri; NEXT_LOCALE next-intl'den
-    expect(writers).toEqual(["lib/planStorage.ts", "lib/theme.ts"]);
+    // lib/theme.ts → lc-theme, lib/planStorage.ts → plan işaretleri,
+    // lib/ownership.ts → doğrulama numaraları; NEXT_LOCALE next-intl'den
+    expect(writers).toEqual(["lib/ownership.ts", "lib/planStorage.ts", "lib/theme.ts"]);
     expect(tr.Cookies.storage.theme).toContain("lc-theme");
+    expect(tr.Cookies.storage.verification).toContain("lc:phase3:verifications");
+    expect(en.Cookies.storage.verification).toContain("lc:phase3:verifications");
     expect(tr.Cookies.cookie).toContain("NEXT_LOCALE");
     expect(en.Cookies.cookie).toContain("NEXT_LOCALE");
   });

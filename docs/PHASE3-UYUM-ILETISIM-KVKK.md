@@ -70,7 +70,7 @@ TR ve EN. Mevcut `/privacy` sayfası bununla değiştirilir/genişletilir.
 
 ## 4. Çerez aydınlatması (`/[locale]/cerez`, `/cookies`)
 
-- Site **çerez anlamında asgari** kullanır: tema/öncelik tercihleri **localStorage**'da (teknik olarak çerez değil, ama dürüstçe açıklanır); analitik/takip **yok** (varsa ekle).
+- Site **çerez anlamında asgari** kullanır: tema/öncelik tercihleri ve sürmekte olan sahiplik doğrulamalarının numaraları (`lc:phase3:verifications`; yalnızca numara, aynı değeri yeniden göstermek için sunucuya döner) **localStorage**'da (teknik olarak çerez değil, ama dürüstçe açıklanır); analitik/takip **yok** (varsa ekle).
 - Faz 3 oturum kasası sunucu tarafında ve şifreli; tarayıcıya üçüncü-taraf çerez yazılmaz.
 - Kısa, net metin: ne tutuluyor, neden, nasıl temizlenir.
 
