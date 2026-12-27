@@ -49,8 +49,10 @@ async def seed(
     scope: list[str] | None = None,
     phase1_meta: dict[str, Any] | None = None,
     options: dict[str, Any] | None = None,
+    method: str = "dns_txt",
 ) -> tuple[uuid.UUID, str]:
     v = new_verification(SITE, "siten.com", 24)
+    v.method = method
     v.status = OwnershipStatus.VERIFIED
     v.verified_at = utcnow() - timedelta(hours=1)
     async with sm() as session:
@@ -289,6 +291,52 @@ async def test_same_site_subdomain_in_scope_is_kept(sessionmaker: SM) -> None:
     h.registry.register(fake_check("active.fake.runs", get_one))
     scan = await h.run(scan_id)
     assert scan.abort_reason is None
+
+
+def proof_handler(body: str | None) -> Callable[[httpx.Request], httpx.Response]:
+    """Sahiplik dosyası `body` ile yayında (None: kaldırılmış); diğer yollar 200."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/.well-known/launchcheck.txt":
+            return httpx.Response(404) if body is None else httpx.Response(200, text=body)
+        return httpx.Response(200, text="ok")
+
+    return handler
+
+
+async def test_http_file_ownership_rechecked_and_audited(sessionmaker: SM) -> None:
+    """Dosyayla kanıtlanan sahiplik tarama başında dosyaya tekrar bakar (DNS'e değil); istek
+    denetim kaydına düşer."""
+    scan_id, token = await seed(sessionmaker, method="http_file")
+    h = Harness(sessionmaker, token, handler=proof_handler(token), dns=FakeDns())
+    h.registry.register(fake_check("active.fake.runs", get_one))
+    scan = await h.run(scan_id)
+    assert scan.abort_reason is None
+    assert h.dns.queries == []
+    assert h.recorder.requests[0].url.path == "/.well-known/launchcheck.txt"
+    assert any(e.url_template.endswith("/.well-known/launchcheck.txt") for e in h.audit.entries)
+
+
+@pytest.mark.parametrize("body", [None, "lc_verify_baskasi"])
+async def test_removed_proof_file_stops_scan(sessionmaker: SM, body: str | None) -> None:
+    scan_id, token = await seed(sessionmaker, method="http_file")
+    h = Harness(sessionmaker, token, handler=proof_handler(body))
+    h.registry.register(fake_check("active.fake.runs", get_one))
+    scan = await h.run(scan_id)
+    assert scan.abort_reason == AbortReason.OWNERSHIP_REVOKED
+    # Yalnızca kanıt isteği gitti; hiçbir test çalışmadı
+    assert [r.url.path for r in h.recorder.requests] == ["/.well-known/launchcheck.txt"]
+
+
+async def test_http_ownership_does_not_cover_subdomains(sessionmaker: SM) -> None:
+    """Dosya/meta yalnızca o host'u kanıtlar: alt alan adı kapsamdaysa tarama başlamaz."""
+    scan_id, token = await seed(
+        sessionmaker, scope=[SITE, "https://api.siten.com"], method="http_file"
+    )
+    h = Harness(sessionmaker, token, handler=proof_handler(token))
+    h.registry.register(fake_check("active.fake.runs", get_one))
+    scan = await h.run(scan_id)
+    assert scan.abort_reason == AbortReason.OWNERSHIP_REVOKED
 
 
 async def test_abort_before_start_touches_nothing(sessionmaker: SM) -> None:

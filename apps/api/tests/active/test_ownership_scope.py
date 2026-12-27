@@ -47,6 +47,9 @@ def verified(origin: str = SITE, age_h: float = 1) -> object:
         ("Siten.com/fiyat?x=1", "https://siten.com", "siten.com"),
         ("https://api.siten.com", "https://api.siten.com", "siten.com"),
         ("http://shop.siten.com.tr", "http://shop.siten.com.tr", "siten.com.tr"),
+        # Ortak barındırma: DNS platformun, "alan adı" host'un kendisi (dosya/meta ile kanıt)
+        ("https://benim-app.vercel.app", "https://benim-app.vercel.app", "benim-app.vercel.app"),
+        ("x.lovable.app/giris", "https://x.lovable.app", "x.lovable.app"),
     ],
 )
 async def test_challenge_normalizes_origin(raw: str, origin: str, registrable: str) -> None:
@@ -60,8 +63,6 @@ async def test_challenge_normalizes_origin(raw: str, origin: str, registrable: s
     ("raw", "code"),
     [
         ("https://93.184.216.34", "ownership_ip_not_supported"),
-        ("https://benim-app.vercel.app", "ownership_shared_hosting"),
-        ("https://x.lovable.app", "ownership_shared_hosting"),
         ("ftp://siten.com", "url_scheme_not_allowed"),
         ("https://siten.com:8443", "url_port_not_allowed"),
         ("https://ic.siten.com", "url_not_public"),  # iç IP'ye çözülüyor (SSRF)

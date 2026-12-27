@@ -131,10 +131,26 @@ class DnsRecordOut(BaseModel):
     value: str
 
 
+class HttpFileOut(BaseModel):
+    url: str
+    path: str
+    content: str
+
+
+class MetaTagOut(BaseModel):
+    name: str
+    content: str
+    html: str
+
+
 class VerifyStarted(BaseModel):
     verification_id: uuid.UUID
     origin: str
-    dns_record: DnsRecordOut
+    # Ortak barındırmada (x.vercel.app) DNS sunulmaz: dns_record None, dns_available false
+    dns_record: DnsRecordOut | None
+    dns_available: bool = True
+    http_file: HttpFileOut
+    meta_tag: MetaTagOut
     expires_at: datetime
 
 
@@ -145,6 +161,9 @@ class VerifyCheckRequest(BaseModel):
 class VerifyCheckResult(BaseModel):
     status: str  # pending | verified | expired
     error: str | None = None
+    # Yöntem → hata kodu (dns_txt, http_file, meta_tag); arayüz her sekmede kendi hatasını gösterir
+    errors: dict[str, str] = Field(default_factory=dict)
+    method: str | None = None  # doğrulandıysa tutan yöntem
     ownership_expires_at: datetime | None = None
 
 

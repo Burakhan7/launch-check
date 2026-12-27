@@ -54,6 +54,7 @@ from launchcheck.active.model import ActiveCheck, ActiveRegistry
 from launchcheck.active.mutation.cleanup import Orphan, run_cleanup
 from launchcheck.active.mutation.guard import DbMutationLog, MutationGuard, MutationLogSink
 from launchcheck.active.ownership.challenge import aware
+from launchcheck.active.ownership.http_proof import HTTP_METHODS, META_MAX_BYTES, ProofGet
 from launchcheck.active.ownership.scope import Scope, parse_origin
 from launchcheck.active.ownership.verify import reverify
 from launchcheck.active.pgsafe import pg_json
@@ -366,7 +367,13 @@ class ActiveOrchestrator:
     ) -> None:
         s = self._s
         await killswitch.check()  # kuyruktayken iptal edildiyse hedefe hiç dokunma
-        reason = await reverify(verification, self._dns, s.phase3_ownership_ttl_h, audit.dns)
+        reason = await reverify(
+            verification,
+            self._dns,
+            s.phase3_ownership_ttl_h,
+            audit.dns,
+            self._ownership_get(verification, audit),
+        )
         if reason is not None:
             raise ScanAborted(reason)
         scope = Scope.from_json(scan.scope)
@@ -385,7 +392,7 @@ class ActiveOrchestrator:
         )
         # Onay anında eklenen, doğrulanmış alan adının alt alan adları (girişte oturumun gittiği
         # API host'ları): DNS sahipliği her taramada yeniden doğrulandığı için kapsamda kalır
-        same_site = {o for o in current[0] if same_site_origin(o, verification.registrable_domain)}
+        same_site = {o for o in current[0] if same_site_origin(o, verification.subdomain_root)}
         listed[0].update(same_site)
         if (
             verification.origin not in current[0]
@@ -678,6 +685,39 @@ class ActiveOrchestrator:
                 result.findings += len(new)
                 result.authed_findings = len(new)
 
+    def _ownership_get(
+        self, verification: OwnershipVerification | None, audit: AuditLog
+    ) -> ProofGet | None:
+        """Dosya/meta etiketiyle kanıtlanmış sahiplik için yeniden kontrol isteği: taramanın
+        egress proxy'si (SSRF + kapsam = yalnızca doğrulanmış origin) üzerinden, yönlendirmesiz,
+        denetim kaydına yazılarak. DNS yönteminde None."""
+        if verification is None or verification.method not in HTTP_METHODS:
+            return None
+        factory, origin, user_agent = (
+            self._http_factory,
+            verification.origin,
+            self._s.bot_user_agent,
+        )
+
+        async def get(url: str) -> tuple[int, str, str | None]:
+            started = time.monotonic()
+            async with factory(Scope([origin])) as http:
+                response = await http.get(
+                    url, headers={"User-Agent": user_agent}, follow_redirects=False
+                )
+            content = response.content[:META_MAX_BYTES]
+            await audit.http(
+                "GET",
+                url,
+                response.status_code,
+                int((time.monotonic() - started) * 1000),
+                len(response.content),
+            )
+            text = content.decode(response.encoding or "utf-8", errors="replace")
+            return response.status_code, text, response.headers.get("location")
+
+        return get
+
     async def _watchdog(
         self,
         killswitch: KillSwitch,
@@ -696,7 +736,11 @@ class ActiveOrchestrator:
                 last_check = time.monotonic()
                 try:
                     reason = await reverify(
-                        verification, self._dns, self._s.phase3_ownership_ttl_h, audit.dns
+                        verification,
+                        self._dns,
+                        self._s.phase3_ownership_ttl_h,
+                        audit.dns,
+                        self._ownership_get(verification, audit),
                     )
                 except AuditWriteError:
                     reason = AbortReason.ERROR

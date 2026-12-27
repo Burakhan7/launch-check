@@ -10,6 +10,7 @@ from redis.asyncio import Redis
 
 from launchcheck.active.backends import guarded_getter, guarded_poster
 from launchcheck.active.ownership.authdns import AuthoritativeDns
+from launchcheck.active.ownership.http_proof import proof_getter
 from launchcheck.api.errors import install_error_handlers
 from launchcheck.api.queue import build_queue
 from launchcheck.api.routes import benchmark, deep, health, phase3, scans
@@ -51,6 +52,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Vendor backend kanıtı (Supabase fonksiyonu): SSRF korumalı, yönlendirmesiz GET
     app.state.phase3_backend_get = guarded_getter(
         app.state.url_guard, settings.phase3_backend_check_timeout_s
+    )
+    # Sahiplik kanıtı (dosya / meta etiketi): SSRF korumalı, yönlendirmeyi kendisi izler
+    app.state.phase3_proof_get = proof_getter(
+        app.state.url_guard, settings.phase3_backend_check_timeout_s, settings.bot_user_agent
     )
     # Seviye B sağlayıcı girişi (Firebase/Supabase Auth): yalnızca giriş host'larına POST
     app.state.phase3_provider_post = guarded_poster(

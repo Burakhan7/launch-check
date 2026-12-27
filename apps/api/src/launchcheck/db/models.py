@@ -206,8 +206,9 @@ class OwnershipStatus(enum.StrEnum):
 
 
 class OwnershipVerification(Base):
-    """Bir origin'in sahipliğinin DNS TXT ile kanıtı. Token herkese açık DNS'e yazılır (sır
-    değil), tahmin edilemez olması yeterli."""
+    """Bir origin'in sahipliğinin kanıtı. `method`: dns_txt, http_file ya da meta_tag (tutan
+    yöntem doğrulanınca yazılır). Token herkese açık yere yazılır (sır değil), tahmin edilemez
+    olması yeterli. Ortak barındırmada `registrable_domain` host'un kendisidir."""
 
     __tablename__ = "ownership_verifications"
 
@@ -222,6 +223,13 @@ class OwnershipVerification(Base):
     )
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    @property
+    def subdomain_root(self) -> str:
+        """Alt alan adlarının da kapsama girebildiği alan adı (A+B'de api.siten.com). Yalnızca DNS
+        ile kanıtlanan sahiplikte: DNS sahibi alt alan adlarının da sahibidir. Dosya ya da meta
+        etiketi yalnızca o host'u kanıtlar; boş değer = alt alan adı istisnası yok."""
+        return self.registrable_domain if self.method == "dns_txt" else ""
 
 
 class ConsentRecord(Base):
