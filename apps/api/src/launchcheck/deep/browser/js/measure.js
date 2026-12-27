@@ -89,8 +89,17 @@
     }
     return false;
   };
+  // Ölçüm anında süren animasyon/geçiş (scroll'da beliren kartlar) son yerleşim değildir
+  const animated = new Set((document.getAnimations ? document.getAnimations() : [])
+    .filter((a) => a.playState === 'running' && a.effect && a.effect.target
+      && Number.isFinite(a.effect.getComputedTiming().iterations))
+    .map((a) => a.effect.target));
+  const moving = (el) => {
+    for (let p = el; p && p !== document.body; p = p.parentElement) if (animated.has(p)) return true;
+    return false;
+  };
   const leaves = all.filter((el) => (ownText(el) || el.matches(interactive)) && readable(el)
-    && !hotspot(el) && !clippedAway(el)
+    && !hotspot(el) && !clippedAway(el) && !moving(el)
     && visible(el) && !pictureLayer(el) && !fixedLayer(el)
     && !hiddenInDetails(el)).slice(0, 400);
   // Kartın tamamını kaplayan "stretched link" (a.absolute.inset-0) kartın metnini örter ama
@@ -117,9 +126,21 @@
     }
     return list;
   };
+  // Tek satıra kesilen (truncate/line-clamp) metnin satır kutusu öğenin dışına taşar ama
+  // görünen kısım öğenin kutusu kadardır (booknomics.com kart yazarları, 25 Ara 2026).
+  const clipTo = (list, el) => {
+    const s = style(el);
+    if (!/hidden|clip/.test(s.overflow + ' ' + s.overflowX + ' ' + s.overflowY)) return list;
+    const b = el.getBoundingClientRect();
+    return list.map((r) => {
+      const left = Math.max(r.left, b.left), right = Math.min(r.right, b.right);
+      const top = Math.max(r.top, b.top), bottom = Math.min(r.bottom, b.bottom);
+      return {left, right, top, bottom, width: right - left, height: bottom - top};
+    }).filter((r) => r.width > 0 && r.height > 0);
+  };
   const rects = (el) => {
     if (!el.matches(interactive)) {
-      const own = textRects(el);
+      const own = clipTo(textRects(el), el);
       if (own.length) return own;
     }
     const list = [...el.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
@@ -171,8 +192,17 @@
     }
     if (hero && ['MAIN', 'ARTICLE', 'BODY', 'HTML'].includes(hero.tagName)) hero = null;
   }
+  // Aynı sayfada yukarıdaki araca dönen link ("Convert a PDF statement above" → #tool) birincil
+  // eylem değildir; asıl eylem zaten ilk ekrandadır (bankstatementconverteronline.com, 25 Ara 2026).
+  const backToTop = (el) => {
+    const h = el.getAttribute('href') || '';
+    if (!h.startsWith('#') || h.length < 2) return false;
+    let t = null;
+    try { t = document.getElementById(decodeURIComponent(h.slice(1))); } catch (e) { return false; }
+    return !!t && t.getBoundingClientRect().top + scrollY < vh;
+  };
   const ctaCandidates = [...document.querySelectorAll('a[href], button')].filter((el) =>
-    !inChrome(el) && visible(el) && label(el) && el.type !== 'submit'
+    !inChrome(el) && visible(el) && label(el) && el.type !== 'submit' && !backToTop(el)
     && (/btn|button|cta|primary/i.test(el.className || '') || (hero && hero.contains(el))));
   const cta = ctaCandidates[0] || null;
   out.primaryCta = cta ? box(cta) : null;

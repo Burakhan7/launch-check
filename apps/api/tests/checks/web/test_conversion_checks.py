@@ -828,3 +828,20 @@ async def test_cta_plain_sign_in_label_still_no_register_path() -> None:
     page = AUTH_HOME.format(label="Sign in")
     (finding,) = await run(CtaTargetsLogin, make_ctx(html=page, final_url="https://s.com/"))
     assert finding.evidence["no_register_path"] is True
+
+
+# stylus.dev gece taraması (25 Ara 2026): masaüstü uygulaması indirme ile başlıyor, kayıt yolu yok
+# demek yanlış; kurulum dosyası veya mağaza linki yoksa info hâlâ çıkar.
+@pytest.mark.parametrize(
+    "href",
+    [
+        "https://github.com/acme/app/releases/download/1.0.0/App_1.0.0_universal.dmg",
+        "https://apps.apple.com/app/id123",
+    ],
+)
+async def test_cta_download_product_no_register_info(href: str) -> None:
+    page = (
+        f'<html><body><main><section><h1>App</h1><a href="{href}">Download</a></section>'
+        '<section><a href="/login">Sign in</a></section></main></body></html>'
+    )
+    assert await run(CtaTargetsLogin, make_ctx(html=page, final_url="https://s.com/")) == []

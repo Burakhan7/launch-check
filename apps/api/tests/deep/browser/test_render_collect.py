@@ -161,6 +161,26 @@ async def test_plain_clean_site_has_no_render_findings() -> None:
     assert all("#" not in label.url for label in data.pages[0].link_labels)
 
 
+# bankstatementconverteronline.com gece taraması (25 Ara 2026): asıl eylem (dosya seçme aracı) ilk
+# ekranda; sayfa sonundaki "yukarıdaki aracı kullan" linki birincil CTA sayılmamalı.
+ANCHOR_BACK_PAGE = (
+    b'<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width">'
+    b"<title>Converter</title></head><body><main><h1>Statement converter</h1>"
+    b'<div id="tool"><label>PDF <input type="file"></label><button>Choose PDF</button></div>'
+    b'<div style="height:4000px">Long explanation.</div>'
+    b'<p><a class="btn" href="#tool">Convert a PDF statement above</a></p></main></body></html>'
+)
+
+
+async def test_anchor_back_to_tool_is_not_primary_cta() -> None:
+    async with LocalHttpServer({"/": Route(ANCHOR_BACK_PAGE)}) as server:
+        data, _ = await collect(server)
+    mobile = data.pages[0].mobile
+    assert mobile is not None
+    assert mobile.primary_cta is None or "above" not in mobile.primary_cta.text
+    assert "web.mobile.cta_below_fold" not in await render_check_ids(data)
+
+
 async def test_time_budget_keeps_home_and_counts_skipped_pages() -> None:
     """Süre biterse ana sayfa yine taranır; açılmayan sayfalar ve atlanan yoklamalar sayılır
     (rapor ve P11 bütçe ayarı kapsamı buradan görür)."""

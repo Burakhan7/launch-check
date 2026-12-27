@@ -77,6 +77,30 @@ class TestDataInProduction(WebCheck):
         return [self.finding(evidence, severity=severity)]
 
 
+# Zayıf kelimeden sonra bağlaç/edat gelirse doğal bir başlıktır ("Test of the Twins" kitap adı,
+# "Test your speed"); belge örneği başlığı da test verisi değildir ("Sample verification log",
+# "Sample response"). booknomics.com ve bankstatementconverteronline.com gece taraması, 25 Ara 2026.
+PHRASE_WORDS = {
+    "of",
+    "the",
+    "for",
+    "your",
+    "a",
+    "an",
+    "to",
+    "and",
+    "with",
+    "in",
+    "on",
+    "ile",
+    "icin",
+}
+DOC_EXAMPLE_NOUNS = {
+    "log", "logs", "output", "report", "request", "response", "payload", "query", "code",
+    "result", "results", "file", "screenshot", "ciktisi", "raporu",
+}  # fmt: skip
+
+
 def _test_label(
     folded: str, strong_re: re.Pattern[str] | None, weak_re: re.Pattern[str] | None
 ) -> bool:
@@ -85,7 +109,12 @@ def _test_label(
     if weak_re is None or len(folded.split()) > WEAK_MAX_WORDS:
         return False
     m = weak_re.search(folded)
-    return m is not None and not folded[: m.start()].strip()
+    if m is None or folded[: m.start()].strip():
+        return False
+    rest = folded[m.end() :].split()
+    if rest and rest[0].strip(".,:;") in PHRASE_WORDS:
+        return False
+    return not (len(rest) >= 2 and rest[-1].strip(".,:;") in DOC_EXAMPLE_NOUNS)
 
 
 MAX_PATTERNS = 5

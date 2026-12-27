@@ -295,8 +295,18 @@ NON_PAGE_EXT = (
 )  # fmt: skip
 
 
+# Sayfa değil uç nokta: /api/... ve OAuth başlatma/dönüş adresleri başka bir siteye (Google giriş
+# ekranı) yönlenir; orada ölçülen şey sitenin değildir (bankstatementconverteronline.com gece
+# taraması, 25 Ara 2026: "Sign in" → /api/auth/google/start → accounts.google.com).
+ENDPOINT_PATH_RE = re.compile(
+    r"^/(?:api|cdn-cgi)(?:/|$)|/oauth2?(?:/|$)|/auth/[^/]+/(?:start|callback|redirect)(?:/|$)",
+    re.IGNORECASE,
+)
+
+
 def is_file_url(url: str) -> bool:
-    return urlsplit(url).path.lower().endswith(NON_PAGE_EXT)
+    path = urlsplit(url).path
+    return path.lower().endswith(NON_PAGE_EXT) or bool(ENDPOINT_PATH_RE.search(path))
 
 
 def plan_pages(
