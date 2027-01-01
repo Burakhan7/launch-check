@@ -103,9 +103,21 @@ export interface Orphan {
   reason: string;
 }
 
+/** Sürmekte olan testin aşaması (sunucu her adımda yazar). Eski taramalarda yok. */
+export type ActiveStage = "ownership" | "discovery" | "checks" | "authed" | "cleanup";
+
+export interface ActiveProgress {
+  stage?: ActiveStage;
+  done?: number;
+  total?: number;
+  current?: string;
+  pack?: string;
+}
+
 export interface ActiveScan {
   scan_id: string;
   status: ScanStatus;
+  progress?: ActiveProgress | null;
   target_label: string;
   scope: { origins: string[]; paths?: [string, string][] } | null;
   level: string | null;
@@ -336,6 +348,35 @@ export function headline(scan: Pick<ActiveScan, "summary" | "findings">): {
       ([, n]) => n > 0,
     ),
   };
+}
+
+export const ACTIVE_STAGES: ActiveStage[] = ["ownership", "discovery", "checks", "cleanup"];
+
+/** İlerleme çubuğu yüzdesi: aşamalar sabit paylı, testler kendi içinde done/total ile ilerler.
+ * Hiç bitmeden 100 olmaz; kuyrukta veya bilgi yokken 0. */
+export function progressPercent(progress: ActiveProgress | null | undefined): number {
+  const stage = progress?.stage;
+  if (!stage) return 0;
+  const share = (p: ActiveProgress) =>
+    p.total && p.total > 0 ? Math.min(1, Math.max(0, (p.done ?? 0) / p.total)) : 0;
+  switch (stage) {
+    case "ownership":
+      return 5;
+    case "discovery":
+      return 15;
+    case "checks":
+      return Math.round(20 + 65 * share(progress));
+    case "authed":
+      return Math.round(85 + 8 * share(progress));
+    case "cleanup":
+      return 95;
+  }
+}
+
+/** Adım listesinde hangi aşamanın işaretleneceği ("authed", testler adımının parçasıdır). */
+export function stageIndex(stage: ActiveStage | undefined): number {
+  if (!stage) return -1;
+  return ACTIVE_STAGES.indexOf(stage === "authed" ? "checks" : stage);
 }
 
 export function isFinished(status: ScanStatus): boolean {

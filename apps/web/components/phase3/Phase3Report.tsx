@@ -12,9 +12,13 @@ import {
   type ActiveResult,
   type ActiveScan,
   type CheckStatus,
+  ACTIVE_STAGES,
+  type ActiveProgress,
   groupResults,
   headline,
   isFinished,
+  progressPercent,
+  stageIndex,
   type LevelB,
   levelBResults,
   phase3,
@@ -22,6 +26,9 @@ import {
 } from "@/lib/phase3";
 
 const POLL_MS = 2000;
+/** İlerlemede "şu an" satırı test adını değil grubunu gösterir: test adları bulgu cümlesidir
+ * ("API'n ... veriyor") ve sürerken okunursa açık bulunmuş sanılır. */
+const PACKS = new Set(["generic", "supabase", "firebase", "jwt", "authz"]);
 const NON_FINDING_GROUPS: CheckStatus[] = ["error", "skipped", "not_applicable", "safe"];
 
 /** Faz 3 raporu (docs/PHASE3-ASAMA1.md §13). Faz 1/2 skoruyla harmanlanmaz; başlık sayıdır. */
@@ -79,22 +86,132 @@ export function Phase3Report() {
         <p className="text-sm text-muted">{t("report.target", { target: scan.target_label })}</p>
       </header>
       {running ? (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-5">
-          <p className="font-medium" role="status">
-            {scan.status === "queued" ? t("report.queued") : t("report.running")}
-          </p>
-          <button
-            type="button"
-            onClick={abort}
-            disabled={aborting}
-            className="rounded-xl border border-sev-high px-4 py-2 text-sm font-semibold text-sev-high hover:bg-sev-high-soft disabled:opacity-60"
-          >
-            {aborting ? t("report.aborting") : t("report.abort")}
-          </button>
+        <section className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="font-medium" role="status">
+              {scan.status === "queued" ? t("report.queued") : t("report.running")}
+            </p>
+            <button
+              type="button"
+              onClick={abort}
+              disabled={aborting}
+              className="rounded-lg border border-sev-high px-4 py-2 text-sm font-semibold text-sev-high hover:bg-sev-high-soft disabled:opacity-60"
+            >
+              {aborting ? t("report.aborting") : t("report.abort")}
+            </button>
+          </div>
+          {scan.status === "running" && (
+            <RunningProgress progress={scan.progress} requests={scan.audit_summary.total} />
+          )}
         </section>
       ) : (
         <FinishedReport scan={scan} />
       )}
+    </div>
+  );
+}
+
+/** Test sürerken müşterinin gördüğü ilerleme: çubuk, aşama listesi, o an çalışan test, istek
+ * sayısı. Veri sunucudan gelir (aşama + kaçıncı test); tahmin veya sahte ilerleme yok. */
+function RunningProgress({
+  progress,
+  requests,
+}: {
+  progress: ActiveProgress | null | undefined;
+  requests: number;
+}) {
+  const t = useTranslations("Phase3.report.progress");
+  const percent = progressPercent(progress);
+  const active = stageIndex(progress?.stage);
+  const counting =
+    (progress?.stage === "checks" || progress?.stage === "authed") && (progress.total ?? 0) > 0;
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <div
+          role="progressbar"
+          aria-label={t("label")}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percent}
+          className="h-2 overflow-hidden rounded-full bg-surface-strong"
+        >
+          <div
+            className="h-full rounded-full bg-brand transition-[width] duration-500 motion-reduce:transition-none"
+            style={{ width: `${Math.max(percent, 2)}%` }}
+          />
+        </div>
+        <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm text-muted">
+          <span>
+            {progress?.stage === "authed"
+              ? t("authed")
+              : progress?.stage
+                ? t(`stages.${progress.stage}` as "stages.checks")
+                : t("stages.ownership")}
+          </span>
+          <span className="font-mono tabular-nums">
+            {counting
+              ? t("count", {
+                  done: Math.min((progress?.done ?? 0) + 1, progress?.total ?? 0),
+                  total: progress?.total ?? 0,
+                })
+              : t("percent", { percent })}
+          </span>
+        </p>
+        {progress?.pack && (
+          <p className="text-sm">
+            {t("current", {
+              group: PACKS.has(progress.pack)
+                ? t(`packs.${progress.pack}` as "packs.generic")
+                : t("packs.other"),
+            })}
+          </p>
+        )}
+      </div>
+      <ol className="flex flex-col gap-2 text-sm">
+        {ACTIVE_STAGES.map((stage, i) => {
+          const state = i < active ? "done" : i === active ? "now" : "next";
+          return (
+            <li key={stage} className="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className={`flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] ${
+                  state === "done"
+                    ? "border-score-good bg-score-good text-background"
+                    : state === "now"
+                      ? "border-brand text-brand"
+                      : "border-line text-muted"
+                }`}
+              >
+                {state === "done" ? (
+                  <svg
+                    viewBox="0 0 20 20"
+                    className="size-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.25"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M5 10.5l3 3 7-7" />
+                  </svg>
+                ) : (
+                  i + 1
+                )}
+              </span>
+              <span
+                className={state === "next" ? "text-muted" : state === "now" ? "font-medium" : ""}
+              >
+                {t(`stages.${stage}` as "stages.checks")}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-muted">
+        <span className="tabular-nums">{t("requests", { count: requests })}</span>
+        <span>{t("note")}</span>
+      </p>
     </div>
   );
 }

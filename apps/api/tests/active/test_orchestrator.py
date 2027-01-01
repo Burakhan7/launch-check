@@ -617,3 +617,27 @@ async def test_summary_says_when_no_endpoint_was_found(sessionmaker: SM) -> None
     h.registry.register(fake_check("active.fake.runs", get_one))
     scan = await h.run(scan_id)
     assert scan.meta["phase3"]["summary"]["endpoints"] == 0
+
+
+async def test_progress_shows_stage_and_current_check(sessionmaker: SM) -> None:
+    """Müşteri ekranı için: aşama, kaçıncı test ve o an çalışan test kaydedilir."""
+    scan_id, token = await seed(sessionmaker, phase1_meta={"platform": ["supabase"]})
+    h = Harness(sessionmaker, token)
+    during: list[dict[str, Any] | None] = []
+
+    async def remember(ctx: ActiveContext) -> int:
+        async with sessionmaker() as session:
+            row = await session.get(Scan, uuid.UUID(ctx.scan_id))
+            during.append(row.progress if row else None)
+        return await get_one(ctx)
+
+    h.registry.register(fake_check("active.fake.first", remember))
+    h.registry.register(fake_check("active.fake.second", remember))
+    scan = await h.run(scan_id)
+
+    assert scan.status == ScanStatus.DONE
+    assert during == [
+        {"stage": "checks", "done": 0, "total": 2, "current": "active.fake.first", "pack": "fake"},
+        {"stage": "checks", "done": 1, "total": 2, "current": "active.fake.second", "pack": "fake"},
+    ]
+    assert scan.progress == {"stage": "cleanup"}

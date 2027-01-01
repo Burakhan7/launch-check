@@ -5,9 +5,11 @@ import {
   headline,
   isFinished,
   levelBResults,
+  progressPercent,
   scopeList,
   type SessionSetup,
   sessionsReady,
+  stageIndex,
 } from "@/lib/phase3";
 
 function result(status: ActiveResult["status"], title = "t"): ActiveResult {
@@ -122,5 +124,21 @@ describe("sessionsReady", () => {
     expect(sessionsReady(setup("pending", "pending", true))).toBe(true);
     expect(sessionsReady(setup("invalid", "pending"))).toBe(false);
     expect(sessionsReady(null)).toBe(false);
+  });
+});
+
+describe("Faz 3 ilerleme çubuğu", () => {
+  it("aşamaya ve test sayısına göre ilerler, bitmeden 100 olmaz", () => {
+    expect(progressPercent(null)).toBe(0);
+    expect(progressPercent({ stage: "ownership" })).toBe(5);
+    expect(progressPercent({ stage: "checks", done: 0, total: 4 })).toBe(20);
+    expect(progressPercent({ stage: "checks", done: 2, total: 4 })).toBe(53);
+    expect(progressPercent({ stage: "checks", done: 9, total: 4 })).toBe(85);
+    expect(progressPercent({ stage: "cleanup" })).toBe(95);
+  });
+
+  it("oturumlu tekrar, testler adımının parçası sayılır", () => {
+    expect(stageIndex("authed")).toBe(stageIndex("checks"));
+    expect(stageIndex(undefined)).toBe(-1);
   });
 });

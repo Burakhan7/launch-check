@@ -298,6 +298,18 @@ class ActiveOrchestrator:
         )
         return await self._finish(scan_id, audit, state)
 
+    async def _save_progress(self, scan_id: uuid.UUID, progress: dict[str, Any]) -> None:
+        """Müşterinin gördüğü ilerleme (aşama, kaçıncı test). Yazılamazsa tarama durmaz: ilerleme
+        yardımcıdır, sonuç değildir. Test kimliği dışında hedefe dair bir şey yazılmaz."""
+        try:
+            async with self._sm() as session:
+                scan = await session.get(Scan, scan_id)
+                if scan is not None:
+                    scan.progress = progress
+                    await session.commit()
+        except Exception as exc:
+            logger.warning("Faz 3 ilerlemesi yazılamadı (%s)", type(exc).__name__)
+
     async def _destroy_vault(self, scan_id: uuid.UUID) -> str:
         if self._vault is None:
             return VAULT_NONE
@@ -337,6 +349,7 @@ class ActiveOrchestrator:
                 return None, None, {}
             scan.status = ScanStatus.RUNNING
             scan.started_at = utcnow()
+            scan.progress = {"stage": "ownership"}
             await session.commit()
             verification = (
                 await session.get(OwnershipVerification, scan.ownership_id)
@@ -418,6 +431,7 @@ class ActiveOrchestrator:
             sorted(current[1] & allowed[1]),
         )
         await events.emit(MODULE, "active.event.ownership_ok")
+        await self._save_progress(scan.id, {"stage": "discovery"})
 
         budget = Budget(s.phase3_max_requests, s.phase3_max_total_bytes, s.phase3_scan_timeout_s)
         health = TargetHealth(s.phase3_unhealthy_5xx_streak, s.phase3_latency_backoff_factor)
@@ -526,6 +540,7 @@ class ActiveOrchestrator:
                 watchdog.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
                     await watchdog
+                await self._save_progress(scan.id, {"stage": "cleanup"})
                 # Her yolda: oluşturulan test kayıtlarını geri al ve doğrula
                 state.orphans = await run_cleanup(guard)
                 state.plan = guard.plan.to_json()
@@ -618,8 +633,19 @@ class ActiveOrchestrator:
         state: RunState,
     ) -> None:
         errors = 0
-        for check in checks:
+        total = len(checks)
+        for index, check in enumerate(checks):
             await killswitch.check()
+            await self._save_progress(
+                uuid.UUID(ctx.scan_id),
+                {
+                    "stage": "checks",
+                    "done": index,
+                    "total": total,
+                    "current": check.id,
+                    "pack": check.pack,
+                },
+            )
             if (skip := session_skip(check, ctx)) is not None:
                 # Oturum tarama sırasında düştü: yeniden sorulmaz, kalan B testleri atlanır (§2.3)
                 state.results[check.id] = CheckResult(check.pack, CheckStatus.SKIPPED, skip)
@@ -676,13 +702,26 @@ class ActiveOrchestrator:
             discovery=dataclasses.replace(ctx.discovery, endpoints=endpoints),
             untested_parts={},
         )
-        for check in checks:
-            result = state.results.get(check.id)
-            if not check.authed_rerun or result is None:
-                continue
-            if result.status not in (CheckStatus.SAFE, CheckStatus.VULNERABLE):
-                continue
+        reruns = [
+            c
+            for c in checks
+            if c.authed_rerun
+            and (r := state.results.get(c.id)) is not None
+            and r.status in (CheckStatus.SAFE, CheckStatus.VULNERABLE)
+        ]
+        for index, check in enumerate(reruns):
+            result = state.results[check.id]
             await killswitch.check()
+            await self._save_progress(
+                uuid.UUID(ctx.scan_id),
+                {
+                    "stage": "authed",
+                    "done": index,
+                    "total": len(reruns),
+                    "current": check.id,
+                    "pack": check.pack,
+                },
+            )
             authed.current_check = check.id
             try:
                 found = [f for f in await check.run(authed) if f.check_id == check.id]
