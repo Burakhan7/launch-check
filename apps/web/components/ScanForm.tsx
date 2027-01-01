@@ -219,6 +219,7 @@ function ApkForm() {
         />
       </div>
 
+      <SafetyNote />
       <FileGuide />
 
       <label htmlFor={consentId} className="flex cursor-pointer items-start gap-3 text-sm">
@@ -261,6 +262,22 @@ function ApkForm() {
       <FormError message={error} />
       <SubmitButton busy={busy} label={t("scanButton")} busyLabel={t("scanning")} />
     </form>
+  );
+}
+
+/** APK'yı vermenin yeni bir risk yaratmadığını anlatan not: uygulama zaten herkese açık, dosya
+ *  tarama biter bitmez silinir (apk_collector temizlik garantisi). */
+function SafetyNote() {
+  const t = useTranslations("ScanForm.safety");
+  return (
+    <div className="rounded-xl border border-line bg-surface px-4 py-3 text-sm">
+      <p className="font-medium">{t("title")}</p>
+      <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-muted">
+        {(["public", "signed", "deleted"] as const).map((key) => (
+          <li key={key}>{t(key)}</li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

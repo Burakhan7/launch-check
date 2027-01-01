@@ -202,6 +202,12 @@
     "linkLabel": "Which site is this APK for? (optional)",
     "linkPlaceholder": "Link to the website report",
     "passiveNote": "We only look at public files; we never try to read from or write to your site or database.",
+    "safety": {
+      "title": "Sharing your APK creates no new risk",
+      "public": "Your app is already public on the Play Store. Anyone can download it and open it in minutes with free tools (jadx). Giving it to us exposes nothing that nobody else could see.",
+      "signed": "What you upload is the signed build that is already live; we don't have your source code, and it holds no key beyond what is already embedded in it.",
+      "deleted": "We delete the file as soon as the scan ends, even if the scan fails."
+    },
     "guide": {
       "title": "Where do I get the file?",
       "play": "If your app is on Play: Play Console → your app → Test and release → App bundle explorer → Downloads tab, then download the \"Signed, universal APK\". You don't need to give us any access.",

@@ -202,6 +202,12 @@
     "linkLabel": "Bu APK hangi sitenin? (isteğe bağlı)",
     "linkPlaceholder": "Web raporunun bağlantısı",
     "passiveNote": "Sadece herkese açık dosyalara bakarız; sitene veya veritabanına yazma/okuma denemesi yapmayız.",
+    "safety": {
+      "title": "APK'nı vermek yeni bir risk yaratmaz",
+      "public": "Uygulaman zaten Play Store'da herkese açık. Herhangi biri indirip ücretsiz araçlarla (jadx) dakikalar içinde açabilir. Bize verdiğinde kimsenin göremeyeceği bir şeyi ifşa etmiş olmuyorsun.",
+      "signed": "Yüklediğin, zaten yayında olan imzalı sürüm; kaynak kodun bizde değil, içinde zaten gömülü olanın ötesinde bir anahtar da yok.",
+      "deleted": "Dosyayı tarama biter bitmez siliyoruz, tarama hata verse bile."
+    },
     "guide": {
       "title": "Dosyayı nereden alırım?",
       "play": "Uygulaman Play'deyse: Play Console → uygulaman → Test ve yayın → App bundle gezgini → İndirilenler sekmesinden \"İmzalı, evrensel APK\"yı indir. Bize hiçbir erişim vermen gerekmez.",
