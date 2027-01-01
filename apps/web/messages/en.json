@@ -107,7 +107,7 @@
     },
     "step": "Step {n}:",
     "phasesTitle": "<g>Everything before launch</g> in one report.",
-    "phasesIntro": "Start with the quick scan to catch obvious mistakes. For websites, then run the free deep scan to look at your site in a real browser, through a visitor's eyes.",
+    "phasesIntro": "The quick scan catches the obvious mistakes first. For websites, the free deep scan then opens your site in a real browser and looks at it through a visitor's eyes.",
     "quick": {
       "title": "Quick scan",
       "time": "~1-2 min · web and Android",
