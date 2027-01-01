@@ -986,7 +986,7 @@
       "headline": "{count, plural, =0 {No exploitable vulnerabilities found} one {# exploitable vulnerability found} other {# exploitable vulnerabilities found}}",
       "headlineNote": "These aren't assumptions; each one was proven with real requests.",
       "headlineNoEndpoints": "No vulnerabilities found, but we couldn't test any API endpoints",
-      "headlineNoEndpointsNote": "Only general tests on the server's root address ran; this result does not mean the server is secure. If this is a mobile app's server, run the test again after a server scan started with the \"Scan this server\" button on the APK report; we'll add the addresses the app calls.",
+      "headlineNoEndpointsNote": "Only general tests were run on the server's root address; this doesn't mean it's safe. If it's a website, run the deep scan first: we add the API addresses the browser calls to the test. If it's a mobile app's server, run this again after the server scan you start with the \"Scan this server\" button in the APK report; we add the addresses the app calls to the test.",
       "findings": "Vulnerabilities found",
       "escalation": "Why this isn't harmless",
       "groups": {
@@ -1018,7 +1018,8 @@
         "retryHow": "Give login access for the two test accounts by pasting a token, with the helper code, or with email + password. Only the logged-in tests run; the same consent and scope apply.",
         "retryStart": "Rerun logged-in tests",
         "retryReport": "Open the report of the logged-in test rerun"
-      }
+      },
+      "offsiteHosts": "Your site also calls {hosts}, but {count, plural, one {this address isn't} other {these addresses aren't}} verified, so {count, plural, one {it was} other {they were}} left out of scope and got no requests. To test {count, plural, one {it, verify it} other {them, verify each one}} separately."
     },
     "sessions": {
       "tierTitle": "Which tests should run?",

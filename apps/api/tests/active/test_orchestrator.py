@@ -557,6 +557,60 @@ async def test_linked_apk_paths_join_discovery_and_firebase_is_not_absent(sessio
     assert [r.url.path for r in h.recorder.requests] == ["/", "/health"]
 
 
+async def test_deep_scan_endpoints_join_discovery_within_scope(sessionmaker: SM) -> None:
+    """Web sitesinde de uçlar Faz 2 taramasından gelir: tarayıcının attığı istekler ve menüde
+    olmayan adresler. Yalnızca doğrulanmış origin'deki GET uçları teste girer; aynı alan adının
+    doğrulanmamış host'u (api.siten.com) istek atılmadan "kapsam dışı" olarak raporlanır, başka
+    şirketlerin host'ları hiç anılmaz."""
+    async with sessionmaker() as session:
+        session.add(
+            Scan(
+                target_type=TargetType.WEB,
+                target_label=SITE,
+                status=ScanStatus.DONE,
+                phase=2,
+                meta={
+                    "gates": {
+                        "api_endpoints": [
+                            {"method": "GET", "host": "siten.com", "path": "/api/projects"},
+                            {"method": "POST", "host": "siten.com", "path": "/api/projects"},
+                            {"method": "GET", "host": "siten.com", "path": "/api/items/{id}"},
+                            {"method": "GET", "host": "api.siten.com", "path": "/v1/users"},
+                            {"method": "GET", "host": "js.stripe.com", "path": "/v3/x"},
+                        ]
+                    },
+                    "routes": {
+                        "endpoints": [
+                            {"path": "/api/health", "method": "GET", "origin": SITE},
+                            {"path": "/api/logout", "method": "GET", "origin": SITE},
+                        ],
+                        "offsite": [{"host": "admin.siten.com", "path": "/"}],
+                    },
+                },
+                finished_at=utcnow(),
+            )
+        )
+        await session.commit()
+    scan_id, token = await seed(sessionmaker)
+    h = Harness(sessionmaker, token)
+    seen: list[list[str]] = []
+
+    async def remember(ctx: ActiveContext) -> int:
+        seen.append(list(ctx.discovery.endpoints))
+        return await get_one(ctx)
+
+    h.registry.register(fake_check("active.fake.runs", remember))
+    scan = await h.run(scan_id)
+
+    assert seen[0] == [f"{SITE}/api/projects", f"{SITE}/api/health"]
+    summary = scan.meta["phase3"]["summary"]
+    assert summary["endpoints"] == 2 and summary["web_endpoints"] == 2
+    assert summary["offsite_hosts"] == ["api.siten.com"]
+    # Kapsam dışı host'lara ve uçlara keşifte istek atılmaz
+    assert [r.url.host for r in h.recorder.requests] == ["siten.com", "siten.com"]
+    assert [r.url.path for r in h.recorder.requests] == ["/", "/health"]
+
+
 async def test_summary_says_when_no_endpoint_was_found(sessionmaker: SM) -> None:
     scan_id, token = await seed(sessionmaker)
     h = Harness(sessionmaker, token)

@@ -68,6 +68,42 @@ async def linked_apk(session: AsyncSession, scan: Scan, origin: str) -> dict[str
     return {"scan_id": str(apk.id), "paths": paths, "backends": backends}
 
 
+def web_endpoints(meta: dict[str, Any] | None) -> list[dict[str, str]]:
+    """Faz 2 taramasının gördüğü API uçları: tarayıcının attığı istekler (`gates.api_endpoints`)
+    ve menüde olmayan yüksek güvenli adresler (`routes.endpoints`). Yalnızca host, yol ve yöntem;
+    değer taşınmaz. Kapsam kararı aktif testte verilir."""
+    meta = meta or {}
+    out: list[dict[str, str]] = []
+    for item in (meta.get("gates") or {}).get("api_endpoints") or []:
+        if isinstance(item, dict):
+            out.append(
+                {
+                    "host": str(item.get("host") or ""),
+                    "path": str(item.get("path") or ""),
+                    "method": str(item.get("method") or ""),
+                }
+            )
+    for item in (meta.get("routes") or {}).get("endpoints") or []:
+        if isinstance(item, dict):
+            out.append(
+                {
+                    "host": urlsplit(str(item.get("origin") or "")).netloc,
+                    "path": str(item.get("path") or ""),
+                    "method": str(item.get("method") or ""),
+                }
+            )
+    for item in (meta.get("routes") or {}).get("offsite") or []:
+        if isinstance(item, dict):
+            out.append(
+                {
+                    "host": str(item.get("host") or ""),
+                    "path": str(item.get("path") or ""),
+                    "method": "",
+                }
+            )
+    return out
+
+
 async def linked_apk_backends(session: AsyncSession, origin: str) -> list[str]:
     """Kurulum ekranı için: sunucuyu kullanan mobil uygulamada görülen giriş servisleri."""
     scan = await latest_passive_scan(session, origin)

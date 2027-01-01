@@ -986,7 +986,7 @@
       "headline": "{count, plural, =0 {Sömürülebilir açık bulunmadı} other {# sömürülebilir açık bulundu}}",
       "headlineNote": "Bu sayılar varsayım değil, gerçek isteklerle kanıtlanmış açıklardır.",
       "headlineNoEndpoints": "Açık bulunmadı, ama API uçlarını test edemedik",
-      "headlineNoEndpointsNote": "Sadece sunucunun kök adresine genel testler yapıldı; bu sonuç güvenli demek değil. Bu bir mobil uygulamanın sunucusuysa, taramayı APK raporundaki \"Bu sunucuyu tara\" butonuyla başlattığın sunucu taramasından sonra tekrar çalıştır; uygulamanın çağırdığı adresleri teste ekleriz.",
+      "headlineNoEndpointsNote": "Sadece sunucunun kök adresine genel testler yapıldı; bu sonuç güvenli demek değil. Web sitesiyse önce derin taramayı çalıştır: tarayıcının çağırdığı API adreslerini teste ekleriz. Bir mobil uygulamanın sunucusuysa, taramayı APK raporundaki \"Bu sunucuyu tara\" butonuyla başlattığın sunucu taramasından sonra tekrar çalıştır; uygulamanın çağırdığı adresleri teste ekleriz.",
       "findings": "Bulunan açıklar",
       "escalation": "Neden zararsız değil",
       "groups": {
@@ -1018,7 +1018,8 @@
         "retryHow": "İki test hesabı için giriş erişimini token yapıştırarak, yardımcı kodla ya da e-posta + parolayla ver. Yalnızca giriş testleri çalışır; aynı onay ve kapsam geçerlidir.",
         "retryStart": "Giriş testlerini yeniden çalıştır",
         "retryReport": "Giriş testleri tekrarının raporunu aç"
-      }
+      },
+      "offsiteHosts": "Siten {hosts} {count, plural, one {adresini} other {adreslerini}} de çağırıyor ama {count, plural, one {bu adres} other {bu adresler}} doğrulanmadığı için kapsam dışında kaldı, hiç istek atmadık. Test etmek için {count, plural, one {bu adresi} other {her birini}} ayrıca doğrula."
     },
     "sessions": {
       "tierTitle": "Hangi testler çalışsın?",

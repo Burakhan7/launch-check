@@ -22,6 +22,7 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 from sqlalchemy import select
@@ -42,14 +43,19 @@ from launchcheck.active.backends import (
     check_supabase,
 )
 from launchcheck.active.context import ActiveContext, SessionState
-from launchcheck.active.discovery import FirebaseProject, apk_endpoint_urls, discover
+from launchcheck.active.discovery import (
+    FirebaseProject,
+    apk_endpoint_urls,
+    discover,
+    passive_endpoint_urls,
+)
 from launchcheck.active.engine.budget import Budget
 from launchcheck.active.engine.canary import CanaryStore
 from launchcheck.active.engine.client import ActiveClient, Pacer, open_http
 from launchcheck.active.engine.health import TargetHealth
 from launchcheck.active.engine.killswitch import AbortRedis, KillSwitch
 from launchcheck.active.errors import AbortReason, ScanAborted
-from launchcheck.active.linked_apk import latest_passive_scan, linked_apk
+from launchcheck.active.linked_apk import latest_passive_scan, linked_apk, web_endpoints
 from launchcheck.active.model import ActiveCheck, ActiveRegistry
 from launchcheck.active.mutation.cleanup import Orphan, run_cleanup
 from launchcheck.active.mutation.guard import DbMutationLog, MutationGuard, MutationLogSink
@@ -69,6 +75,7 @@ from launchcheck.active.results import (
 from launchcheck.active.scoring import summarize
 from launchcheck.active.surface import build_surface, discovery_view
 from launchcheck.checks.base import Finding, TargetType
+from launchcheck.checks.shared.domains import is_shared_hosting, registered_domain
 from launchcheck.config import Settings
 from launchcheck.db.models import (
     ActiveAudit,
@@ -484,14 +491,25 @@ class ActiveOrchestrator:
                             s.phase3_auth_unsafe_path_words,
                             s.phase3_discovery_max_endpoints,
                         )
+                        web_urls, offsite_hosts = passive_endpoint_urls(
+                            list(fingerprint.get("web") or []),
+                            ctx.site_origin,
+                            client.scope.is_in_scope,
+                            site_registrable(ctx.site_origin),
+                            s.phase3_auth_unsafe_path_words,
+                            s.phase3_discovery_max_endpoints,
+                        )
+                        seeded = len(apk_urls) + len(web_urls)
                         ctx.discovery.endpoints = list(
-                            dict.fromkeys(ctx.discovery.endpoints + apk_urls)
-                        )[: max(s.phase3_discovery_max_endpoints, len(apk_urls))]
+                            dict.fromkeys(ctx.discovery.endpoints + apk_urls + web_urls)
+                        )[: max(s.phase3_discovery_max_endpoints, seeded)]
                         await self._verify_backends(ctx)
                         state.discovery = {
                             **ctx.discovery.summary(),
                             "backends": dict(ctx.backend_status),
                             "apk_endpoints": len(apk_urls),
+                            "web_endpoints": len(web_urls),
+                            "offsite_hosts": offsite_hosts,
                         }
                         if "B" in ctx.level and ctx.valid_accounts():
                             accounts = await self._discover_accounts(ctx, scan)
@@ -758,6 +776,9 @@ class ActiveOrchestrator:
         if state.discovery:  # keşif çalıştıysa (atıl taramada yok)
             summary["endpoints"] = int(state.discovery.get("endpoints") or 0)
             summary["apk_endpoints"] = int(state.discovery.get("apk_endpoints") or 0)
+            summary["web_endpoints"] = int(state.discovery.get("web_endpoints") or 0)
+            # Aynı alan adının doğrulanmamış host'ları: istek atılmadı, ayrıca doğrulanmalı
+            summary["offsite_hosts"] = list(state.discovery.get("offsite_hosts") or [])
         async with self._sm() as session:
             scan = await session.get(Scan, scan_id)
             assert scan is not None
@@ -862,7 +883,17 @@ async def _fingerprint(session: AsyncSession, origin: str) -> dict[str, Any]:
     apk = await linked_apk(session, scan, origin)
     if apk:
         out["apk"] = apk
+    web = web_endpoints(meta)
+    if web:
+        out["web"] = web
     return out
+
+
+def site_registrable(origin: str) -> str:
+    """Kapsam dışı uçları ayırmak için sitenin alan adı. Ortak barındırmada (x.vercel.app) host'un
+    kendisi: aynı platformdaki başka uygulamalar "senin alan adın" sayılmaz."""
+    host = (urlsplit(origin).hostname or "").lower()
+    return host if is_shared_hosting(host) else registered_domain(host)
 
 
 def _finding_key(finding: Finding) -> str:
