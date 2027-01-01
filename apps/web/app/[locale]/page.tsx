@@ -58,7 +58,7 @@ export default async function HomePage() {
     <div>
       <section
         id="scan"
-        className="mx-auto grid w-full max-w-6xl scroll-mt-20 items-center gap-12 px-4 pt-12 pb-16 sm:pt-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16 lg:pb-24"
+        className="mx-auto grid w-full max-w-6xl scroll-mt-20 items-start gap-12 px-4 pt-12 pb-16 sm:pt-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16 lg:pb-24"
       >
         <div className="flex flex-col gap-6">
           <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-[3.5rem] lg:leading-[1.05]">
@@ -89,15 +89,18 @@ export default async function HomePage() {
             </p>
           </div>
         </div>
+        {/* Önizleme üste sabit: form sekmesi değişip sol sütun uzayıp kısalınca yerinden oynamaz */}
         {sample && (
-          <ReportPreview
-            findings={pickPreviewFindings(sample.deep.findings)}
-            total={sample.deep.findings.length}
-            score={sample.deep.score}
-            scoreLabel={sample.deep.score_label}
-            categoryScores={sample.deep.category_scores}
-            href={PAGES.sample[locale]}
-          />
+          <div className="lg:sticky lg:top-24">
+            <ReportPreview
+              findings={pickPreviewFindings(sample.deep.findings)}
+              total={sample.deep.findings.length}
+              score={sample.deep.score}
+              scoreLabel={sample.deep.score_label}
+              categoryScores={sample.deep.category_scores}
+              href={PAGES.sample[locale]}
+            />
+          </div>
         )}
       </section>
 

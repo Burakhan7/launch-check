@@ -107,7 +107,7 @@
     },
     "step": "Adım {n}:",
     "phasesTitle": "<g>Yayın öncesi her şey</g> tek raporda.",
-    "phasesIntro": "Önce hızlı taramayla açık hataları bul. Web sitelerinde ardından ücretsiz derin taramayla siteni gerçek bir tarayıcıda, bir ziyaretçinin gözünden incele.",
+    "phasesIntro": "Hızlı tarama önce bariz hataları bulur. Web sitelerinde ardından ücretsiz derin tarama başlar ve siteni gerçek bir tarayıcıda, bir ziyaretçinin gözünden inceler.",
     "quick": {
       "title": "Hızlı tarama",
       "time": "~1-2 dk · web ve Android",
