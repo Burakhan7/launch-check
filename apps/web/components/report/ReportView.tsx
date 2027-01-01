@@ -113,7 +113,7 @@ function Report({ report }: { report: ScanReport }) {
       <section className="flex flex-col gap-6 rounded-3xl border border-line bg-surface p-6 sm:flex-row sm:items-center sm:p-8">
         <ScoreRing score={score} label={label} />
         <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <p className="text-2xl font-bold" style={{ color: SCORE_COLOR[label] }}>
+          <p className="text-2xl font-semibold" style={{ color: SCORE_COLOR[label] }}>
             {ts(label)}
           </p>
           <p className="truncate font-mono text-sm text-muted" title={report.target_label}>
@@ -137,9 +137,7 @@ function Report({ report }: { report: ScanReport }) {
         </div>
         {report.category_scores && (
           <div className="flex w-full flex-col gap-3 sm:w-56">
-            <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">
-              {t("categories")}
-            </h2>
+            <h2 className="text-xs font-medium text-muted">{t("categories")}</h2>
             {Object.entries(report.category_scores).map(([name, value]) => (
               <CategoryBar key={name} name={tc(name as Category)} score={value} />
             ))}
@@ -242,7 +240,7 @@ function TargetBadges({ report }: { report: ScanReport }) {
       {names.map((name) => (
         <span
           key={name}
-          className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand"
+          className="rounded-md bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand"
         >
           {tp.has(name) ? tp(name) : name}
         </span>
@@ -250,7 +248,7 @@ function TargetBadges({ report }: { report: ScanReport }) {
       {flags.map((flag) => (
         <span
           key={flag}
-          className="rounded-full border border-brand/30 px-2.5 py-0.5 text-xs font-medium text-brand"
+          className="rounded-md border border-brand/30 px-2.5 py-0.5 text-xs font-medium text-brand"
         >
           {tf(flag)}
           {flag === "collects_special_category_data" && specialCategories.length > 0 && (
@@ -368,16 +366,14 @@ export function PassedList({ report }: { report: ScanReport }) {
     <details className="group rounded-2xl border border-line bg-surface">
       <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 [&::-webkit-details-marker]:hidden">
         <span className="font-semibold">{t("passedTitle")}</span>
-        <span className="rounded-full bg-[color-mix(in_srgb,var(--score-good)_15%,transparent)] px-3 py-1 text-xs font-semibold text-score-good">
+        <span className="rounded-md bg-[color-mix(in_srgb,var(--score-good)_15%,transparent)] px-3 py-1 text-xs font-semibold text-score-good">
           {t("passedCount", { count: report.passed.length })}
         </span>
       </summary>
       <div className="grid gap-5 border-t border-line px-5 py-5 sm:grid-cols-2">
         {[...groups.entries()].map(([category, items]) => (
           <div key={category} className="flex flex-col gap-2">
-            <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">
-              {tc(category)}
-            </h3>
+            <h3 className="text-xs font-medium text-muted">{tc(category)}</h3>
             <ul className="flex flex-col gap-1.5 text-sm">
               {items.map((item) => (
                 <li key={item.check_id} className="flex gap-2">
@@ -411,7 +407,7 @@ function Notice({ title, text, report }: { title: string; text: string; report?:
   const t = useTranslations("Report");
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-4 px-4 py-24 text-center">
-      <h1 className="text-2xl font-bold">{title}</h1>
+      <h1 className="text-2xl font-semibold">{title}</h1>
       <p className="text-muted">{text}</p>
       <div className="flex flex-wrap justify-center gap-2">
         {report ? (

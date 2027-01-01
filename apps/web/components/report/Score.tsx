@@ -36,7 +36,7 @@ export function ScoreRing({ score, label }: { score: number; label: ScoreLabel }
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-4xl font-bold tabular-nums">{score}</span>
+        <span className="text-4xl font-semibold tabular-nums">{score}</span>
         <span className="text-xs text-muted">/ 100</span>
       </div>
     </div>

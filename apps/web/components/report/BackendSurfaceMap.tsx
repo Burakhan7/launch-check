@@ -90,7 +90,7 @@ function clientBadge(
   if (label !== "web" && label !== "apk" && label !== "both") return null;
   const key = api && label !== "apk" ? `clientApi.${label}` : `client.${label}`;
   return (
-    <span className="w-fit rounded-full bg-surface-strong px-2 py-0.5 text-xs font-medium">
+    <span className="w-fit rounded-md bg-surface-strong px-2 py-0.5 text-xs font-medium">
       {t(key)}
     </span>
   );

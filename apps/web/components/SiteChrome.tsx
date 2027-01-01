@@ -24,7 +24,7 @@ export async function Header() {
         <Link
           href="/"
           aria-label="Launch Check"
-          className="flex items-center gap-2.5 font-semibold tracking-tight"
+          className="flex items-center gap-2.5 font-semibold"
         >
           <LogoMark />
           {/* Telefonda menü sığsın diye sadece logo işareti */}
@@ -52,7 +52,7 @@ export async function Header() {
           <LocaleSwitcher />
           <Link
             href={{ pathname: "/", hash: "scan" }}
-            className="inline-flex min-h-9 items-center rounded-full bg-foreground px-4 text-sm font-semibold text-background transition hover:opacity-90"
+            className="inline-flex min-h-9 items-center rounded-lg bg-foreground px-4 text-sm font-semibold text-background transition-opacity hover:opacity-90"
           >
             {t("cta")}
           </Link>

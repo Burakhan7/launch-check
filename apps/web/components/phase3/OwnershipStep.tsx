@@ -423,7 +423,7 @@ function MethodCard({
         <span className="flex flex-wrap items-center gap-2">
           <span className="font-semibold">{title}</span>
           {badge && (
-            <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-semibold text-brand-contrast">
+            <span className="rounded-md bg-brand px-2 py-0.5 text-[11px] font-semibold text-brand-contrast">
               {badge}
             </span>
           )}

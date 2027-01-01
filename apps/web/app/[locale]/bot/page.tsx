@@ -23,7 +23,7 @@ export default async function BotPage() {
   return (
     <article className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-12">
       <header className="flex flex-col gap-3">
-        <h1 className="font-mono text-3xl font-bold">{t("title")}</h1>
+        <h1 className="font-mono text-3xl font-semibold">{t("title")}</h1>
         <p className="text-lg text-muted">{t("intro")}</p>
       </header>
       <section className="flex flex-col gap-2">

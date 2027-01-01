@@ -48,9 +48,9 @@ export function ScanForm({ initialTab = "web" }: { initialTab?: Tab }) {
   return (
     <div
       id="apk"
-      className="w-full scroll-mt-24 rounded-3xl border border-line bg-background p-2 shadow-[0_20px_60px_-25px_color-mix(in_srgb,var(--brand)_45%,transparent)]"
+      className="w-full scroll-mt-24 rounded-2xl border border-line bg-background p-2 shadow-[0_1px_2px_rgba(0,0,0,0.05),0_8px_24px_rgba(0,0,0,0.06)]"
     >
-      <div role="tablist" className="grid grid-cols-2 gap-1 rounded-2xl bg-surface p-1">
+      <div role="tablist" className="grid grid-cols-2 gap-1 rounded-lg bg-surface p-1">
         {(["web", "apk"] as const).map((key) => (
           <button
             key={key}
@@ -58,9 +58,9 @@ export function ScanForm({ initialTab = "web" }: { initialTab?: Tab }) {
             type="button"
             aria-selected={tab === key}
             onClick={() => setTab(key)}
-            className={`rounded-xl px-2 py-2.5 text-sm font-semibold whitespace-nowrap transition sm:px-4 ${
+            className={`rounded-md px-2 py-2.5 text-sm font-medium whitespace-nowrap transition-colors sm:px-4 ${
               tab === key
-                ? "bg-brand text-brand-contrast shadow-sm"
+                ? "bg-background text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-line"
                 : "text-muted hover:text-foreground"
             }`}
           >
@@ -111,7 +111,7 @@ function WebForm() {
           placeholder={t("urlPlaceholder")}
           value={url}
           onChange={(e) => setUrl(e.target.value)}
-          className="min-w-0 flex-1 rounded-xl border border-line bg-surface px-4 py-3 text-base outline-none transition placeholder:text-muted/70 focus:border-brand focus:bg-background"
+          className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-4 py-3 text-base outline-none transition-colors placeholder:text-muted/70 focus:border-brand focus:bg-background"
         />
         <SubmitButton busy={busy} label={t("scanButton")} busyLabel={t("scanning")} />
       </div>
@@ -203,7 +203,7 @@ function ApkForm() {
             <button
               type="button"
               onClick={() => fileInput.current?.click()}
-              className="rounded-full border border-brand px-4 py-1.5 text-sm font-semibold text-brand transition hover:bg-brand hover:text-brand-contrast"
+              className="rounded-lg border border-line px-4 py-1.5 text-sm font-semibold transition-colors hover:border-brand hover:text-brand"
             >
               {t("chooseFile")}
             </button>
@@ -309,7 +309,7 @@ function SubmitButton({
     <button
       type="submit"
       disabled={busy}
-      className="rounded-xl bg-brand px-6 py-3 font-semibold text-brand-contrast shadow-sm transition hover:bg-brand-strong disabled:cursor-wait disabled:opacity-70"
+      className="rounded-lg bg-brand px-6 py-3 font-semibold text-brand-contrast transition-colors hover:bg-brand-strong disabled:cursor-wait disabled:opacity-70"
     >
       {busy ? busyLabel : label}
     </button>

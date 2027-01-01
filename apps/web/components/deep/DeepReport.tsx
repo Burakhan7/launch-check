@@ -38,8 +38,8 @@ export function DeepReport({ report }: { report: ScanReport }) {
         <section className="flex flex-col gap-6 rounded-3xl border border-line bg-surface p-6 sm:flex-row sm:items-center sm:p-8">
           <ScoreRing score={report.score ?? 0} label={label} />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <p className="text-xs font-semibold tracking-wide text-brand uppercase">{t("badge")}</p>
-            <p className="text-2xl font-bold" style={{ color: SCORE_COLOR[label] }}>
+            <p className="text-xs font-medium text-brand">{t("badge")}</p>
+            <p className="text-2xl font-semibold" style={{ color: SCORE_COLOR[label] }}>
               {ts(label)}
             </p>
             <p className="truncate font-mono text-sm text-muted">{report.target_label}</p>
@@ -150,7 +150,7 @@ function PhaseDiff({ report }: { report: ScanReport }) {
     <section className="flex flex-col gap-3 rounded-2xl border border-line bg-background p-5 text-sm">
       {diff.phase1.score !== null && diff.phase2.score !== null && (
         <p
-          className="flex items-center gap-3 text-2xl font-bold"
+          className="flex items-center gap-3 text-2xl font-semibold"
           aria-label={t("scores", { before: diff.phase1.score, after: diff.phase2.score })}
         >
           <AnimatedCounter value={diff.phase1.score} aria-hidden />

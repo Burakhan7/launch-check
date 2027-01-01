@@ -48,14 +48,14 @@ export function Phase3Setup() {
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-3">
-        <span className="w-fit rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">
+        <span className="w-fit rounded-md bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">
           {t("setup.eyebrow")}
         </span>
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{t("setup.title")}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t("setup.title")}</h1>
         <p className="max-w-2xl text-muted">{t("setup.intro")}</p>
         <ul className="flex flex-wrap gap-2 text-xs text-muted">
           {(["setupTime", "abortAnytime", "writesOptional"] as const).map((key) => (
-            <li key={key} className="rounded-full border border-line px-3 py-1">
+            <li key={key} className="rounded-md border border-line px-3 py-1">
               {t(`setup.facts.${key}`)}
             </li>
           ))}
