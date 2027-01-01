@@ -37,7 +37,7 @@ export function ScanProgress({
     <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-6 px-4 py-16 text-center">
       <Spinner />
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">{t("title")}</h1>
+        <h1 className="text-2xl font-semibold">{t("title")}</h1>
         <p className="text-muted">{t("subtitle")}</p>
       </div>
       <ol className="flex w-full flex-col gap-2 text-left">

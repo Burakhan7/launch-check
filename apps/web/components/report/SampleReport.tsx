@@ -33,10 +33,10 @@ export function SampleReport({
   return (
     <SampleReportProvider assetBase="/sample-report">
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 pt-10">
-        <span className="w-fit rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">
+        <span className="w-fit rounded-md bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">
           {t("badge")}
         </span>
-        <h1 className="text-3xl font-bold tracking-tight text-balance">{t("title")}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight text-balance">{t("title")}</h1>
         <p className="text-pretty text-muted">{t("intro", { site })}</p>
         <p className="text-xs text-muted">
           {t("scannedAt", { date: format.dateTime(new Date(generatedAt), { dateStyle: "long" }) })}

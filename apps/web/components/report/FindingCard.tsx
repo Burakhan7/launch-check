@@ -25,9 +25,7 @@ const SEVERITY_BAR: Record<Severity, string> = {
 export function SeverityBadge({ severity }: { severity: Severity }) {
   const t = useTranslations("Severity");
   return (
-    <span
-      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${SEVERITY_STYLE[severity]}`}
-    >
+    <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${SEVERITY_STYLE[severity]}`}>
       {t(severity)}
     </span>
   );
@@ -40,7 +38,7 @@ export function FindingCard({ finding, defaultOpen }: { finding: Finding; defaul
     <details
       id={`finding-${finding.check_id}`}
       open={defaultOpen}
-      className="group relative overflow-hidden rounded-2xl border border-line bg-background open:shadow-[0_10px_40px_-20px_color-mix(in_srgb,var(--brand)_40%,transparent)]"
+      className="group relative overflow-hidden rounded-2xl border border-line bg-background open:shadow-[0_8px_24px_rgba(0,0,0,0.06)]"
     >
       <span
         className={`absolute inset-y-0 left-0 w-1 ${SEVERITY_BAR[finding.severity]}`}
@@ -75,9 +73,7 @@ export function FindingCard({ finding, defaultOpen }: { finding: Finding; defaul
         </Section>
         {finding.escalation && (
           <div className="flex flex-col gap-1.5 rounded-xl border border-sev-critical/30 bg-sev-critical-soft p-4">
-            <h4 className="text-xs font-semibold tracking-wide text-sev-critical uppercase">
-              {t("escalation")}
-            </h4>
+            <h4 className="text-xs font-semibold text-sev-critical">{t("escalation")}</h4>
             <p>{finding.escalation}</p>
           </div>
         )}
@@ -127,7 +123,7 @@ export function VerificationBadge({ value }: { value: Verification }) {
   const t = useTranslations("Deep.verification");
   return (
     <span
-      className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${VERIFICATION_STYLE[value]}`}
+      className={`rounded-md border px-2 py-0.5 text-xs font-medium ${VERIFICATION_STYLE[value]}`}
     >
       {t(value)}
     </span>
@@ -146,7 +142,7 @@ function ImpactBlock({ impact }: { impact: Impact }) {
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
       <div className="flex items-center justify-between gap-2">
-        <h4 className="text-xs font-semibold tracking-wide text-muted uppercase">{t("title")}</h4>
+        <h4 className="text-xs font-medium text-muted">{t("title")}</h4>
         <MeasureTag />
       </div>
       <dl className="flex flex-col gap-2">
@@ -227,7 +223,7 @@ function EvidenceBlock({ evidence }: { evidence: Record<string, unknown> }) {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-1.5">
-      <h4 className="text-xs font-semibold tracking-wide text-muted uppercase">{title}</h4>
+      <h4 className="text-xs font-medium text-muted">{title}</h4>
       {children}
     </section>
   );

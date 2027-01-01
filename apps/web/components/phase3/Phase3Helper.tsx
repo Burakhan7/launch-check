@@ -48,7 +48,7 @@ export function Phase3Helper() {
       aria-live="polite"
       className="flex flex-col gap-3 rounded-2xl border border-line bg-background p-6"
     >
-      <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
       {state === "working" && <p className="text-muted">{t("working")}</p>}
       {state === "valid" && (
         <p className="font-medium text-score-good">{t("valid", { account: name })}</p>

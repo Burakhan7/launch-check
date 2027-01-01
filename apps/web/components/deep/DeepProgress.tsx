@@ -6,7 +6,6 @@ import { getEvents, type DeepEvent, type ModuleStatus, type ScanReport } from "@
 import { DEEP_MODULES } from "@/lib/deep";
 import { POLL_INTERVAL_MS } from "@/lib/site";
 import { AiStatus } from "../rare/ai-status";
-import FluidOrb from "../rare/fluid-orb";
 import { FindingCard } from "../report/FindingCard";
 
 const MAX_EVENTS = 12;
@@ -22,14 +21,11 @@ export function DeepProgress({ report }: { report: ScanReport }) {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-10">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">{t("title")}</h1>
+        <h1 className="text-2xl font-semibold">{t("title")}</h1>
         <p className="text-muted">{t("subtitle")}</p>
         <p className="font-mono text-sm text-muted">{report.target_label}</p>
       </header>
 
-      {report.status === "queued" && (
-        <FluidOrb size={120} color="#7c3aed" className="self-center" aria-hidden />
-      )}
       {report.status === "queued" && (
         <p className="rounded-2xl border border-line bg-surface p-4" role="status">
           {t("queued", {
@@ -52,7 +48,7 @@ export function DeepProgress({ report }: { report: ScanReport }) {
 
       {events.length > 0 && (
         <section className="flex flex-col gap-2" aria-live="polite">
-          <h2 className="text-sm font-semibold tracking-wide text-muted uppercase">{t("feed")}</h2>
+          <h2 className="text-sm font-medium text-muted">{t("feed")}</h2>
           <ol className="flex flex-col gap-1 rounded-2xl border border-line bg-surface p-4 text-sm">
             {events.slice(-MAX_EVENTS).map((e) => (
               <li key={e.id}>{e.text}</li>

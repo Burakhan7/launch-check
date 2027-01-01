@@ -79,7 +79,7 @@ function ShareCard({ preview }: { preview: Preview }) {
           {preview.og_image ? t("imagePlaceholder", { url: preview.og_image }) : t("noImage")}
         </div>
         <div className="flex flex-col gap-0.5 p-3">
-          <span className="text-[11px] text-muted uppercase">{hostOf(preview.url ?? "")}</span>
+          <span className="text-[11px] font-mono text-muted">{hostOf(preview.url ?? "")}</span>
           <span className="line-clamp-2 text-sm font-semibold">{title || t("noTitle")}</span>
           <span className="line-clamp-2 text-xs text-muted">
             {description || t("noDescription")}

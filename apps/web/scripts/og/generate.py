@@ -32,16 +32,16 @@ PAGES = {
 TEMPLATE = """<!doctype html><html><head><meta charset="utf-8"><style>
 * {{ margin: 0; box-sizing: border-box; }}
 body {{ width: 1200px; height: 630px; font-family: "DejaVu Sans", "Liberation Sans", sans-serif;
-  background: radial-gradient(circle at 85% 15%, #ede4ff 0, #ffffff 55%); color: #1e1433;
+  background: #ffffff; color: #0b1a33;
   display: flex; flex-direction: column; justify-content: space-between; padding: 72px 80px; }}
-.brand {{ display: flex; align-items: center; gap: 20px; font-size: 34px; font-weight: 700; }}
+.brand {{ display: flex; align-items: center; gap: 20px; font-size: 34px; font-weight: 600; }}
 .mark {{ width: 64px; height: 64px; border-radius: 18px;
-  background: linear-gradient(135deg, #8b5cf6, #6d28d9); display: flex; align-items: center;
+  background: #2748a8; display: flex; align-items: center;
   justify-content: center; }}
-h1 {{ font-size: {size}px; line-height: 1.12; font-weight: 800; letter-spacing: -1px;
+h1 {{ font-size: {size}px; line-height: 1.12; font-weight: 600; letter-spacing: -1px;
   max-width: 1000px; }}
-p {{ font-size: 28px; line-height: 1.4; color: #5b4b7a; max-width: 980px; }}
-.domain {{ font-size: 26px; color: #7c3aed; font-weight: 700; }}
+p {{ font-size: 28px; line-height: 1.4; color: #52607a; max-width: 980px; }}
+.domain {{ font-size: 26px; color: #2748a8; font-weight: 600; }}
 </style></head><body>
 <div class="brand"><div class="mark"><svg width="40" height="40" viewBox="0 0 32 32">
 <path d="M9.5 16.5l4.2 4.2L22.8 11" fill="none" stroke="#fff" stroke-width="3.2"

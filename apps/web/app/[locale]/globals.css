@@ -9,36 +9,34 @@
  * Karanlık mod: kullanıcı seçimi (data-theme) veya işletim sistemi tercihi (prefers-color-scheme).
  */
 :root {
+  /* Launch Check teması: lacivert (A yönü). Mürekkep tonlu nötrler + tek vurgu rengi.
+   * Renk geçişi, renkli parıltı ve renkli gölge yok; zenginlik sadece raporun önem renklerinde. */
   --background: #ffffff;
-  --foreground: #1e1433;
-  --surface: #faf7ff;
-  --surface-strong: #f3edff;
-  --line: #e7defa;
-  --muted: #6b5b8a;
-  --brand: #7c3aed;
-  --brand-strong: #6d28d9;
-  --brand-soft: #ede4ff;
+  --foreground: #0b1a33;
+  --surface: #f5f7fa;
+  --surface-strong: #e8edf4;
+  --line: #dde3ec;
+  --muted: #52607a;
+  --brand: #2748a8;
+  --brand-strong: #1f3a8c;
+  --brand-soft: #e7edfb;
   --brand-contrast: #ffffff;
-  --ring: #a78bfa;
+  --ring: #6b8be0;
 
-  /* Başlıklardaki renk geçişi: mor → pembe → turuncu. Açık zeminde koyu tonlar. */
-  --grad-from: #7c3aed;
-  --grad-via: #db2777;
-  --grad-to: #ea580c;
+  /* Önem renkleri: açık zeminde yazı olarak da 4.5:1 üstünde */
+  --sev-critical: #b42318;
+  --sev-critical-soft: #fde8e6;
+  --sev-high: #b54708;
+  --sev-high-soft: #fdeedc;
+  --sev-medium: #8a5a00;
+  --sev-medium-soft: #fbf1d4;
+  --sev-low: #3b5b9a;
+  --sev-low-soft: #e8eef8;
+  --sev-info: #52607a;
+  --sev-info-soft: #eef1f5;
 
-  --sev-critical: #dc2626;
-  --sev-critical-soft: #fee2e2;
-  --sev-high: #ea580c;
-  --sev-high-soft: #ffedd5;
-  --sev-medium: #b45309;
-  --sev-medium-soft: #fef3c7;
-  --sev-low: #6d28d9;
-  --sev-low-soft: #ede9fe;
-  --sev-info: #64748b;
-  --sev-info-soft: #f1f5f9;
-
-  --score-bad: #e11d48;
-  --score-mid: #d97706;
+  --score-bad: #b42318;
+  --score-mid: #b45309;
   /* Beyaz zeminde metin olarak da okunmalı: #047857 ≈ 5.5:1 (WCAG AA) */
   --score-good: #047857;
 }
@@ -46,67 +44,61 @@
 /* Karanlık mod: kullanıcı seçtiyse (data-theme, alt bilgideki tema seçici) o; seçmediyse
  * işletim sistemi tercihi. Değişkenler iki yerde aynıdır. */
 :root[data-theme="dark"] {
-  --background: #09070f;
-  --foreground: #f6f3ff;
-  --surface: #120e1c;
-  --surface-strong: #1b1529;
-  --line: #2a2240;
-  --muted: #a99bc9;
-  --brand: #a78bfa;
-  --brand-strong: #c4b5fd;
-  --brand-soft: #241b3f;
-  --brand-contrast: #160f2b;
-  --ring: #8b5cf6;
-  --grad-from: #c4b5fd;
-  --grad-via: #f472b6;
-  --grad-to: #fb923c;
+  --background: #0a0f1a;
+  --foreground: #eef2f8;
+  --surface: #10172a;
+  --surface-strong: #182238;
+  --line: #243049;
+  --muted: #93a1bb;
+  --brand: #8fb0ff;
+  --brand-strong: #b4caff;
+  --brand-soft: #17244a;
+  --brand-contrast: #0a1430;
+  --ring: #5b7fe0;
 
-  --sev-critical: #f87171;
-  --sev-critical-soft: #3b1219;
-  --sev-high: #fb923c;
-  --sev-high-soft: #3a1d0c;
-  --sev-medium: #fbbf24;
-  --sev-medium-soft: #36290a;
-  --sev-low: #c4b5fd;
-  --sev-low-soft: #261c45;
-  --sev-info: #94a3b8;
-  --sev-info-soft: #1c2230;
+  --sev-critical: #ff8a80;
+  --sev-critical-soft: #3a1614;
+  --sev-high: #ffb26b;
+  --sev-high-soft: #3a220e;
+  --sev-medium: #f5c451;
+  --sev-medium-soft: #33290c;
+  --sev-low: #a8c0f0;
+  --sev-low-soft: #1a2540;
+  --sev-info: #93a1bb;
+  --sev-info-soft: #182238;
 
-  --score-bad: #fb7185;
-  --score-mid: #fbbf24;
+  --score-bad: #ff8a80;
+  --score-mid: #f5b041;
   --score-good: #34d399;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --background: #09070f;
-    --foreground: #f6f3ff;
-    --surface: #120e1c;
-    --surface-strong: #1b1529;
-    --line: #2a2240;
-    --muted: #a99bc9;
-    --brand: #a78bfa;
-    --brand-strong: #c4b5fd;
-    --brand-soft: #241b3f;
-    --brand-contrast: #160f2b;
-    --ring: #8b5cf6;
-    --grad-from: #c4b5fd;
-    --grad-via: #f472b6;
-    --grad-to: #fb923c;
+    --background: #0a0f1a;
+    --foreground: #eef2f8;
+    --surface: #10172a;
+    --surface-strong: #182238;
+    --line: #243049;
+    --muted: #93a1bb;
+    --brand: #8fb0ff;
+    --brand-strong: #b4caff;
+    --brand-soft: #17244a;
+    --brand-contrast: #0a1430;
+    --ring: #5b7fe0;
 
-    --sev-critical: #f87171;
-    --sev-critical-soft: #3b1219;
-    --sev-high: #fb923c;
-    --sev-high-soft: #3a1d0c;
-    --sev-medium: #fbbf24;
-    --sev-medium-soft: #36290a;
-    --sev-low: #c4b5fd;
-    --sev-low-soft: #261c45;
-    --sev-info: #94a3b8;
-    --sev-info-soft: #1c2230;
+    --sev-critical: #ff8a80;
+    --sev-critical-soft: #3a1614;
+    --sev-high: #ffb26b;
+    --sev-high-soft: #3a220e;
+    --sev-medium: #f5c451;
+    --sev-medium-soft: #33290c;
+    --sev-low: #a8c0f0;
+    --sev-low-soft: #1a2540;
+    --sev-info: #93a1bb;
+    --sev-info-soft: #182238;
 
-    --score-bad: #fb7185;
-    --score-mid: #fbbf24;
+    --score-bad: #ff8a80;
+    --score-mid: #f5b041;
     --score-good: #34d399;
   }
 }
@@ -146,34 +138,9 @@ body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 
-/* Ana sayfa arka planı: üstte mor, sağda turuncu, solda pembe yumuşak ışıltı */
-.hero-glow {
-  background:
-    radial-gradient(
-      60rem 32rem at 50% -8%,
-      color-mix(in srgb, var(--brand) 22%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      36rem 28rem at 92% 18%,
-      color-mix(in srgb, var(--grad-to) 12%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      36rem 28rem at 6% 42%,
-      color-mix(in srgb, var(--grad-via) 9%, transparent),
-      transparent 70%
-    ),
-    var(--background);
-}
-
-/* Başlıkların renkli kısmı. Renk geçişi desteklenmezse marka rengi kalır. */
-.text-gradient {
+/* Başlıkların vurgulu kısmı: tek renk, geçiş yok */
+.text-accent {
   color: var(--brand);
-  background-image: linear-gradient(90deg, var(--grad-from), var(--grad-via) 55%, var(--grad-to));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
 }
 
 /* SSS: tarayıcının üçgeni yerine + işareti (JS yok, <details> ile çalışır) */

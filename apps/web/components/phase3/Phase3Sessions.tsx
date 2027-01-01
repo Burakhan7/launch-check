@@ -587,7 +587,7 @@ function AdvancedMethods({
                     role="tab"
                     aria-selected={method === m}
                     onClick={() => setMethod(m)}
-                    className={`rounded-full border px-3 py-1 text-sm ${method === m ? "border-brand text-brand" : "border-line text-muted"}`}
+                    className={`rounded-md border px-3 py-1 text-sm ${method === m ? "border-brand text-brand" : "border-line text-muted"}`}
                   >
                     {t(`method.${m}`)}
                   </button>
@@ -683,7 +683,7 @@ function ProviderForm({
             role="radio"
             aria-checked={provider === p}
             onClick={() => setProvider(p)}
-            className={`rounded-full border px-3 py-1 text-sm ${provider === p ? "border-brand text-brand" : "border-line text-muted"}`}
+            className={`rounded-md border px-3 py-1 text-sm ${provider === p ? "border-brand text-brand" : "border-line text-muted"}`}
           >
             {t(`provider.${p}`)}
           </button>

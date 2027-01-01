@@ -71,7 +71,7 @@ export function BenchmarkSection({ report }: { report: ScanReport }) {
       <SectionHeader title={t("title")} hint={t("hint", { count: valid.length })} />
       <ul className="flex flex-wrap gap-2 text-xs">
         {valid.map((e) => (
-          <li key={e.origin} className="rounded-full border border-line px-3 py-1">
+          <li key={e.origin} className="rounded-md border border-line px-3 py-1">
             {hostOf(e.origin)} · {t(`source.${e.source}`)}
             {e.popularity?.crux === false && <> · {t("popularityUnknown")}</>}
           </li>
@@ -99,7 +99,7 @@ export function BenchmarkSection({ report }: { report: ScanReport }) {
             {data.ahead!.map((a) => (
               <li
                 key={a.key}
-                className="rounded-full bg-[color-mix(in_srgb,var(--score-good)_15%,transparent)] px-3 py-1 text-score-good"
+                className="rounded-md bg-[color-mix(in_srgb,var(--score-good)_15%,transparent)] px-3 py-1 text-score-good"
               >
                 {tp.has(a.key) ? tp(a.key) : t(`aheadKey.${a.key}`)}
               </li>

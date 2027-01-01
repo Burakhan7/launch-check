@@ -75,7 +75,7 @@ export function Phase3Report() {
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">{t("report.title")}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">{t("report.title")}</h1>
         <p className="text-sm text-muted">{t("report.target", { target: scan.target_label })}</p>
       </header>
       {running ? (
@@ -127,7 +127,7 @@ function FinishedReport({ scan }: { scan: ActiveScan }) {
         </p>
       )}
       <section className="flex flex-col gap-3 rounded-2xl border border-line bg-background p-6">
-        <h2 className="text-2xl font-bold">
+        <h2 className="text-2xl font-semibold">
           {noEndpoints ? t("headlineNoEndpoints") : t("headline", { count: top.count })}
         </h2>
         {noEndpoints && <p className="text-sm">{t("headlineNoEndpointsNote")}</p>}

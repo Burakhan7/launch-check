@@ -36,8 +36,8 @@ const SCORE_LABEL_TEXT: Record<ScoreLabel, string> = {
 
 const LINK = "font-semibold text-brand underline-offset-4 hover:underline";
 
-/** Başlığın <g>…</g> kısmı renk geçişiyle boyanır */
-const gradient = { g: (chunks: ReactNode) => <span className="text-gradient">{chunks}</span> };
+/** Başlığın <g>…</g> kısmı vurgu rengiyle boyanır */
+const accent = { g: (chunks: ReactNode) => <span className="text-accent">{chunks}</span> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Meta");
@@ -53,17 +53,17 @@ export default async function HomePage() {
   const locale = (await rootLocale()) === "en" ? "en" : "tr";
   const sample = sampleReport(locale);
   return (
-    <div className="hero-glow">
+    <div>
       <section
         id="scan"
         className="mx-auto flex w-full max-w-3xl scroll-mt-20 flex-col items-center gap-6 px-4 pt-14 pb-12 text-center sm:pt-24"
       >
-        <span className="rounded-full border border-line bg-surface/70 px-3 py-1 text-xs font-semibold text-muted backdrop-blur">
+        <span className="rounded-md border border-line bg-surface px-3 py-1 text-xs font-medium text-muted">
           {t("badge")}
         </span>
-        <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-6xl">
+        <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
           <span className="block">{t("titleA")}</span>
-          <span className="text-gradient block pb-1">{t("titleB")}</span>
+          <span className="text-accent block pb-1">{t("titleB")}</span>
         </h1>
         <p className="max-w-2xl text-lg text-pretty text-muted">{t("subtitle")}</p>
         <div className="mt-2 w-full text-left">
@@ -107,7 +107,7 @@ export default async function HomePage() {
           {STAT_KEYS.map((key) => (
             <div key={key} className="flex flex-col gap-1">
               <dt className="order-2 text-sm text-muted">{t(`stats.${key}.label`)}</dt>
-              <dd className="order-1 text-3xl font-bold tracking-tight">
+              <dd className="order-1 text-3xl font-semibold tracking-tight">
                 {t(`stats.${key}.value`)}
               </dd>
             </div>
@@ -120,7 +120,7 @@ export default async function HomePage() {
         className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-20"
       >
         <SectionHeading id="why-title" intro={t("whyIntro")}>
-          {t.rich("whyTitle", gradient)}
+          {t.rich("whyTitle", accent)}
         </SectionHeading>
         <div className="grid gap-4 md:grid-cols-3">
           {WHY_KEYS.map((key) => (
@@ -138,7 +138,7 @@ export default async function HomePage() {
         className="mx-auto flex w-full max-w-5xl scroll-mt-20 flex-col gap-8 px-4 pb-20"
       >
         <SectionHeading id="how-title" intro={t("howIntro")}>
-          {t.rich("howTitle", gradient)}
+          {t.rich("howTitle", accent)}
         </SectionHeading>
         <ol className="grid gap-3 md:grid-cols-5">
           {HOW_KEYS.map((key, i) => (
@@ -148,7 +148,7 @@ export default async function HomePage() {
                 <span
                   aria-hidden="true"
                   data-step={i + 1}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-brand-contrast before:content-[attr(data-step)]"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold text-brand-contrast before:content-[attr(data-step)]"
                 />
                 <h3 className="font-semibold">
                   <span className="sr-only">{t("step", { n: i + 1 })} </span>
@@ -167,7 +167,7 @@ export default async function HomePage() {
         className="mx-auto flex w-full max-w-5xl scroll-mt-20 flex-col gap-8 px-4 pb-20"
       >
         <SectionHeading id="phases-title" intro={t("phasesIntro")}>
-          {t.rich("phasesTitle", gradient)}
+          {t.rich("phasesTitle", accent)}
         </SectionHeading>
         <div className="grid gap-4 md:grid-cols-2">
           <PhaseCard
@@ -191,7 +191,7 @@ export default async function HomePage() {
         className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 pb-20"
       >
         <SectionHeading id="trust-title" intro={t("trustIntro")}>
-          {t.rich("trustTitle", gradient)}
+          {t.rich("trustTitle", accent)}
         </SectionHeading>
         <div className="grid gap-4 md:grid-cols-3">
           {TRUST_CARD_KEYS.map((key) => (
@@ -219,7 +219,7 @@ export default async function HomePage() {
         aria-labelledby="faq-title"
         className="mx-auto flex w-full max-w-3xl scroll-mt-20 flex-col gap-8 px-4 pb-20"
       >
-        <SectionHeading id="faq-title">{t.rich("faqTitle", gradient)}</SectionHeading>
+        <SectionHeading id="faq-title">{t.rich("faqTitle", accent)}</SectionHeading>
         <div className="flex flex-col gap-3">
           {FAQ_KEYS.map((key) => (
             <details key={key} className="faq-item rounded-2xl border border-line bg-surface">
@@ -236,22 +236,22 @@ export default async function HomePage() {
       </section>
 
       <section className="mx-auto w-full max-w-5xl px-4 pb-24">
-        <div className="flex flex-col items-center gap-5 rounded-3xl border border-line bg-surface px-6 py-14 text-center">
-          <h2 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">
-            {t.rich("finalTitle", gradient)}
+        <div className="flex flex-col items-center gap-5 rounded-2xl border border-line bg-surface px-6 py-14 text-center">
+          <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+            {t.rich("finalTitle", accent)}
           </h2>
           <p className="max-w-xl text-pretty text-muted">{t("finalText")}</p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <a
               href="#scan"
-              className="rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background transition hover:opacity-90"
+              className="rounded-lg bg-foreground px-6 py-3 text-sm font-semibold text-background transition-opacity hover:opacity-90"
             >
               {t("finalCta")} →
             </a>
             {sample && (
               <a
                 href={PAGES.sample[locale]}
-                className="rounded-full border border-line px-6 py-3 text-sm font-semibold transition hover:border-brand hover:text-brand"
+                className="rounded-lg border border-line px-6 py-3 text-sm font-semibold transition-colors hover:border-brand hover:text-brand"
               >
                 {ts("homeLink")}
               </a>
@@ -299,7 +299,7 @@ async function ReportPreview({
   const tCat = await getTranslations("Category");
   const tScore = await getTranslations("ScoreLabel");
   return (
-    <figure className="overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_30px_90px_-40px_color-mix(in_srgb,var(--brand)_60%,transparent)]">
+    <figure className="overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.05),0_8px_24px_rgba(0,0,0,0.06)]">
       <figcaption className="flex items-center justify-between gap-3 border-b border-line px-5 py-3 text-xs text-muted">
         <span className="flex items-center gap-2">
           <span aria-hidden="true" className="flex gap-1.5">
@@ -314,8 +314,8 @@ async function ReportPreview({
       <div className="grid gap-6 p-5 sm:p-6 md:grid-cols-[14rem_1fr]">
         <div className="flex flex-col gap-4">
           <div>
-            <p className="text-xs font-semibold tracking-wide text-muted uppercase">{t("score")}</p>
-            <p className="text-5xl font-bold tracking-tight">
+            <p className="text-xs font-medium text-muted">{t("score")}</p>
+            <p className="text-5xl font-semibold tracking-tight tabular-nums">
               {score ?? "–"}
               <span className="text-lg font-medium text-muted">/100</span>
             </p>
@@ -352,7 +352,7 @@ async function ReportPreview({
             >
               <span className="flex flex-wrap items-center gap-2 text-xs">
                 <span
-                  className={`rounded-full px-2 py-0.5 font-semibold ${SEV_BADGE[finding.severity]}`}
+                  className={`rounded-md px-2 py-0.5 font-semibold ${SEV_BADGE[finding.severity]}`}
                 >
                   {tSev(finding.severity)}
                 </span>
@@ -387,7 +387,7 @@ function SectionHeading({
 }) {
   return (
     <div className="flex flex-col gap-3 text-center">
-      <h2 id={id} className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+      <h2 id={id} className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
         {children}
       </h2>
       {intro && <p className="mx-auto max-w-2xl text-pretty text-muted">{intro}</p>}
@@ -418,7 +418,7 @@ function PhaseCard({
 }) {
   return (
     <article
-      className={`flex flex-col gap-4 rounded-2xl border p-5 ${highlight ? "border-brand bg-brand-soft/40" : "border-line bg-surface"}`}
+      className={`flex flex-col gap-4 rounded-2xl border p-5 ${highlight ? "border-brand/40 bg-background" : "border-line bg-surface"}`}
     >
       <header className="flex flex-col gap-1">
         <h3 className="text-lg font-semibold">{title}</h3>
@@ -441,15 +441,15 @@ function CheckIcon({ className = "h-5 w-5" }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 20 20"
-      className={`mt-0.5 shrink-0 text-brand ${className}`}
-      fill="currentColor"
+      className={`mt-0.5 shrink-0 text-muted ${className}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path
-        fillRule="evenodd"
-        d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.7-9.3a1 1 0 00-1.4-1.4L9 10.6 7.7 9.3a1 1 0 00-1.4 1.4l2 2a1 1 0 001.4 0l4-4z"
-        clipRule="evenodd"
-      />
+      <path d="M5 10.5l3 3 7-7" />
     </svg>
   );
 }

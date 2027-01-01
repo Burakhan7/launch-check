@@ -22,7 +22,7 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={t("toggle")}
       title={t("toggle")}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line text-muted transition hover:border-brand hover:text-brand"
+      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line text-muted transition-colors hover:border-brand hover:text-brand"
     >
       {/* Açık temada ay (koyuya geç), koyu temada güneş (açığa geç) */}
       <svg
