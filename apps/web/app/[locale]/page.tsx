@@ -38,6 +38,8 @@ const LINK = "font-semibold text-brand underline-offset-4 hover:underline";
 
 /** Başlığın <g>…</g> kısmı vurgu rengiyle boyanır */
 const accent = { g: (chunks: ReactNode) => <span className="text-accent">{chunks}</span> };
+/** Koyu kapanış panelinde vurgu rengi okunmaz: vurgu sadece ağırlıkla kalır */
+const plain = { g: (chunks: ReactNode) => <span>{chunks}</span> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Meta");
@@ -56,41 +58,38 @@ export default async function HomePage() {
     <div>
       <section
         id="scan"
-        className="mx-auto flex w-full max-w-3xl scroll-mt-20 flex-col items-center gap-6 px-4 pt-14 pb-12 text-center sm:pt-24"
+        className="mx-auto grid w-full max-w-6xl scroll-mt-20 items-center gap-12 px-4 pt-12 pb-16 sm:pt-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16 lg:pb-24"
       >
-        <span className="rounded-md border border-line bg-surface px-3 py-1 text-xs font-medium text-muted">
-          {t("badge")}
-        </span>
-        <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
-          <span className="block">{t("titleA")}</span>
-          <span className="text-accent block pb-1">{t("titleB")}</span>
-        </h1>
-        <p className="max-w-2xl text-lg text-pretty text-muted">{t("subtitle")}</p>
-        <div className="mt-2 w-full text-left">
+        <div className="flex flex-col gap-6">
+          <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-[3.5rem] lg:leading-[1.05]">
+            <span className="block">{t("titleA")}</span>
+            <span className="text-accent block pb-1">{t("titleB")}</span>
+          </h1>
+          <p className="max-w-xl text-lg text-pretty text-muted">{t("subtitle")}</p>
           <ScanForm />
+          <div className="flex flex-col gap-3 text-sm text-muted">
+            <p className="font-medium text-foreground">{t("badge")}</p>
+            <ul className="flex flex-wrap gap-x-5 gap-y-2">
+              {TRUST_KEYS.map((key) => (
+                <li key={key} className="flex items-center gap-1.5">
+                  <CheckIcon className="h-4 w-4" />
+                  {t(`trust.${key}`)}
+                </li>
+              ))}
+            </ul>
+            <p className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              {sample && (
+                <a href={PAGES.sample[locale]} className={LINK}>
+                  {ts("homeLink")} →
+                </a>
+              )}
+              <Link href="/privacy" className="text-muted transition-colors hover:text-brand">
+                {t("privacyLink")}
+              </Link>
+            </p>
+          </div>
         </div>
-        <ul className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-muted">
-          {TRUST_KEYS.map((key) => (
-            <li key={key} className="flex items-center gap-1.5">
-              <CheckIcon className="h-4 w-4" />
-              {t(`trust.${key}`)}
-            </li>
-          ))}
-        </ul>
-        <p className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm">
-          {sample && (
-            <a href={PAGES.sample[locale]} className={LINK}>
-              {ts("homeLink")} →
-            </a>
-          )}
-          <Link href="/privacy" className="text-muted hover:text-brand">
-            {t("privacyLink")}
-          </Link>
-        </p>
-      </section>
-
-      {sample && (
-        <section className="mx-auto w-full max-w-4xl px-4 pb-16">
+        {sample && (
           <ReportPreview
             findings={pickPreviewFindings(sample.deep.findings)}
             total={sample.deep.findings.length}
@@ -99,15 +98,18 @@ export default async function HomePage() {
             categoryScores={sample.deep.category_scores}
             href={PAGES.sample[locale]}
           />
-        </section>
-      )}
+        )}
+      </section>
 
-      <section className="border-y border-line/70 bg-surface/50">
-        <dl className="mx-auto grid w-full max-w-5xl grid-cols-2 gap-6 px-4 py-8 md:grid-cols-4">
-          {STAT_KEYS.map((key) => (
-            <div key={key} className="flex flex-col gap-1">
+      <section className="border-y border-line bg-surface">
+        <dl className="mx-auto grid w-full max-w-6xl grid-cols-2 px-4 md:grid-cols-4">
+          {STAT_KEYS.map((key, i) => (
+            <div
+              key={key}
+              className={`flex flex-col gap-1 py-6 md:px-6 ${i > 0 ? "md:border-l md:border-line" : "md:pl-0"} ${i % 2 === 1 ? "pl-6 border-l border-line md:pl-6" : ""}`}
+            >
               <dt className="order-2 text-sm text-muted">{t(`stats.${key}.label`)}</dt>
-              <dd className="order-1 text-3xl font-semibold tracking-tight">
+              <dd className="order-1 text-2xl font-medium tracking-tight tabular-nums">
                 {t(`stats.${key}.value`)}
               </dd>
             </div>
@@ -117,45 +119,52 @@ export default async function HomePage() {
 
       <section
         aria-labelledby="why-title"
-        className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-20"
+        className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16"
       >
         <SectionHeading id="why-title" intro={t("whyIntro")}>
           {t.rich("whyTitle", accent)}
         </SectionHeading>
-        <div className="grid gap-4 md:grid-cols-3">
+        <ul className="flex flex-col divide-y divide-line border-y border-line">
           {WHY_KEYS.map((key) => (
-            <Card key={key}>
-              <h3 className="text-lg font-semibold">{t(`why.${key}.title`)}</h3>
-              <p className="text-sm text-pretty text-muted">{t(`why.${key}.text`)}</p>
-            </Card>
+            <li key={key} className="grid gap-2 py-6 sm:grid-cols-[12rem_1fr] sm:gap-8">
+              <h3 className="font-semibold">{t(`why.${key}.title`)}</h3>
+              <p className="text-pretty text-muted">{t(`why.${key}.text`)}</p>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
 
       <section
         id="how"
         aria-labelledby="how-title"
-        className="mx-auto flex w-full max-w-5xl scroll-mt-20 flex-col gap-8 px-4 pb-20"
+        className="mx-auto flex w-full max-w-6xl scroll-mt-20 flex-col gap-10 px-4 pb-24"
       >
         <SectionHeading id="how-title" intro={t("howIntro")}>
           {t.rich("howTitle", accent)}
         </SectionHeading>
-        <ol className="grid gap-3 md:grid-cols-5">
+        <ol className="grid gap-8 md:grid-cols-5 md:gap-6">
           {HOW_KEYS.map((key, i) => (
-            <li key={key}>
-              <Card>
-                {/* Numara CSS ile çizilir: metne yapışmaz, ekran okuyucu "Adım 2:" duyar */}
+            <li key={key} className="relative flex gap-4 md:flex-col md:gap-3">
+              {/* Adımları bağlayan ince çizgi: masaüstünde yatay, telefonda dikey */}
+              {i < HOW_KEYS.length - 1 && (
                 <span
                   aria-hidden="true"
-                  data-step={i + 1}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold text-brand-contrast before:content-[attr(data-step)]"
+                  className="absolute top-8 bottom-[-2rem] left-4 w-px bg-line md:top-4 md:right-[-1.5rem] md:bottom-auto md:left-10 md:h-px md:w-auto"
                 />
+              )}
+              {/* Numara CSS ile çizilir: metne yapışmaz, ekran okuyucu "Adım 2:" duyar */}
+              <span
+                aria-hidden="true"
+                data-step={i + 1}
+                className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-background text-sm font-medium tabular-nums before:content-[attr(data-step)]"
+              />
+              <div className="flex flex-col gap-1.5">
                 <h3 className="font-semibold">
                   <span className="sr-only">{t("step", { n: i + 1 })} </span>
                   {t(`how.${key}.title`)}
                 </h3>
                 <p className="text-sm text-pretty text-muted">{t(`how.${key}.text`)}</p>
-              </Card>
+              </div>
             </li>
           ))}
         </ol>
@@ -164,12 +173,12 @@ export default async function HomePage() {
       <section
         id="checks"
         aria-labelledby="phases-title"
-        className="mx-auto flex w-full max-w-5xl scroll-mt-20 flex-col gap-8 px-4 pb-20"
+        className="mx-auto flex w-full max-w-6xl scroll-mt-20 flex-col gap-10 px-4 pb-24"
       >
         <SectionHeading id="phases-title" intro={t("phasesIntro")}>
           {t.rich("phasesTitle", accent)}
         </SectionHeading>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <PhaseCard
             title={t("quick.title")}
             time={t("quick.time")}
@@ -183,75 +192,79 @@ export default async function HomePage() {
             highlight
           />
         </div>
-        <p className="text-center text-sm text-muted">{t("phase3")}</p>
+        <p className="text-sm text-muted">{t("phase3")}</p>
       </section>
 
       <section
         aria-labelledby="trust-title"
-        className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 pb-20"
+        className="mx-auto grid w-full max-w-6xl gap-10 px-4 pb-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16"
       >
-        <SectionHeading id="trust-title" intro={t("trustIntro")}>
-          {t.rich("trustTitle", accent)}
-        </SectionHeading>
-        <div className="grid gap-4 md:grid-cols-3">
-          {TRUST_CARD_KEYS.map((key) => (
-            <Card key={key}>
-              <h3 className="flex items-center gap-2 text-lg font-semibold">
-                <CheckIcon />
-                {t(`trustCards.${key}.title`)}
-              </h3>
-              <p className="text-sm text-pretty text-muted">{t(`trustCards.${key}.text`)}</p>
-            </Card>
-          ))}
+        <div className="flex flex-col gap-6">
+          <SectionHeading id="trust-title" intro={t("trustIntro")}>
+            {t.rich("trustTitle", accent)}
+          </SectionHeading>
+          <p className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            <Link href="/privacy" className={LINK}>
+              {t("privacyLink")}
+            </Link>
+            <Link href="/bot" className={LINK}>
+              {t("trustBot")}
+            </Link>
+          </p>
         </div>
-        <p className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
-          <Link href="/privacy" className={LINK}>
-            {t("privacyLink")}
-          </Link>
-          <Link href="/bot" className={LINK}>
-            {t("trustBot")}
-          </Link>
-        </p>
+        <ul className="flex flex-col divide-y divide-line rounded-2xl border border-line bg-surface">
+          {TRUST_CARD_KEYS.map((key) => (
+            <li key={key} className="flex gap-4 p-6">
+              <CheckIcon className="h-5 w-5 text-brand" />
+              <div className="flex flex-col gap-1">
+                <h3 className="font-semibold">{t(`trustCards.${key}.title`)}</h3>
+                <p className="text-sm text-pretty text-muted">{t(`trustCards.${key}.text`)}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section
         id="faq"
         aria-labelledby="faq-title"
-        className="mx-auto flex w-full max-w-3xl scroll-mt-20 flex-col gap-8 px-4 pb-20"
+        className="mx-auto grid w-full max-w-6xl scroll-mt-20 gap-10 px-4 pb-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16"
       >
         <SectionHeading id="faq-title">{t.rich("faqTitle", accent)}</SectionHeading>
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col divide-y divide-line border-y border-line">
           {FAQ_KEYS.map((key) => (
-            <details key={key} className="faq-item rounded-2xl border border-line bg-surface">
-              <summary className="flex cursor-pointer items-center justify-between gap-4 p-4 font-semibold">
+            <details key={key} className="faq-item">
+              <summary className="flex cursor-pointer items-center justify-between gap-4 py-5 font-semibold">
                 {t(`faq.${key}.q`)}
                 <span aria-hidden="true" className="faq-plus text-xl leading-none text-muted">
                   +
                 </span>
               </summary>
-              <p className="px-4 pb-4 text-sm text-pretty text-muted">{t(`faq.${key}.a`)}</p>
+              <p className="pb-5 text-pretty text-muted">{t(`faq.${key}.a`)}</p>
             </details>
           ))}
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-5xl px-4 pb-24">
-        <div className="flex flex-col items-center gap-5 rounded-2xl border border-line bg-surface px-6 py-14 text-center">
-          <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-            {t.rich("finalTitle", accent)}
-          </h2>
-          <p className="max-w-xl text-pretty text-muted">{t("finalText")}</p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
+      <section className="mx-auto w-full max-w-6xl px-4 pb-24">
+        <div className="flex flex-col items-start gap-6 rounded-2xl bg-foreground px-6 py-12 text-background sm:px-12 md:flex-row md:items-center md:justify-between">
+          <div className="flex max-w-xl flex-col gap-3">
+            <h2 className="text-3xl font-semibold tracking-tight text-balance">
+              {t.rich("finalTitle", plain)}
+            </h2>
+            <p className="text-pretty opacity-80">{t("finalText")}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
             <a
               href="#scan"
-              className="rounded-lg bg-foreground px-6 py-3 text-sm font-semibold text-background transition-opacity hover:opacity-90"
+              className="rounded-lg bg-background px-6 py-3 text-sm font-semibold text-foreground transition-opacity hover:opacity-90"
             >
               {t("finalCta")} →
             </a>
             {sample && (
               <a
                 href={PAGES.sample[locale]}
-                className="rounded-lg border border-line px-6 py-3 text-sm font-semibold transition-colors hover:border-brand hover:text-brand"
+                className="rounded-lg border border-background/30 px-6 py-3 text-sm font-semibold transition-colors hover:border-background"
               >
                 {ts("homeLink")}
               </a>
@@ -301,18 +314,11 @@ async function ReportPreview({
   return (
     <figure className="overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.05),0_8px_24px_rgba(0,0,0,0.06)]">
       <figcaption className="flex items-center justify-between gap-3 border-b border-line px-5 py-3 text-xs text-muted">
-        <span className="flex items-center gap-2">
-          <span aria-hidden="true" className="flex gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-sev-critical/70" />
-            <span className="h-2.5 w-2.5 rounded-full bg-sev-medium/70" />
-            <span className="h-2.5 w-2.5 rounded-full bg-score-good/70" />
-          </span>
-          {t("label")}
-        </span>
-        <span>{t("findings", { count: total })}</span>
+        <span>{t("label")}</span>
+        <span className="font-mono tabular-nums">{t("findings", { count: total })}</span>
       </figcaption>
-      <div className="grid gap-6 p-5 sm:p-6 md:grid-cols-[14rem_1fr]">
-        <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-6 p-5 sm:p-6">
+        <div className="grid gap-5 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-start">
           <div>
             <p className="text-xs font-medium text-muted">{t("score")}</p>
             <p className="text-5xl font-semibold tracking-tight tabular-nums">
@@ -386,20 +392,12 @@ function SectionHeading({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 text-center">
+    <div className="flex max-w-2xl flex-col gap-4">
       <h2 id={id} className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
         {children}
       </h2>
-      {intro && <p className="mx-auto max-w-2xl text-pretty text-muted">{intro}</p>}
+      {intro && <p className="text-pretty text-muted">{intro}</p>}
     </div>
-  );
-}
-
-function Card({ children }: { children: ReactNode }) {
-  return (
-    <article className="flex h-full flex-col gap-2 rounded-2xl border border-line bg-surface p-5">
-      {children}
-    </article>
   );
 }
 
