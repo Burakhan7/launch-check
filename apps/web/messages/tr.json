@@ -1025,7 +1025,30 @@
         "retryStart": "Giriş testlerini yeniden çalıştır",
         "retryReport": "Giriş testleri tekrarının raporunu aç"
       },
-      "offsiteHosts": "Siten {hosts} {count, plural, one {adresini} other {adreslerini}} de çağırıyor ama {count, plural, one {bu adres} other {bu adresler}} doğrulanmadığı için kapsam dışında kaldı, hiç istek atmadık. Test etmek için {count, plural, one {bu adresi} other {her birini}} ayrıca doğrula."
+      "offsiteHosts": "Siten {hosts} {count, plural, one {adresini} other {adreslerini}} de çağırıyor ama {count, plural, one {bu adres} other {bu adresler}} doğrulanmadığı için kapsam dışında kaldı, hiç istek atmadık. Test etmek için {count, plural, one {bu adresi} other {her birini}} ayrıca doğrula.",
+      "progress": {
+        "stages": {
+          "ownership": "Site sahipliği yeniden doğrulanıyor",
+          "discovery": "Sitendeki API adresleri bulunuyor",
+          "checks": "Güvenlik testleri çalışıyor",
+          "cleanup": "Oluşturulan test kayıtları temizleniyor"
+        },
+        "authed": "Giriş yapmış hâlde testler tekrarlanıyor",
+        "count": "{done} / {total} test",
+        "current": "Şu an test edilen: {group}",
+        "requests": "{count, plural, =0 {Henüz istek gönderilmedi} other {Sitene # istek gönderildi}}",
+        "label": "Test ilerlemesi",
+        "note": "Bu sayfayı kapatabilirsin; test sunucuda sürer, rapor bu adreste hazır olur.",
+        "percent": "%{percent}",
+        "packs": {
+          "generic": "sitenin kendi API'si",
+          "supabase": "Supabase veri katmanı",
+          "firebase": "Firebase veri katmanı",
+          "jwt": "oturum anahtarları (JWT)",
+          "authz": "yetki ve hesap testleri",
+          "other": "diğer testler"
+        }
+      }
     },
     "sessions": {
       "tierTitle": "Hangi testler çalışsın?",

@@ -1025,7 +1025,30 @@
         "retryStart": "Rerun logged-in tests",
         "retryReport": "Open the report of the logged-in test rerun"
       },
-      "offsiteHosts": "Your site also calls {hosts}, but {count, plural, one {this address isn't} other {these addresses aren't}} verified, so {count, plural, one {it was} other {they were}} left out of scope and got no requests. To test {count, plural, one {it, verify it} other {them, verify each one}} separately."
+      "offsiteHosts": "Your site also calls {hosts}, but {count, plural, one {this address isn't} other {these addresses aren't}} verified, so {count, plural, one {it was} other {they were}} left out of scope and got no requests. To test {count, plural, one {it, verify it} other {them, verify each one}} separately.",
+      "progress": {
+        "stages": {
+          "ownership": "Re-checking site ownership",
+          "discovery": "Finding your site's API addresses",
+          "checks": "Running security tests",
+          "cleanup": "Cleaning up test records we created"
+        },
+        "authed": "Repeating tests while signed in",
+        "count": "{done} / {total} tests",
+        "current": "Now testing: {group}",
+        "requests": "{count, plural, =0 {No requests sent yet} one {# request sent to your site} other {# requests sent to your site}}",
+        "label": "Test progress",
+        "note": "You can close this page; the test keeps running on our server and the report will be ready at this address.",
+        "percent": "{percent}%",
+        "packs": {
+          "generic": "your site's own API",
+          "supabase": "Supabase data layer",
+          "firebase": "Firebase data layer",
+          "jwt": "session tokens (JWT)",
+          "authz": "permission and account tests",
+          "other": "other tests"
+        }
+      }
     },
     "sessions": {
       "tierTitle": "Which tests should run?",
